@@ -11,8 +11,10 @@ import {
   RefreshCw,
   Volume2,
   Globe,
+  MapPin,
 } from "lucide-react";
 import { mandliApi } from "../api/client";
+import { detectLanguageByGeolocation } from "../i18n/locationLanguage";
 import { getLanguagePack, SCHEDULED_LANGUAGES } from "../i18n/translations";
 import type { DailySummary, Transaction } from "../types/mandli";
 import { formatDateTime, formatINR, intentLabel } from "../utils/format";
@@ -35,6 +37,18 @@ export const DashboardPage: React.FC<Props> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [briefingBanner, setBriefingBanner] = useState<string | null>(null);
+  const [locHint, setLocHint] = useState<string | null>(null);
+
+  const handleLocationAutoLang = async () => {
+    setLocHint(null);
+    try {
+      const res = await detectLanguageByGeolocation();
+      onSelectUiLanguage(res.locale);
+      setLocHint(`${res.regionName} → ${getLanguagePack(res.locale).nativeName}`);
+    } catch (err) {
+      setLocHint(err instanceof Error ? err.message : "Pick language manually.");
+    }
+  };
 
   const pack = getLanguagePack(uiLanguage);
   const t = pack.strings;
@@ -86,6 +100,14 @@ export const DashboardPage: React.FC<Props> = ({
         <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
           <Globe className="h-4 w-4 text-indigo-600 shrink-0" />
           <span>Interface Language (22 Scheduled + English):</span>
+          <button
+            type="button"
+            onClick={() => void handleLocationAutoLang()}
+            className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 border border-indigo-200 hover:bg-indigo-100"
+          >
+            <MapPin className="h-3 w-3" /> Auto-Detect Location
+          </button>
+          {locHint && <span className="text-[11px] text-emerald-700">{locHint}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {["en-IN", "te-IN", "hi-IN", "ta-IN", "kn-IN", "bn-IN", "mr-IN", "gu-IN", "ur-IN"].map((loc) => {

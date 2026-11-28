@@ -1,0 +1,118 @@
+# Mandli — Complete Mobile & Web App Build Architecture
+### UI/UX Workflow, First-Launch Installation Flow, Permissions, Phone + OTP Onboarding & System Design
+
+---
+
+## 1. Core Design Philosophy (Built for Low-Literacy Indian Shopkeepers)
+
+1. **Zero Technical Exposure:** End users **never** configure API keys, LLM providers, speech models, or servers. All cloud STT, LLM extraction, TTS synthesis, caching, and sync queues are managed silently in the background.
+2. **Location-First Automatic Localization:** Even an illiterate shopkeeper who cannot navigate a 23-language list should hear Mandli welcome them in their **regional language on the very first second** after launch.
+3. **Simultaneous Voice + Visual Guidance:** Every onboarding prompt, permission explanation, confirmation dialog, and ledger alert speaks aloud **while** displaying large color-coded icons, currency numbers, and crisp short text simultaneously.
+4. **Desktop Website vs. Mobile App Separation:**
+   - **Desktop (`>= 768px`):** Wide SaaS business website with horizontal top navigation and multi-column operational desks.
+   - **Mobile (`< 768px`):** Native-style thumb-friendly app shell with compact header, opaque slide-over drawer, and a fixed bottom tab bar (`Home`, `Speak`, `Ledger`, `Udhaar`, `Stock`, `UPI`).
+
+---
+
+## 2. First-Launch Installation, Permission & Registration Flow
+
+```mermaid
+flowchart TD
+    A["Install & Open Mandli App"] --> B["Silent Pre-Warm: Local SQLite + Audio Earcons + Device Locale Check"]
+    B --> C["Voice + Visual Popup 1: Location Permission (Coarse GPS)"]
+    C -->|"Allowed"| D["Auto-Map Indian State -> Set Regional Language (e.g., TS/AP -> Telugu, UP/DL -> Hindi)"]
+    C -->|"Denied / Unavailable"| E["Fallback to Device Locale + Visual State/Language Tap Grid"]
+    D --> F["Mandli Speaks Welcome in Detected Language: 'Are you using Telugu? Tap Green or Switch'"]
+    E --> F
+    F --> G["Voice + Visual Registration: Phone Number + Auto-Read OTP"]
+    G --> H["Voice + Visual Popup 2: Microphone Permission (Just-in-Time Rationale)"]
+    H --> I["Store Quick Setup: Shop Name (Spoken) + Store Type Icon + Optional UPI Soundbox Link"]
+    I --> J["Voice + Visual Popup 3: Notifications (Optional for Daily Hisaab & UPI Alerts)"]
+    J --> K["Practice 1 Spoken Entry -> Enter Zero-Reading Voice Counter Home"]
+```
+
+---
+
+## 3. Exact OS Permission Sequence & Popups (Voice-Explained Before Asking)
+
+To build trust with non-technical merchants and comply with Android/iOS store rules, Mandli **never** bombards the user with 5 raw OS dialogs back-to-back. Every OS prompt is preceded by a **1-sentence spoken + visual pre-prompt** explaining why:
+
+| Order | Permission (Android / iOS) | Timing | Spoken + Visual Explanation Shown First | Fallback If Denied |
+| :---: | :--- | :--- | :--- | :--- |
+| **1** | **Approximate Location** (`ACCESS_COARSE_LOCATION` / `WhenInUse`) | Launch Screen 1 | *"Allow approximate location so Mandli automatically speaks in your state's language (like Telugu, Hindi, or Tamil). We never track your movements."* | Opens visual State / 23-Language grid (defaults to device locale) |
+| **2** | **SMS Auto-Fill / OTP** (Android SMS Retriever API / iOS `oneTimeCode`) | Registration Step | Zero-permission token-based SMS Retriever reads ONLY Mandli's verification OTP automatically so non-readers don't type 6 digits | Large numeric dialpad + spoken OTP readback assist |
+| **3** | **Microphone** (`RECORD_AUDIO` / `NSMicrophoneUsageDescription`) | Onboarding Practice / First Mic Tap | *"Allow microphone so you can record sales, purchases, and udhaar just by speaking."* | Text input, OS keyboard dictation, or Wispr Flow input remains fully active |
+| **4** | **Notifications** (`POST_NOTIFICATIONS` / UNUserNotificationCenter) | After Setup / First UPI Soundbox Enable | *"Allow notifications so Mandli can announce PhonePe / Google Pay UPI payments aloud and remind you of low stock."* | In-app soundbox alerts still play while app is open |
+| **5** | **Contacts** (`READ_CONTACTS`) | **Deferred (Just-in-Time)** when tapping `"Pick from Contacts"` in Udhaar | *"Allow contacts only to fill your customer's phone number for payment reminder drafts."* | Shopkeeper speaks or types phone number manually |
+| **6** | **Storage / Share Sheet** | **Deferred (Just-in-Time)** when downloading Business Summary PDF or Audio Reminder | Uses OS Share Sheet / scoped storage without broad all-files access | View summary or copy text directly in-app |
+
+---
+
+## 4. Zero-Friction Phone Number + OTP Registration Architecture
+
+Low-literacy shopkeepers rarely remember email addresses or complex passwords. Onboarding takes under 30 seconds:
+
+### Step 1: Mobile Number Entry (Voice or Dialpad)
+- Large 10-digit Indian mobile input (`+91`) with huge thumb-friendly number keypad **and** a mic button to speak digits aloud (*"9 8 4 8 0..."*).
+- Spoken prompt: *"Enter your 10-digit mobile number to protect your shop ledger."*
+
+### Step 2: Automated OTP Verification
+- Backend generates short-lived, rate-limited 6-digit OTP (hashed via Argon2id / HMAC with expiry and max-attempt lockout).
+- On Android, **SMS Retriever API** reads the OTP silently without requesting broad `READ_SMS` permissions; on iOS, `textContentType="oneTimeCode"` suggests the OTP with 1 tap.
+- Issues short-lived JWT access token + rotating refresh token stored exclusively in **Android Keystore** / **iOS Keychain** (never plaintext `localStorage`).
+
+### Step 3: Store Setup (2 Taps + Optional UPI Link)
+- **Shop Name:** Speak or type shop name (e.g., *"Sri Lakshmi Kirana"*).
+- **Business Category Card:** Visual tiles backed by YAML domain configs (`kirana.yaml`, `tailor.yaml`, etc.).
+- **Optional UPI Soundbox Link:** Enter shop UPI ID (`yourshop@ybl`) to pair incoming PhonePe/Paytm/GPay webhook alerts + RBI Account Aggregator bank verification (can be skipped and configured later).
+
+### Step 4: Guided First Entry
+- Mandli asks the user to test one real spoken command (*"Say: Ramesh took 850 rupees on credit"*), walks through the spoken readback + `👍 Yes` / `👎 No` confirmation chime, and transitions smoothly to the **Zero-Reading Voice Counter**.
+
+---
+
+## 5. Complete UI/UX Screen & Navigation Workflow
+
+```mermaid
+flowchart LR
+    subgraph Mobile["Mobile App (<768px): Bottom Tab Bar + Drawer"]
+        M1["Home (Summary + Hear Hisaab)"]
+        M2["Speak (Zero-Reading Counter)"]
+        M3["Ledger (Immutable History + Revisions)"]
+        M4["Udhaar (Ranked Debtors + Safe Reminders)"]
+        M5["Stock (Movements + Low Alerts)"]
+        M6["UPI Box (Soundbox Feed + Bank Link)"]
+    end
+
+    subgraph Desktop["Desktop Website (>=768px): Top Horizontal Navbar"]
+        D1["Wide Multi-Column Operations Workspace"]
+        D2["Voice Counter & Desk (2-Column)"]
+        D3["Ledger, Stock, Udhaar, Customers, UPI, Group Buy, Reports, Settings"]
+    end
+
+    M2 -->|"Speak -> Extract -> Validate -> Read Back -> Auto-Listen Yes/No"| Commit["Deterministic Integer-Paise SQLite Commit + Outbox Sync"]
+    M6 -->|"Partner UPI Webhook -> Speak Aloud + Match Udhaar"| Commit
+```
+
+### Key UX Rules Across Every Screen
+1. **Bottom Bar Parity on Mobile:** `Home`, `Speak`, `Ledger`, `Udhaar`, `Stock`, and `UPI` are all 1-tap reachable on mobile (`grid-cols-6`), with `Customers`, `Group Buy`, `Reports`, `Settings`, and `Voice Desk` cleanly organized inside the opaque mobile menu drawer.
+2. **23-Language UI + 3-Language Active Voice:** Launch auto-detects regional language via approximate location (fallback to browser/device locale) across all 22 Eighth Schedule languages + English; active voice input & spoken feedback operate in **Telugu (`te-IN`)**, **Hindi (`hi-IN`)**, and **English (`en-IN`)**, clearly guiding users if an unvalidated voice language is chosen for UI display.
+3. **Sub-Second Counter Responsiveness:**
+   - Local deterministic parser resolves structured phrases in `<5ms`.
+   - `0ms` Web Audio earcons (`chime` on commit, `beep` on prompt, `low tone` on cancel) provide instant certainty.
+   - Server LRU + client MP3 caches eliminate repeated TTS wait times.
+4. **Immutable Financial Integrity:**
+   - No silent edits (`status = "reversed"` + linked `reversal` + replacement transaction + `TransactionRevision`).
+   - All money stored in integer **paise** (`Decimal` arithmetic only).
+   - Every operation stamped with UUID `operation_id` + SHA-256 canonical `payload_hash` for offline-to-online sync without duplicates.
+
+---
+
+## 6. Hybrid Voice, Dialect Self-Learning & Background Cloud Stack
+
+- **Background-Managed Providers:**
+  - **Online STT:** ElevenLabs Scribe / Sarvam `Saaras` / Groq `whisper-large-v3-turbo` (plus Wispr Flow as an optional external dictation source and future licensed commercial partner).
+  - **Online LLM Fallback:** Optional Gemini Flash / Groq Llama invoked **only** when the local `<5ms` deterministic rule parser encounters messy colloquial speech—always validated by Pydantic and barred from doing math.
+  - **Online TTS:** ElevenLabs (`eleven_flash_v2_5` for Hindi/English; `eleven_v3` or Indic TTS for Telugu) + native OS TTS fallback.
+  - **Offline Engine (Finale Mobile):** Compact, single-language quantized on-device STT packs (`sherpa-onnx`, `Vosk`, `whisper.cpp`) downloaded selectively for the user's region behind `SpeechRecognitionProvider`.
+- **Day-1 Dialect Self-Learning:** Any item/customer edit or spoken teach phrase (*"Remember sanna biyyam means Sona Masoori Rice"*) persists immediately in `ShopDialectAlias` locally, adapting to the merchant's village dialect from Day 1.

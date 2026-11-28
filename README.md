@@ -44,7 +44,7 @@ Mandli is a voice-first, hybrid online/offline business management prototype bui
 
 ## Architecture & Master Plan
 
-See [docs/APP_MASTER_PLAN.md](docs/APP_MASTER_PLAN.md) for the full production mobile roadmap (background-managed AI/voice with zero user configuration, simultaneous Voice+Text onboarding, Wispr Flow commercial licensing plan, compact per-language offline packages, RBI Account Aggregator bank linking, and monetization strategy).
+See [docs/APP_MASTER_PLAN.md](docs/APP_MASTER_PLAN.md) for the product/business roadmap and [docs/COMPLETE_APP_BUILD_ARCHITECTURE.md](docs/COMPLETE_APP_BUILD_ARCHITECTURE.md) for the complete mobile UI/UX workflow, location-based language auto-detection, OS permission popup sequence, and Phone + OTP onboarding architecture.
 
 - **Frontend (`frontend/`):** React 18, TypeScript, Vite, Tailwind CSS, React Router, Lucide Icons, 23-language localization (`src/i18n/translations.ts`), Guided Setup (`src/components/GuidedSetupModal.tsx`), IndexedDB offline queue, Web Audio earcons, `SpeechRecognitionProvider`, and cached `TtsService`.
 - **Backend (`backend/`):** Python, FastAPI, Pydantic v2, SQLAlchemy 2, SQLite (WAL mode + foreign keys enforced).

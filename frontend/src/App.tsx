@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { mandliApi } from "./api/client";
 import { listPendingOperations } from "./api/offlineSync";
 import { Layout } from "./components/Layout";
+import { detectBrowserLanguageHint } from "./i18n/locationLanguage";
 import type { AiStatus } from "./types/mandli";
 import { configureCloudTtsCapabilities, warmUpBrowserVoices } from "./voice/TtsService";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -29,7 +30,9 @@ export const App: React.FC = () => {
   const [businessType, setBusinessType] = useState("kirana");
   const [uiLanguage, setUiLanguage] = useState<string>(() => {
     try {
-      return localStorage.getItem(UI_LANG_STORAGE_KEY) || "en-IN";
+      const saved = localStorage.getItem(UI_LANG_STORAGE_KEY);
+      if (saved) return saved;
+      return detectBrowserLanguageHint().locale;
     } catch {
       return "en-IN";
     }

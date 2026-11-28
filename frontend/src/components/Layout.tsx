@@ -248,13 +248,14 @@ export const Layout: React.FC<Props> = ({
       </main>
 
       {/* MOBILE APP BOTTOM TAB BAR (< md ONLY) */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 border-t border-slate-200 bg-white/95 backdrop-blur grid grid-cols-5 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 border-t border-slate-200 bg-white/95 backdrop-blur grid grid-cols-6 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
         {[
           { to: "/", label: t.navHome, icon: LayoutDashboard },
           { to: "/simple", label: t.speakNow, icon: Mic },
-          { to: "/payments", label: t.navUpi, icon: QrCode },
+          { to: "/transactions", label: t.navLedger, icon: ReceiptText },
           { to: "/udhaar", label: t.navUdhaar, icon: BookOpenCheck },
           { to: "/inventory", label: t.navStock, icon: Package },
+          { to: "/payments", label: t.navUpi, icon: QrCode },
         ].map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
@@ -262,12 +263,12 @@ export const Layout: React.FC<Props> = ({
             end={to === "/"}
             onClick={() => setMobileMenuOpen(false)}
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold px-1 ${
+              `flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold px-0.5 ${
                 isActive ? "text-indigo-600" : "text-slate-500"
               }`
             }
           >
-            <Icon className="h-5 w-5" />
+            <Icon className="h-4 w-4" />
             <span className="truncate max-w-full">{label}</span>
           </NavLink>
         ))}

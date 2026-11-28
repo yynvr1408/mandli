@@ -11,8 +11,10 @@ import {
   ArrowLeft,
   CheckCircle2,
   Sparkles,
+  MapPin,
 } from "lucide-react";
 import { DEFAULT_SHOP_ID, mandliApi } from "../api/client";
+import { STATE_LANGUAGE_PRESETS, detectLanguageByGeolocation } from "../i18n/locationLanguage";
 import { SCHEDULED_LANGUAGES, getLanguagePack } from "../i18n/translations";
 import type { LanguageLocale } from "../types/mandli";
 import { speakSmart, stopSpeaking } from "../voice/TtsService";
@@ -125,6 +127,23 @@ export const GuidedSetupModal: React.FC<Props> = ({
   const [upiId, setUpiId] = useState("srilakshmi.kirana@ybl");
   const [soundboxOn, setSoundboxOn] = useState(true);
   const [voiceActive, setVoiceActive] = useState(true);
+  const [locNotice, setLocNotice] = useState<string | null>(null);
+  const [locBusy, setLocBusy] = useState(false);
+
+  const handleDetectLocation = async () => {
+    setLocBusy(true);
+    setLocNotice(null);
+    try {
+      const detected = await detectLanguageByGeolocation();
+      onSelectUiLanguage(detected.locale);
+      const matchedPack = getLanguagePack(detected.locale);
+      setLocNotice(`Detected region: ${detected.regionName} → switched to ${matchedPack.nativeName}`);
+    } catch (err) {
+      setLocNotice(err instanceof Error ? err.message : "Could not detect location.");
+    } finally {
+      setLocBusy(false);
+    }
+  };
 
   const pack = getLanguagePack(uiLanguage);
   const guideLang: LanguageLocale = pack.voiceSupported
@@ -251,6 +270,43 @@ export const GuidedSetupModal: React.FC<Props> = ({
         {/* Step Content */}
         {step === 1 && (
           <div className="space-y-3">
+            {/* Location Auto-Detection Bar */}
+            <div className="rounded-2xl border border-indigo-200 bg-slate-50 p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                  <MapPin className="h-4 w-4 text-indigo-600 shrink-0" />
+                  <span>Auto-select language from your shop&apos;s location</span>
+                </div>
+                <button
+                  type="button"
+                  disabled={locBusy}
+                  onClick={() => void handleDetectLocation()}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+                >
+                  <MapPin className="h-3.5 w-3.5" />
+                  {locBusy ? "Detecting..." : "Use My Location"}
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-semibold text-slate-500 mr-1">Or tap state:</span>
+                {STATE_LANGUAGE_PRESETS.slice(0, 6).map((preset) => (
+                  <button
+                    key={preset.state}
+                    type="button"
+                    onClick={() => {
+                      onSelectUiLanguage(preset.locale);
+                      const matched = getLanguagePack(preset.locale);
+                      setLocNotice(`${preset.state} → ${matched.nativeName}`);
+                    }}
+                    className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-indigo-400"
+                  >
+                    {preset.state.split("/")[0].trim()}
+                  </button>
+                ))}
+              </div>
+              {locNotice && <div className="text-xs font-bold text-emerald-700">{locNotice}</div>}
+            </div>
+
             <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
               <Mic className="h-3.5 w-3.5" /> Voice + Interface Active:
             </div>
