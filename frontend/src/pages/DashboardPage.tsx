@@ -10,28 +10,48 @@ import {
   ArrowRight,
   RefreshCw,
   Volume2,
+  Globe,
 } from "lucide-react";
 import { mandliApi } from "../api/client";
+import { getLanguagePack, SCHEDULED_LANGUAGES } from "../i18n/translations";
 import type { DailySummary, Transaction } from "../types/mandli";
 import { formatDateTime, formatINR, intentLabel } from "../utils/format";
 import { SimulatedBadge } from "../components/StatusBadges";
 import { speakSmart } from "../voice/TtsService";
 
-export const DashboardPage: React.FC<{ refreshTrigger: number }> = ({ refreshTrigger }) => {
+interface Props {
+  refreshTrigger: number;
+  uiLanguage: string;
+  onSelectUiLanguage: (locale: string) => void;
+}
+
+export const DashboardPage: React.FC<Props> = ({
+  refreshTrigger,
+  uiLanguage,
+  onSelectUiLanguage,
+}) => {
   const [summary, setSummary] = useState<DailySummary | null>(null);
   const [recentTx, setRecentTx] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [briefingBanner, setBriefingBanner] = useState<string | null>(null);
 
+  const pack = getLanguagePack(uiLanguage);
+  const t = pack.strings;
+  const voiceLang = pack.voiceSupported ? pack.locale : pack.voiceLocaleFallback;
+
   const hearHisaab = async () => {
     try {
-      const data = await mandliApi.getSpokenBriefing("en-IN");
+      const data = await mandliApi.getSpokenBriefing(voiceLang);
       setBriefingBanner(data.briefing_text);
-      await speakSmart(data.briefing_text, "en-IN", navigator.onLine);
+      await speakSmart(data.briefing_text, voiceLang, navigator.onLine);
     } catch {
       // ignore
     }
+  };
+
+  const speakMetric = async (label: string, paise: number) => {
+    await speakSmart(`${label}: ${formatINR(paise)}`, voiceLang, navigator.onLine);
   };
 
   const load = async () => {
@@ -61,41 +81,77 @@ export const DashboardPage: React.FC<{ refreshTrigger: number }> = ({ refreshTri
 
   return (
     <div className="space-y-6">
+      {/* Start-of-App 23-Language Quick Setup Strip */}
+      <div className="rounded-2xl border border-indigo-100 bg-white px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+          <Globe className="h-4 w-4 text-indigo-600 shrink-0" />
+          <span>Interface Language (22 Scheduled + English):</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {["en-IN", "te-IN", "hi-IN", "ta-IN", "kn-IN", "bn-IN", "mr-IN", "gu-IN", "ur-IN"].map((loc) => {
+            const p = getLanguagePack(loc);
+            const active = uiLanguage === loc;
+            return (
+              <button
+                key={loc}
+                type="button"
+                onClick={() => onSelectUiLanguage(loc)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+                  active
+                    ? "bg-indigo-600 text-white"
+                    : "bg-slate-100 text-slate-700 hover:bg-indigo-50"
+                }`}
+              >
+                {p.nativeName}
+              </button>
+            );
+          })}
+          <select
+            aria-label="All 23 Scheduled Languages"
+            value={uiLanguage}
+            onChange={(e) => onSelectUiLanguage(e.target.value)}
+            className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-800"
+          >
+            {SCHEDULED_LANGUAGES.map((l) => (
+              <option key={l.locale} value={l.locale}>
+                {l.nativeName} ({l.name}){l.voiceSupported ? " · Voice Ready" : " · UI"}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
       {/* Hero Voice CTA */}
       <div className="rounded-2xl bg-gradient-to-br from-indigo-700 via-indigo-600 to-slate-900 p-6 text-white shadow-lg">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-              Speak in Telugu · हिन्दी · English · Code-Switch
+              Voice Active: తెలుగు · हिन्दी · English · 23 UI Languages
             </span>
-            <h2 className="mt-2 text-2xl font-extrabold tracking-tight">
-              Manage your shop ledger by voice
-            </h2>
-            <p className="mt-1 text-sm text-indigo-100 max-w-xl">
-              Record sales, stock purchases, customer udhaar, repayments, and business queries without forms. Every financial action reads back and asks your confirmation first.
-            </p>
+            <h2 className="mt-2 text-2xl font-extrabold tracking-tight">{t.heroTitle}</h2>
+            <p className="mt-1 text-sm text-indigo-100 max-w-xl">{t.heroSubtitle}</p>
           </div>
           <div className="flex flex-wrap gap-2.5 shrink-0">
             <button
               type="button"
               onClick={hearHisaab}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-5 py-4 text-sm font-extrabold text-slate-950 shadow-md hover:bg-emerald-300"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-400 px-5 py-3.5 text-sm font-extrabold text-slate-950 shadow-md hover:bg-emerald-300"
             >
               <Volume2 className="h-5 w-5" />
-              Hear Hisaab
+              {t.hearHisaab}
             </button>
             <Link
               to="/simple"
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white/15 border border-white/25 px-5 py-4 text-sm font-extrabold text-white hover:bg-white/25"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white/15 border border-white/25 px-5 py-3.5 text-sm font-extrabold text-white hover:bg-white/25"
             >
-              Simple Counter
+              {t.navCounter}
             </Link>
             <Link
               to="/voice"
-              className="inline-flex items-center justify-center gap-2.5 rounded-2xl bg-white px-6 py-4 text-base font-extrabold text-indigo-700 shadow-md hover:bg-indigo-50"
+              className="inline-flex items-center justify-center gap-2.5 rounded-2xl bg-white px-5 py-3.5 text-sm font-extrabold text-indigo-700 shadow-md hover:bg-indigo-50"
             >
-              <Mic className="h-6 w-6" />
-              Open Voice Assistant
+              <Mic className="h-5 w-5" />
+              {t.navVoice}
             </Link>
           </div>
         </div>
@@ -117,13 +173,23 @@ export const DashboardPage: React.FC<{ refreshTrigger: number }> = ({ refreshTri
         </div>
       )}
 
-      {/* KPI Cards */}
+      {/* KPI Cards (each tap-to-hear!) */}
       {summary && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-              <span>Today&apos;s Total Sales</span>
-              <TrendingUp className="h-4 w-4 text-emerald-600" />
+              <span>{t.todaySales}</span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => void speakMetric(t.todaySales, summary.total_sales_paise)}
+                  className="text-slate-400 hover:text-indigo-600"
+                  aria-label="Hear today's sales"
+                >
+                  <Volume2 className="h-4 w-4" />
+                </button>
+                <TrendingUp className="h-4 w-4 text-emerald-600" />
+              </div>
             </div>
             <div className="mt-2 text-2xl font-extrabold text-slate-900">
               {formatINR(summary.total_sales_paise)}
@@ -135,8 +201,18 @@ export const DashboardPage: React.FC<{ refreshTrigger: number }> = ({ refreshTri
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-              <span>Cash Collected Today</span>
-              <Wallet className="h-4 w-4 text-indigo-600" />
+              <span>{t.cashCollected}</span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => void speakMetric(t.cashCollected, summary.cash_collected_paise)}
+                  className="text-slate-400 hover:text-indigo-600"
+                  aria-label="Hear cash collected"
+                >
+                  <Volume2 className="h-4 w-4" />
+                </button>
+                <Wallet className="h-4 w-4 text-indigo-600" />
+              </div>
             </div>
             <div className="mt-2 text-2xl font-extrabold text-slate-900">
               {formatINR(summary.cash_collected_paise)}
@@ -146,21 +222,41 @@ export const DashboardPage: React.FC<{ refreshTrigger: number }> = ({ refreshTri
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-              <span>Outstanding Customer Udhaar</span>
-              <CreditCard className="h-4 w-4 text-amber-600" />
+              <span>{t.pendingUdhaar}</span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => void speakMetric(t.pendingUdhaar, summary.outstanding_credit_paise)}
+                  className="text-slate-400 hover:text-indigo-600"
+                  aria-label="Hear pending udhaar"
+                >
+                  <Volume2 className="h-4 w-4" />
+                </button>
+                <CreditCard className="h-4 w-4 text-amber-600" />
+              </div>
             </div>
             <div className="mt-2 text-2xl font-extrabold text-amber-700">
               {formatINR(summary.outstanding_credit_paise)}
             </div>
             <Link to="/udhaar" className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline">
-              View ranked balances <ArrowRight className="h-3 w-3" />
+              {t.navUdhaar} <ArrowRight className="h-3 w-3" />
             </Link>
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-              <span>Today&apos;s Expenses</span>
-              <Receipt className="h-4 w-4 text-rose-600" />
+              <span>{t.todayExpenses}</span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => void speakMetric(t.todayExpenses, summary.total_expenses_paise)}
+                  className="text-slate-400 hover:text-indigo-600"
+                  aria-label="Hear today's expenses"
+                >
+                  <Volume2 className="h-4 w-4" />
+                </button>
+                <Receipt className="h-4 w-4 text-rose-600" />
+              </div>
             </div>
             <div className="mt-2 text-2xl font-extrabold text-slate-900">
               {formatINR(summary.total_expenses_paise)}
@@ -179,11 +275,11 @@ export const DashboardPage: React.FC<{ refreshTrigger: number }> = ({ refreshTri
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-amber-600" />
               <h3 className="text-base font-bold text-slate-900">
-                Low-Stock Items ({summary?.low_stock_items.length ?? 0})
+                {t.lowStockItems} ({summary?.low_stock_items.length ?? 0})
               </h3>
             </div>
             <Link to="/inventory" className="text-xs font-semibold text-indigo-600 hover:underline">
-              Manage Stock →
+              {t.navStock} →
             </Link>
           </div>
 
@@ -212,9 +308,9 @@ export const DashboardPage: React.FC<{ refreshTrigger: number }> = ({ refreshTri
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 className="text-base font-bold text-slate-900">Recent Transactions</h3>
+            <h3 className="text-base font-bold text-slate-900">{t.recentTx}</h3>
             <Link to="/transactions" className="text-xs font-semibold text-indigo-600 hover:underline">
-              Full Ledger →
+              {t.navLedger} →
             </Link>
           </div>
 

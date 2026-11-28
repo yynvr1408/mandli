@@ -1,23 +1,27 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { RotateCcw, Store, Sparkles, Trash2, Plus, Globe, QrCode, ArrowRight } from "lucide-react";
+import { RotateCcw, Store, Sparkles, Trash2, Plus, Globe, QrCode, ArrowRight, Mic } from "lucide-react";
 import { DEFAULT_SHOP_ID, mandliApi } from "../api/client";
-import type { DialectAlias, LanguageLocale } from "../types/mandli";
+import { SCHEDULED_LANGUAGES } from "../i18n/translations";
+import type { DialectAlias } from "../types/mandli";
 
 interface Props {
   businessType: string;
+  uiLanguage: string;
+  onSelectUiLanguage: (locale: string) => void;
   onDataChanged: () => void;
   onConfigChanged: () => void;
 }
 
 export const SettingsPage: React.FC<Props> = ({
   businessType,
+  uiLanguage,
+  onSelectUiLanguage,
   onDataChanged,
   onConfigChanged,
 }) => {
   const [availableTypes, setAvailableTypes] = useState<any[]>([]);
   const [aliases, setAliases] = useState<DialectAlias[]>([]);
-  const [preferredLang, setPreferredLang] = useState<LanguageLocale>("en-IN");
   const [resetMsg, setResetMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -32,9 +36,6 @@ export const SettingsPage: React.FC<Props> = ({
         mandliApi.getDialectAliases(),
       ]);
       setAvailableTypes(shops.available_business_types);
-      if (shops.shops[0]?.default_language) {
-        setPreferredLang(shops.shops[0].default_language as LanguageLocale);
-      }
       setAliases(aliasList);
     } catch {
       // ignore offline
@@ -46,14 +47,18 @@ export const SettingsPage: React.FC<Props> = ({
   }, []);
 
   const switchBusinessType = async (newType: string) => {
-    await mandliApi.updateShopConfig(DEFAULT_SHOP_ID, newType, preferredLang);
+    await mandliApi.updateShopConfig(DEFAULT_SHOP_ID, newType, uiLanguage);
     onConfigChanged();
   };
 
-  const switchDefaultLanguage = async (lang: LanguageLocale) => {
-    setPreferredLang(lang);
-    await mandliApi.updateShopConfig(DEFAULT_SHOP_ID, businessType, lang);
-    onConfigChanged();
+  const switchLanguage = async (lang: string) => {
+    onSelectUiLanguage(lang);
+    try {
+      await mandliApi.updateShopConfig(DEFAULT_SHOP_ID, businessType, lang);
+      onConfigChanged();
+    } catch {
+      // keep local UI preference even if offline
+    }
   };
 
   const resetDemo = async () => {
@@ -85,13 +90,16 @@ export const SettingsPage: React.FC<Props> = ({
     setAliases(updated);
   };
 
+  const voiceLangs = SCHEDULED_LANGUAGES.filter((l) => l.voiceSupported);
+  const uiOnlyLangs = SCHEDULED_LANGUAGES.filter((l) => !l.voiceSupported);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl md:text-2xl font-extrabold text-slate-900">Shop Settings</h2>
           <p className="text-sm text-slate-500">
-            Manage your shop type, preferred voice language, custom local words, and sample data.
+            Manage your shop category, interface language across all 22 scheduled Indian languages + English, and custom shop words.
           </p>
         </div>
 
@@ -143,50 +151,90 @@ export const SettingsPage: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Preferred Voice Language + UPI Link */}
-        <div className="space-y-6">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+        {/* UPI Soundbox Link */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between gap-4">
+          <div>
             <div className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <Globe className="h-5 w-5 text-indigo-600" />
-              Preferred Shop Language
+              <QrCode className="h-5 w-5 text-indigo-600" />
+              UPI Soundbox &amp; Bank Link
             </div>
-            <div className="grid grid-cols-3 gap-2.5">
-              {[
-                { locale: "en-IN" as LanguageLocale, name: "English" },
-                { locale: "hi-IN" as LanguageLocale, name: "हिन्दी" },
-                { locale: "te-IN" as LanguageLocale, name: "తెలుగు" },
-              ].map((lang) => (
-                <button
-                  key={lang.locale}
-                  type="button"
-                  onClick={() => void switchDefaultLanguage(lang.locale)}
-                  className={`rounded-xl border py-3 text-sm font-extrabold transition-colors ${
-                    preferredLang === lang.locale
-                      ? "border-indigo-600 bg-indigo-600 text-white"
-                      : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                  }`}
-                >
-                  {lang.name}
-                </button>
-              ))}
-            </div>
+            <p className="mt-1 text-xs text-slate-500">
+              Connect PhonePe, Google Pay, or Paytm notifications so Mandli speaks incoming payments aloud and applies them to Udhaar.
+            </p>
           </div>
-
           <Link
             to="/payments"
-            className="flex items-center justify-between rounded-2xl border border-indigo-200 bg-indigo-50 p-5 hover:bg-indigo-100 transition-colors"
+            className="flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm font-extrabold text-indigo-800 hover:bg-indigo-100"
           >
-            <div className="flex items-center gap-3">
-              <QrCode className="h-6 w-6 text-indigo-600" />
-              <div>
-                <div className="text-sm font-extrabold text-slate-900">UPI Soundbox &amp; Bank Link</div>
-                <div className="text-xs text-slate-600">
-                  Configure incoming PhonePe / GPay / Paytm voice announcements
-                </div>
-              </div>
-            </div>
-            <ArrowRight className="h-5 w-5 text-indigo-600" />
+            <span>Open UPI Soundbox Settings</span>
+            <ArrowRight className="h-4 w-4" />
           </Link>
+        </div>
+      </div>
+
+      {/* 23-Language User Picker */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+        <div className="flex items-center gap-2">
+          <Globe className="h-5 w-5 text-indigo-600" />
+          <div>
+            <h3 className="text-base font-bold text-slate-900">
+              App &amp; Voice Language (22 Scheduled Languages + English)
+            </h3>
+            <p className="text-xs text-slate-500">
+              Switch the interface into any of India&apos;s 23 scheduled languages. Voice recognition and spoken feedback are active in Telugu, Hindi, and English.
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 uppercase tracking-wider">
+            <Mic className="h-3.5 w-3.5" /> Voice + Interface Active
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {voiceLangs.map((lang) => (
+              <button
+                key={lang.locale}
+                type="button"
+                onClick={() => void switchLanguage(lang.locale)}
+                className={`rounded-xl border p-3.5 text-left transition-all ${
+                  uiLanguage === lang.locale
+                    ? "border-indigo-600 bg-indigo-600 text-white shadow-sm"
+                    : "border-emerald-200 bg-emerald-50/40 text-slate-900 hover:border-indigo-400"
+                }`}
+              >
+                <div className="text-base font-extrabold">{lang.nativeName}</div>
+                <div className={`text-xs ${uiLanguage === lang.locale ? "text-indigo-100" : "text-slate-500"}`}>
+                  {lang.name} · Voice Ready
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">
+            Interface Translated (Voice Expansion Planned)
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
+            {uiOnlyLangs.map((lang) => (
+              <button
+                key={lang.locale}
+                type="button"
+                dir={lang.direction}
+                onClick={() => void switchLanguage(lang.locale)}
+                className={`rounded-xl border p-3 text-left transition-all ${
+                  uiLanguage === lang.locale
+                    ? "border-indigo-600 bg-indigo-600 text-white shadow-sm"
+                    : "border-slate-200 bg-slate-50 text-slate-900 hover:border-indigo-300"
+                }`}
+              >
+                <div className="truncate text-sm font-extrabold">{lang.nativeName}</div>
+                <div className={`truncate text-[11px] ${uiLanguage === lang.locale ? "text-indigo-100" : "text-slate-500"}`}>
+                  {lang.name}
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

@@ -9,6 +9,25 @@ export interface TtsResult {
 }
 
 let activeAudio: HTMLAudioElement | null = null;
+const clientAudioCache = new Map<string, { base64: string; mime: string; provider: string }>();
+
+let cloudTtsCapabilities = {
+  elevenlabsTtsAvailable: false,
+  elevenlabsTeluguAvailable: false,
+};
+
+export function configureCloudTtsCapabilities(caps: {
+  elevenlabsTtsAvailable: boolean;
+  elevenlabsTeluguAvailable: boolean;
+}): void {
+  cloudTtsCapabilities = { ...caps };
+}
+
+export function warmUpBrowserVoices(): void {
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    window.speechSynthesis.getVoices();
+  }
+}
 
 export function detectBestVoice(locale: string): SpeechSynthesisVoice | null {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
@@ -32,7 +51,7 @@ export function speakText(text: string, locale: string, onEnd?: () => void): Tts
       spoken: false,
       voiceName: null,
       provider: "text_only",
-      reason: "Browser text-to-speech is unavailable; showing text response.",
+      reason: "Browser voice playback unavailable; showing text response.",
     };
   }
 
@@ -43,7 +62,7 @@ export function speakText(text: string, locale: string, onEnd?: () => void): Tts
       spoken: false,
       voiceName: null,
       provider: "text_only",
-      reason: `No ${locale} speech voice installed on this device/browser; displaying text response.`,
+      reason: `No ${locale} speech voice installed on this browser; displaying text response.`,
     };
   }
 
@@ -54,7 +73,8 @@ export function speakText(text: string, locale: string, onEnd?: () => void): Tts
     if (matchedVoice) {
       utter.voice = matchedVoice;
     }
-    utter.rate = 0.98;
+    // Brisk, clear pacing suited for fast-moving shop counters
+    utter.rate = 1.08;
     if (onEnd) {
       utter.onend = () => onEnd();
       utter.onerror = () => onEnd();
@@ -76,9 +96,36 @@ export function speakText(text: string, locale: string, onEnd?: () => void): Tts
   }
 }
 
+async function playCachedBase64Audio(
+  base64: string,
+  mime: string,
+  provider: string,
+  onEnd?: () => void
+): Promise<TtsResult> {
+  const audio = new Audio(`data:${mime};base64,${base64}`);
+  activeAudio = audio;
+  audio.onended = () => {
+    activeAudio = null;
+    onEnd?.();
+  };
+  audio.onerror = () => {
+    activeAudio = null;
+    onEnd?.();
+  };
+  await audio.play();
+  return {
+    spoken: true,
+    voiceName: provider,
+    provider,
+    audioBase64: base64,
+  };
+}
+
 /**
- * Smart TTS: tries optional ElevenLabs backend gateway when available,
- * and falls back seamlessly to browser speechSynthesis / text display.
+ * Ultra-fast Smart TTS:
+ * 1. Plays cached audio clip in <1ms if already synthesized.
+ * 2. Skips network round-trip in 0ms if ElevenLabs isn't configured for the requested locale.
+ * 3. Uses ElevenLabs Flash v2.5 low-latency streaming endpoint when configured.
  */
 export async function speakSmart(
   text: string,
@@ -87,30 +134,37 @@ export async function speakSmart(
   onEnd?: () => void
 ): Promise<TtsResult> {
   stopSpeaking();
-  if (isOnline) {
+  const cacheKey = `${locale}::${text}`;
+
+  const cached = clientAudioCache.get(cacheKey);
+  if (cached) {
+    try {
+      return await playCachedBase64Audio(cached.base64, cached.mime, cached.provider, onEnd);
+    } catch {
+      // fall through
+    }
+  }
+
+  const isTelugu = locale.toLowerCase().startsWith("te");
+  const canTryCloud =
+    isOnline &&
+    cloudTtsCapabilities.elevenlabsTtsAvailable &&
+    (!isTelugu || cloudTtsCapabilities.elevenlabsTeluguAvailable);
+
+  if (canTryCloud) {
     try {
       const cloudRes = await mandliApi.synthesizeSpeech(text, locale);
       if (cloudRes.available && cloudRes.audio_base64) {
-        const audio = new Audio(`data:${cloudRes.mime_type || "audio/mpeg"};base64,${cloudRes.audio_base64}`);
-        activeAudio = audio;
-        audio.onended = () => {
-          activeAudio = null;
-          onEnd?.();
-        };
-        audio.onerror = () => {
-          activeAudio = null;
-          onEnd?.();
-        };
-        await audio.play();
-        return {
-          spoken: true,
-          voiceName: cloudRes.provider,
+        const mime = cloudRes.mime_type || "audio/mpeg";
+        clientAudioCache.set(cacheKey, {
+          base64: cloudRes.audio_base64,
+          mime,
           provider: cloudRes.provider,
-          audioBase64: cloudRes.audio_base64,
-        };
+        });
+        return await playCachedBase64Audio(cloudRes.audio_base64, mime, cloudRes.provider, onEnd);
       }
     } catch {
-      // Fallback transparently to browser TTS
+      // Fall back instantaneously to browser TTS
     }
   }
   return speakText(text, locale, onEnd);

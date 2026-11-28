@@ -2,13 +2,18 @@ from __future__ import annotations
 
 import base64
 import logging
-from typing import Any, Dict
+from collections import OrderedDict
+from typing import Any, Dict, Tuple
 
 import httpx
 
 from app.core.config import get_settings
 
 logger = logging.getLogger("mandli.voice_gateway")
+
+# In-memory LRU audio cache so repeated confirmations/readbacks serve in <1ms
+_TTS_AUDIO_CACHE: "OrderedDict[Tuple[str, str, str, str], str]" = OrderedDict()
+_TTS_CACHE_MAX = 128
 
 
 def _lang_to_iso2(locale: str) -> str:
@@ -20,11 +25,10 @@ def _lang_to_iso2(locale: str) -> str:
 
 def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
     """
-    Optional ElevenLabs TTS gateway.
-    - Uses ElevenLabs Flash v2.5 / Multilingual v2 for Hindi and English when ELEVENLABS_API_KEY is set.
-    - For Telugu, uses ELEVENLABS_TELUGU_MODEL (e.g. eleven_v3) only if explicitly configured,
-      otherwise honestly signals browser/text fallback instead of mangling Telugu script.
-    - Never fails if API keys are missing.
+    Low-latency optional ElevenLabs TTS gateway.
+    - Uses ElevenLabs Flash v2.5 (optimize_streaming_latency=4) for Hindi and English.
+    - Caches generated audio clips in memory so common phrases respond instantaneously.
+    - For Telugu, uses ELEVENLABS_TELUGU_MODEL (e.g. eleven_v3) if set, otherwise signals instant browser/text fallback.
     """
     settings = get_settings()
     if not settings.has_elevenlabs_key:
@@ -33,6 +37,7 @@ def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
             "provider": "browser_speech_synthesis",
             "audio_base64": None,
             "mime_type": None,
+            "cached": False,
             "notice": "ElevenLabs API key not set — falling back to browser speechSynthesis / text.",
         }
 
@@ -47,13 +52,28 @@ def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
                 "provider": "browser_speech_synthesis",
                 "audio_base64": None,
                 "mime_type": None,
-                "notice": "ElevenLabs Flash v2.5 supports Hindi & English; using browser/text fallback for Telugu (set ELEVENLABS_TELUGU_MODEL=eleven_v3 to enable cloud Telugu TTS).",
+                "cached": False,
+                "notice": "Using instant browser/text fallback for Telugu (set ELEVENLABS_TELUGU_MODEL=eleven_v3 to enable cloud Telugu TTS).",
             }
 
     voice_id = settings.elevenlabs_voice_id.strip() or "21m00Tcm4TlvDq8ikWAM"
-    url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
+    clean_text = text[:600].strip()
+    cache_key = (voice_id, model_id, language, clean_text)
+
+    if cache_key in _TTS_AUDIO_CACHE:
+        _TTS_AUDIO_CACHE.move_to_end(cache_key)
+        return {
+            "available": True,
+            "provider": f"elevenlabs:{model_id}",
+            "audio_base64": _TTS_AUDIO_CACHE[cache_key],
+            "mime_type": "audio/mpeg",
+            "cached": True,
+            "notice": f"Served instantly from cache ({model_id}).",
+        }
+
+    url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?optimize_streaming_latency=4"
     try:
-        with httpx.Client(timeout=httpx.Timeout(12.0)) as client:
+        with httpx.Client(timeout=httpx.Timeout(6.0)) as client:
             resp = client.post(
                 url,
                 headers={
@@ -62,18 +82,22 @@ def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
                     "Accept": "audio/mpeg",
                 },
                 json={
-                    "text": text[:600],
+                    "text": clean_text,
                     "model_id": model_id,
-                    "voice_settings": {"stability": 0.5, "similarity_boost": 0.75},
+                    "voice_settings": {"stability": 0.45, "similarity_boost": 0.75},
                 },
             )
             resp.raise_for_status()
             encoded = base64.b64encode(resp.content).decode("ascii")
+            _TTS_AUDIO_CACHE[cache_key] = encoded
+            if len(_TTS_AUDIO_CACHE) > _TTS_CACHE_MAX:
+                _TTS_AUDIO_CACHE.popitem(last=False)
             return {
                 "available": True,
                 "provider": f"elevenlabs:{model_id}",
                 "audio_base64": encoded,
                 "mime_type": "audio/mpeg",
+                "cached": False,
                 "notice": f"Generated with ElevenLabs ({model_id}).",
             }
     except Exception as exc:
@@ -83,6 +107,7 @@ def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
             "provider": "browser_speech_synthesis",
             "audio_base64": None,
             "mime_type": None,
+            "cached": False,
             "notice": "ElevenLabs TTS unavailable right now — falling back to browser speechSynthesis / text.",
         }
 
@@ -102,7 +127,7 @@ def transcribe_audio_bytes(
 
     if settings.has_elevenlabs_key:
         try:
-            with httpx.Client(timeout=httpx.Timeout(15.0)) as client:
+            with httpx.Client(timeout=httpx.Timeout(10.0)) as client:
                 resp = client.post(
                     "https://api.elevenlabs.io/v1/speech-to-text",
                     headers={"xi-api-key": settings.elevenlabs_api_key.strip()},
@@ -125,7 +150,7 @@ def transcribe_audio_bytes(
     groq_key = settings.groq_api_key.strip()
     if groq_key and groq_key.lower() not in ("your_api_key_here", "placeholder"):
         try:
-            with httpx.Client(timeout=httpx.Timeout(15.0)) as client:
+            with httpx.Client(timeout=httpx.Timeout(10.0)) as client:
                 resp = client.post(
                     "https://api.groq.com/openai/v1/audio/transcriptions",
                     headers={"Authorization": f"Bearer {groq_key}"},

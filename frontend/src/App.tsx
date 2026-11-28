@@ -4,6 +4,7 @@ import { mandliApi } from "./api/client";
 import { listPendingOperations } from "./api/offlineSync";
 import { Layout } from "./components/Layout";
 import type { AiStatus } from "./types/mandli";
+import { configureCloudTtsCapabilities, warmUpBrowserVoices } from "./voice/TtsService";
 import { DashboardPage } from "./pages/DashboardPage";
 import { SimpleCounterPage } from "./pages/SimpleCounterPage";
 import { VoiceAssistantPage } from "./pages/VoiceAssistantPage";
@@ -16,6 +17,8 @@ import { GroupBuyingPage } from "./pages/GroupBuyingPage";
 import { ReportsPage } from "./pages/ReportsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 
+const UI_LANG_STORAGE_KEY = "mandli_ui_language";
+
 export const App: React.FC = () => {
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof navigator !== "undefined" ? navigator.onLine : true
@@ -24,7 +27,23 @@ export const App: React.FC = () => {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [shopName, setShopName] = useState("Sri Lakshmi Kirana & General Store (Demo)");
   const [businessType, setBusinessType] = useState("kirana");
+  const [uiLanguage, setUiLanguage] = useState<string>(() => {
+    try {
+      return localStorage.getItem(UI_LANG_STORAGE_KEY) || "en-IN";
+    } catch {
+      return "en-IN";
+    }
+  });
   const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
+
+  const handleSelectUiLanguage = useCallback((locale: string) => {
+    setUiLanguage(locale);
+    try {
+      localStorage.setItem(UI_LANG_STORAGE_KEY, locale);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const refreshPending = useCallback(async () => {
     const ops = await listPendingOperations();
@@ -33,12 +52,20 @@ export const App: React.FC = () => {
 
   const loadAppMeta = useCallback(async () => {
     try {
-      const [shopsRes, aiRes] = await Promise.all([mandliApi.getShops(), mandliApi.getAiStatus()]);
+      const [shopsRes, aiRes, capsRes] = await Promise.all([
+        mandliApi.getShops(),
+        mandliApi.getAiStatus(),
+        mandliApi.getVoiceCapabilities(),
+      ]);
       if (shopsRes.shops.length > 0) {
         setShopName(shopsRes.shops[0].name);
         setBusinessType(shopsRes.shops[0].business_type);
       }
       setAiStatus(aiRes);
+      configureCloudTtsCapabilities({
+        elevenlabsTtsAvailable: Boolean(capsRes.elevenlabs_tts_available),
+        elevenlabsTeluguAvailable: Boolean(capsRes.elevenlabs_telugu_tts_available),
+      });
     } catch {
       // Offline / unreachable backend handled gracefully
     }
@@ -58,6 +85,7 @@ export const App: React.FC = () => {
   }, [refreshPending]);
 
   useEffect(() => {
+    warmUpBrowserVoices();
     void loadAppMeta();
     void refreshPending();
 
@@ -85,18 +113,30 @@ export const App: React.FC = () => {
       <Layout
         shopName={shopName}
         businessType={businessType}
+        uiLanguage={uiLanguage}
+        onSelectUiLanguage={handleSelectUiLanguage}
         isOnline={isOnline}
         pendingSyncCount={pendingSyncCount}
         onSyncNow={handleSyncNow}
       >
         <Routes>
-          <Route path="/" element={<DashboardPage refreshTrigger={refreshTrigger} />} />
+          <Route
+            path="/"
+            element={
+              <DashboardPage
+                refreshTrigger={refreshTrigger}
+                uiLanguage={uiLanguage}
+                onSelectUiLanguage={handleSelectUiLanguage}
+              />
+            }
+          />
           <Route
             path="/simple"
             element={
               <SimpleCounterPage
                 isOnline={isOnline}
                 cloudSttAvailable={aiStatus?.cloud_stt_configured ?? false}
+                uiLanguage={uiLanguage}
                 onDataChanged={handleDataChanged}
                 refreshTrigger={refreshTrigger}
               />
@@ -135,6 +175,8 @@ export const App: React.FC = () => {
             element={
               <SettingsPage
                 businessType={businessType}
+                uiLanguage={uiLanguage}
+                onSelectUiLanguage={handleSelectUiLanguage}
                 onDataChanged={handleDataChanged}
                 onConfigChanged={() => void loadAppMeta()}
               />

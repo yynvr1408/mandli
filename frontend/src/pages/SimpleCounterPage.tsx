@@ -14,6 +14,7 @@ import {
   Send,
 } from "lucide-react";
 import { mandliApi } from "../api/client";
+import { getLanguagePack } from "../i18n/translations";
 import type { DailySummary, LanguageLocale, VoicePipelineResponse } from "../types/mandli";
 import { formatINR, generateUuid } from "../utils/format";
 import { playCancelTone, playPromptBeep, playSuccessChime } from "../voice/Earcons";
@@ -23,6 +24,7 @@ import { speakSmart, stopSpeaking } from "../voice/TtsService";
 interface Props {
   isOnline: boolean;
   cloudSttAvailable: boolean;
+  uiLanguage: string;
   onDataChanged: () => void;
   refreshTrigger: number;
 }
@@ -36,10 +38,20 @@ const LANG_PILLS: Array<{ locale: LanguageLocale; label: string; yesWord: string
 export const SimpleCounterPage: React.FC<Props> = ({
   isOnline,
   cloudSttAvailable,
+  uiLanguage,
   onDataChanged,
   refreshTrigger,
 }) => {
-  const [language, setLanguage] = useState<LanguageLocale>("te-IN");
+  const uiPack = getLanguagePack(uiLanguage);
+  const t = uiPack.strings;
+  const [language, setLanguage] = useState<LanguageLocale>(
+    uiPack.voiceSupported ? (uiPack.locale as LanguageLocale) : uiPack.voiceLocaleFallback
+  );
+
+  useEffect(() => {
+    const p = getLanguagePack(uiLanguage);
+    setLanguage(p.voiceSupported ? (p.locale as LanguageLocale) : p.voiceLocaleFallback);
+  }, [uiLanguage]);
   const [autoListenYesNo, setAutoListenYesNo] = useState(true);
   const [isListening, setIsListening] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -317,10 +329,10 @@ export const SimpleCounterPage: React.FC<Props> = ({
               </span>
               <h2 className="mt-2 text-xl md:text-2xl font-extrabold">
                 {isListening
-                  ? "Listening... Speak now"
+                  ? t.listening
                   : isProcessing
                     ? "Understanding..."
-                    : "Tap & Speak Your Business"}
+                    : t.tapAndSpeak}
               </h2>
             </div>
 
@@ -355,7 +367,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
               className="w-full inline-flex items-center justify-center gap-2.5 rounded-2xl bg-emerald-500 px-5 py-3.5 text-base font-extrabold text-slate-950 shadow-md hover:bg-emerald-400"
             >
               <Volume2 className="h-5 w-5" />
-              Hear Today&apos;s Hisaab (Audio Briefing)
+              {t.hearHisaab}
             </button>
           </div>
 
@@ -466,7 +478,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
                     className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-emerald-600 py-4 text-white shadow-md hover:bg-emerald-700 active:scale-95"
                   >
                     <ThumbsUp className="h-7 w-7" />
-                    <span className="text-base font-extrabold">{activeLangMeta.yesWord} · Save</span>
+                    <span className="text-base font-extrabold">{activeLangMeta.yesWord} · {t.save}</span>
                   </button>
                   <button
                     type="button"
@@ -475,7 +487,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
                     className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-rose-600 py-4 text-white shadow-md hover:bg-rose-700 active:scale-95"
                   >
                     <ThumbsDown className="h-7 w-7" />
-                    <span className="text-base font-extrabold">{activeLangMeta.noWord} · Cancel</span>
+                    <span className="text-base font-extrabold">{activeLangMeta.noWord} · {t.cancel}</span>
                   </button>
                 </div>
               </div>
