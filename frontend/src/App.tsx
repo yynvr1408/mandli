@@ -115,6 +115,7 @@ export const App: React.FC = () => {
         businessType={businessType}
         uiLanguage={uiLanguage}
         onSelectUiLanguage={handleSelectUiLanguage}
+        onConfigChanged={() => void loadAppMeta()}
         isOnline={isOnline}
         pendingSyncCount={pendingSyncCount}
         onSyncNow={handleSyncNow}

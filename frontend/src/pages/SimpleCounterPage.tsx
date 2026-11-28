@@ -374,15 +374,34 @@ export const SimpleCounterPage: React.FC<Props> = ({
           <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-sm">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500">
               <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
-              Quick voice phrases or text entry:
+              {language === "te-IN"
+                ? "త్వరిత వాయిస్ ఉదాహరణలు (తెలుగు):"
+                : language === "hi-IN"
+                  ? "तुरंत बोलें या दबाएं (हिन्दी):"
+                  : "Quick voice phrases or text entry:"}
             </div>
             <div className="flex flex-wrap gap-2">
-              {[
-                { lang: "te-IN" as LanguageLocale, text: "రమేష్ కి 850 రూపాయల సరుకులు అప్పు ఇచ్చాను." },
-                { lang: "hi-IN" as LanguageLocale, text: "रमेश ने 850 रुपये का सामान उधार लिया।" },
-                { lang: "en-IN" as LanguageLocale, text: "Ramesh paid 500 rupees." },
-                { lang: "en-IN" as LanguageLocale, text: "Who owes me the most?" },
-              ].map((chip) => (
+              {(language === "te-IN"
+                ? [
+                    { lang: "te-IN" as LanguageLocale, text: "రమేష్ కి 850 రూపాయల సరుకులు అప్పు ఇచ్చాను." },
+                    { lang: "te-IN" as LanguageLocale, text: "రమేష్ 500 రూపాయలు కట్టాడు." },
+                    { lang: "te-IN" as LanguageLocale, text: "ఎవరు ఎక్కువ బాకీ ఉన్నారు?" },
+                    { lang: "te-IN" as LanguageLocale, text: "ఈరోజు అమ్మకాలు ఎంత?" },
+                  ]
+                : language === "hi-IN"
+                  ? [
+                      { lang: "hi-IN" as LanguageLocale, text: "रमेश ने 850 रुपये का सामान उधार लिया।" },
+                      { lang: "hi-IN" as LanguageLocale, text: "रमेश ने 500 रुपये चुकाए।" },
+                      { lang: "hi-IN" as LanguageLocale, text: "सबसे ज्यादा उधार किसका है?" },
+                      { lang: "hi-IN" as LanguageLocale, text: "आज कितनी बिक्री हुई?" },
+                    ]
+                  : [
+                      { lang: "en-IN" as LanguageLocale, text: "Ramesh took 850 rupees of groceries on credit." },
+                      { lang: "en-IN" as LanguageLocale, text: "Ramesh paid 500 rupees." },
+                      { lang: "en-IN" as LanguageLocale, text: "Who owes me the most?" },
+                      { lang: "en-IN" as LanguageLocale, text: "What is low on stock?" },
+                    ]
+              ).map((chip) => (
                 <button
                   key={chip.text}
                   type="button"

@@ -838,4 +838,68 @@ def test_23_upi_soundbox_webhook_and_ledger_apply(client: TestClient) -> None:
     assert _get_customer(client, "Ramesh")["outstanding_paise"] == before - 35000
 
 
+def test_24_multilingual_parity_hindi_telugu_repayment_and_queries(client: TestClient) -> None:
+    before = _get_customer(client, "Ramesh")["outstanding_paise"]
+
+    # Hindi repayment
+    hi_rep = client.post(
+        "/api/v1/voice/interpret",
+        json={
+            "shop_id": DEFAULT_SHOP_ID,
+            "session_id": "parity-hi",
+            "utterance": "रमेश ने 500 रुपये चुकाए।",
+            "language": "hi-IN",
+        },
+    )
+    assert hi_rep.status_code == 200
+    assert hi_rep.json()["command"]["intent"] == "repayment"
+    assert hi_rep.json()["command"]["customer"] == "Ramesh"
+    assert hi_rep.json()["command"]["total_amount_paise"] == 50000
+
+    # Telugu repayment
+    te_rep = client.post(
+        "/api/v1/voice/interpret",
+        json={
+            "shop_id": DEFAULT_SHOP_ID,
+            "session_id": "parity-te",
+            "utterance": "రమేష్ 500 రూపాయలు కట్టాడు.",
+            "language": "te-IN",
+        },
+    )
+    assert te_rep.status_code == 200
+    assert te_rep.json()["command"]["intent"] == "repayment"
+    assert te_rep.json()["command"]["customer"] == "Ramesh"
+    assert te_rep.json()["command"]["total_amount_paise"] == 50000
+
+    # Confirm Telugu repayment
+    te_conf = client.post(
+        "/api/v1/voice/confirm",
+        json={
+            "shop_id": DEFAULT_SHOP_ID,
+            "session_id": "parity-te",
+            "operation_id": str(uuid.uuid4()),
+            "command_hash": te_rep.json()["command_hash"],
+            "decision": "confirm",
+        },
+    )
+    assert te_conf.status_code == 200
+    assert _get_customer(client, "Ramesh")["outstanding_paise"] == before - 50000
+
+    # Hindi & Telugu spoken queries
+    for q, lang in [
+        ("सबसे ज्यादा उधार किसका है?", "hi-IN"),
+        ("आज कितनी बिक्री हुई?", "hi-IN"),
+        ("ఎవరు ఎక్కువ బాకీ ఉన్నారు?", "te-IN"),
+        ("ఈరోజు అమ్మకాలు ఎంత?", "te-IN"),
+    ]:
+        res = client.post(
+            "/api/v1/voice/interpret",
+            json={"shop_id": DEFAULT_SHOP_ID, "session_id": "parity-q", "utterance": q, "language": lang},
+        )
+        assert res.status_code == 200
+        assert res.json()["state"] == "query_answered"
+        assert res.json()["language"] == lang
+
+
+
 

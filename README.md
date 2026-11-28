@@ -10,8 +10,8 @@ Mandli is a voice-first, hybrid online/offline business management prototype bui
 ## Key Capabilities by Implementation Status
 
 ### Implemented (Working End-to-End)
-- **22 Scheduled Languages + English UI at Launch (`23` Languages):** Every user can pick from all 22 Eighth Schedule Indian languages plus English right from the top bar, Home quick-strip, or Settings (`frontend/src/i18n/translations.ts`), including RTL layout support (`ur-IN`, `ks-IN`, `sd-IN`). Active voice input and spoken readback work in **Telugu (`te-IN`)**, **Hindi (`hi-IN`)**, and **English (`en-IN`)**, while the other 20 languages clearly indicate UI-ready / voice-planned status.
-- **Zero-Reading Simple Counter Mode (`/simple`) & PWA:** Designed for low-literacy shopkeepers with a giant central microphone, 4-second auto-listen Yes/No confirmation loop, visual icon/color Story Tiles (`👍` / `👎`), Web Audio chime/cancel earcons, tap-to-hear KPIs, and **"Hear Today's Hisaab"** spoken daily briefing. Installable as a mobile PWA.
+- **Zero-Reading Simple Counter Mode (`/simple`) & Guided Voice+Text Setup:** First-time setup speaks aloud while showing large visual choices simultaneously (Language → Store Type → UPI Soundbox → Live Practice) so non-reading users never get lost. All 3 active prototype languages (**Telugu, Hindi, English**) have equal end-to-end voice & readback parity, with **no user-facing API key or technical setup clutter** (all infrastructure is managed invisibly in the background in the production app).
+- **22 Scheduled Languages + English UI at Launch (`23` Languages):** Every user can pick from all 22 Eighth Schedule Indian languages plus English right from the top bar, Home quick-strip, Guided Setup, or Settings (`frontend/src/i18n/translations.ts`), including RTL layout support (`ur-IN`, `ks-IN`, `sd-IN`). Active voice input and spoken readback work in **Telugu (`te-IN`)**, **Hindi (`hi-IN`)**, and **English (`en-IN`)**, while the other 20 languages clearly indicate UI-ready / voice-planned status.
 - **Low-Latency Fast Voice Processing:**
   - Deterministic local multilingual rule parser runs first in `<5ms` (zero cloud wait for standard transactions).
   - Pre-checked TTS capabilities eliminate wasted network round-trips when cloud keys aren't set (`0ms` fallback to browser `speechSynthesis` at brisk `1.08x` counter rate).
@@ -42,9 +42,11 @@ Mandli is a voice-first, hybrid online/offline business management prototype bui
 
 ---
 
-## Architecture Overview
+## Architecture & Master Plan
 
-- **Frontend (`frontend/`):** React 18, TypeScript, Vite, Tailwind CSS, React Router, Lucide Icons, 23-language localization (`src/i18n/translations.ts`), IndexedDB offline queue, Web Audio earcons, `SpeechRecognitionProvider`, and cached `TtsService`.
+See [docs/APP_MASTER_PLAN.md](docs/APP_MASTER_PLAN.md) for the full production mobile roadmap (background-managed AI/voice with zero user configuration, simultaneous Voice+Text onboarding, Wispr Flow commercial licensing plan, compact per-language offline packages, RBI Account Aggregator bank linking, and monetization strategy).
+
+- **Frontend (`frontend/`):** React 18, TypeScript, Vite, Tailwind CSS, React Router, Lucide Icons, 23-language localization (`src/i18n/translations.ts`), Guided Setup (`src/components/GuidedSetupModal.tsx`), IndexedDB offline queue, Web Audio earcons, `SpeechRecognitionProvider`, and cached `TtsService`.
 - **Backend (`backend/`):** Python, FastAPI, Pydantic v2, SQLAlchemy 2, SQLite (WAL mode + foreign keys enforced).
 - **Separation of Concerns:**
   - `app/models/` — SQLAlchemy 2 entities (`ExactDecimal`, integer paise constraints, `ShopDialectAlias`, `PaymentAccount`, `IncomingPaymentEvent`).

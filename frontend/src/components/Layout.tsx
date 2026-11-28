@@ -15,8 +15,10 @@ import {
   X,
   QrCode,
   Globe,
+  Sparkles,
 } from "lucide-react";
 import { getLanguagePack } from "../i18n/translations";
+import { GuidedSetupModal } from "./GuidedSetupModal";
 import { LanguagePickerModal } from "./LanguagePickerModal";
 import { OnlineStatusBadge } from "./StatusBadges";
 
@@ -26,6 +28,7 @@ interface Props {
   businessType: string;
   uiLanguage: string;
   onSelectUiLanguage: (locale: string) => void;
+  onConfigChanged: () => void;
   isOnline: boolean;
   pendingSyncCount: number;
   onSyncNow: () => void;
@@ -37,12 +40,14 @@ export const Layout: React.FC<Props> = ({
   businessType,
   uiLanguage,
   onSelectUiLanguage,
+  onConfigChanged,
   isOnline,
   pendingSyncCount,
   onSyncNow,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [langModalOpen, setLangModalOpen] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
 
   const pack = getLanguagePack(uiLanguage);
   const t = pack.strings;
@@ -84,6 +89,14 @@ export const Layout: React.FC<Props> = ({
             </div>
 
             <div className="flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setSetupOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Guided Setup
+              </button>
               <button
                 type="button"
                 onClick={() => setLangModalOpen(true)}
@@ -157,6 +170,14 @@ export const Layout: React.FC<Props> = ({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setSetupOpen(true)}
+              className="rounded-full border border-indigo-200 bg-indigo-50 p-1.5 text-indigo-700"
+              aria-label="Open Guided Setup"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+            </button>
             <button
               type="button"
               onClick={() => setLangModalOpen(true)}
@@ -257,6 +278,15 @@ export const Layout: React.FC<Props> = ({
         selectedLocale={uiLanguage}
         onSelect={onSelectUiLanguage}
         onClose={() => setLangModalOpen(false)}
+      />
+
+      <GuidedSetupModal
+        open={setupOpen}
+        uiLanguage={uiLanguage}
+        businessType={businessType}
+        onSelectUiLanguage={onSelectUiLanguage}
+        onConfigChanged={onConfigChanged}
+        onClose={() => setSetupOpen(false)}
       />
     </div>
   );

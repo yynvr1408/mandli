@@ -693,7 +693,7 @@ def _classify_transaction_intent(norm_lower: str, raw: str) -> str:
         ]
     ):
         # Distinguish repayment ("paid back udhaar") vs taking on credit
-        if any(p in norm_lower for p in ["paid", "repaid", "settled", "returned", "received from", "दिया", "चुकाया", "కట్టాడు", "చెల్లించాడు"]):
+        if any(p in norm_lower for p in ["paid", "repaid", "settled", "returned", "received from", "दिया", "चुकाया", "चुकाए", "किया वापस", "కట్టాడు", "చెల్లించాడు", "చెల్లించారు"]):
             return "repayment"
         return "credit_sale"
 
@@ -702,7 +702,7 @@ def _classify_transaction_intent(norm_lower: str, raw: str) -> str:
         kw in norm_lower
         for kw in [
             "paid", "repaid", "repayment", "received from", "gave me", "settled",
-            "चुकाया", "दिए", "जमा", "కట్టాడు", "చెల్లించాడు", "ఇచ్చాడు", "kattadu", "ichadu",
+            "चुकाया", "चुकाए", "दिया", "दिए", "जमा", "वापस", "కట్టాడు", "చెల్లించాడు", "చెల్లించారు", "ఇచ్చాడు", "kattadu", "ichadu",
         ]
     ) and not any(exp in norm_lower for exp in ["spent", "expense", "rent", "transport", "electricity", "खर्च", "ఖర్చు"]):
         # Check if "paid <amount> for transport/electricity" -> expense
