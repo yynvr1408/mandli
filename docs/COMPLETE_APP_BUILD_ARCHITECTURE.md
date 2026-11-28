@@ -64,7 +64,7 @@ Low-literacy shopkeepers rarely remember email addresses or complex passwords. O
 ### Step 3: Store Setup (2 Taps + Simple UPI ID Sound Outbox Link)
 - **Shop Name:** Speak or type shop name (e.g., *"Sri Lakshmi Kirana"*).
 - **Business Category Card:** Visual tiles backed by YAML domain configs (`kirana.yaml`, `tailor.yaml`, etc.).
-- **Simple UPI ID Sound Outbox Link:** Merchant simply enters their existing UPI ID (`yourshop@ybl`, `@okicici`, `@paytm`, etc.) from any payment app (`PhonePe`, `Google Pay`, `Paytm`, `BHIM`). Mandli's **collaboration plan with payment apps & partner banks** provides official, consented payment-received notifications/webhooks (paired with optional RBI Account Aggregator verification) so Mandli reads every incoming rupee aloud over the speaker ("Sound Outbox"), matches open *udhaar* customers automatically, and logs it straight into the immutable ledger (can be skipped during onboarding and linked later on the UPI Soundbox tab).
+- **Simple UPI ID Sound Outbox Link:** Merchant enters **only their existing UPI ID** (`yourshop@ybl`, `@okicici`, `@paytm`, etc.) from any payment app (`PhonePe`, `Google Pay`, `Paytm`, `BHIM`)—never bank account numbers or IFSC codes. Mandli's **collaboration plan with payment apps** gives authorized access to payment-received notifications/webhooks so Mandli reads every incoming rupee aloud over the speaker ("Sound Outbox"), matches open *udhaar* customers automatically, and logs it straight into the immutable ledger (can be skipped during onboarding and linked later on the UPI Soundbox tab).
 
 ### Step 4: Guided First Entry
 - Mandli asks the user to test one real spoken command (*"Say: Ramesh took 850 rupees on credit"*), walks through the spoken readback + `👍 Yes` / `👎 No` confirmation chime, and transitions smoothly to the **Zero-Reading Voice Counter**.
@@ -81,7 +81,7 @@ flowchart LR
         M3["Ledger (Immutable History + Revisions)"]
         M4["Udhaar (Ranked Debtors + Safe Reminders)"]
         M5["Stock (Movements + Low Alerts)"]
-        M6["UPI Box (Soundbox Feed + Bank Link)"]
+        M6["UPI Box (Simple UPI ID + Soundbox)"]
     end
 
     subgraph Desktop["Desktop Website (>=768px): Top Horizontal Navbar"]

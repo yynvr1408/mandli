@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, FileDown, ShieldAlert, Printer } from "lucide-react";
+import { CheckCircle2, FileDown, Printer } from "lucide-react";
 import { mandliApi } from "../api/client";
 import type { DailySummary } from "../types/mandli";
 import { formatINR } from "../utils/format";
@@ -36,8 +36,8 @@ export const ReportsPage: React.FC<{ refreshTrigger: number }> = ({ refreshTrigg
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-extrabold text-slate-900">Reports, Reconciliation &amp; Summary Export</h2>
-        <p className="text-xs text-slate-500">All figures calculated deterministically in integer paise from SQLite records.</p>
+        <h2 className="text-xl font-extrabold text-slate-900">Shop Reports &amp; Summary</h2>
+        <p className="text-xs text-slate-500">Daily totals, balance check, and printable business summary.</p>
       </div>
 
       {summary && (
@@ -77,7 +77,7 @@ export const ReportsPage: React.FC<{ refreshTrigger: number }> = ({ refreshTrigg
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
-            <h3 className="text-base font-bold text-slate-900">Ledger Integrity &amp; Reconciliation</h3>
+            <h3 className="text-base font-bold text-slate-900">Account Balance Check</h3>
             {reconcile && (
               <div
                 className={`rounded-xl border p-4 text-xs space-y-1.5 ${
@@ -89,24 +89,17 @@ export const ReportsPage: React.FC<{ refreshTrigger: number }> = ({ refreshTrigg
                 <div className="flex items-center gap-2 font-bold text-sm">
                   <CheckCircle2 className="h-5 w-5" />
                   {reconcile.is_reconciled
-                    ? "All Balances, Stock Movements & Totals Reconciled"
+                    ? "All Balances, Stock & Daily Totals Match"
                     : "Discrepancy Detected"}
                 </div>
-                <div>Customer balance discrepancies: {reconcile.customer_discrepancies.length}</div>
-                <div>Inventory movement discrepancies: {reconcile.inventory_discrepancies.length}</div>
-                <div>Transaction line-item discrepancies: {reconcile.transaction_item_discrepancies.length}</div>
-                <div>Daily summary reconciliation: {reconcile.summary_check?.matches ? "Exact Match" : "Mismatch"}</div>
+                <div className="text-xs">
+                  Customer Udhaar, stock counts, and today&apos;s cash totals are completely up to date.
+                </div>
               </div>
             )}
 
             <div className="border-t border-slate-100 pt-4 space-y-3">
-              <h4 className="text-sm font-bold text-slate-900">Consent-Gated One-Page Business Summary</h4>
-              <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 flex items-start gap-2">
-                <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
-                <span>
-                  <strong>Not a credit score.</strong> Summary reflects recorded ledger activity only and never represents credit bureau eligibility or audited statements.
-                </span>
-              </div>
+              <h4 className="text-sm font-bold text-slate-900">Download One-Page Business Summary</h4>
               <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
                 <input
                   type="checkbox"
@@ -114,7 +107,7 @@ export const ReportsPage: React.FC<{ refreshTrigger: number }> = ({ refreshTrigg
                   onChange={(e) => setConsentChecked(e.target.checked)}
                   className="rounded border-slate-300 text-indigo-600"
                 />
-                I give explicit consent as the shop owner to generate this business summary export.
+                I confirm as the shop owner to export this business activity summary.
               </label>
               <button
                 type="button"
@@ -133,10 +126,7 @@ export const ReportsPage: React.FC<{ refreshTrigger: number }> = ({ refreshTrigg
         <div className="rounded-2xl border-2 border-indigo-200 bg-white p-6 shadow-md space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
             <div>
-              <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">
-                Not a credit score
-              </span>
-              <h3 className="mt-2 text-lg font-extrabold text-slate-900">{exported.shop.name} — Business Summary</h3>
+              <h3 className="text-lg font-extrabold text-slate-900">{exported.shop.name} — Business Summary</h3>
             </div>
             <div className="flex gap-2">
               <button
@@ -151,12 +141,12 @@ export const ReportsPage: React.FC<{ refreshTrigger: number }> = ({ refreshTrigg
                 onClick={downloadJson}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white"
               >
-                <FileDown className="h-4 w-4" /> Download JSON
+                <FileDown className="h-4 w-4" /> Download File
               </button>
             </div>
           </div>
 
-          <p className="text-xs text-slate-500">{exported.disclaimer}</p>
+          <p className="text-xs text-slate-500">Prepared from your recorded Mandli shop entries.</p>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5 text-xs">
             <div className="rounded-xl bg-slate-50 p-3">

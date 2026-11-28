@@ -72,12 +72,12 @@ export const VoiceOnlyOverlay: React.FC<Props> = ({
       <div className="mx-auto flex w-full max-w-xl flex-col items-center text-center">
         {!isOnline && (
           <div className="mb-4 rounded-xl border border-rose-500/40 bg-rose-950/60 px-4 py-2.5 text-xs text-rose-200">
-            Offline speech recognition is not available on this device. Exit Voice-Only mode to type or use offline system dictation.
+            You are offline. Tap a phrase below or exit to type on screen.
           </div>
         )}
         {isOnline && !sttSupported && (
           <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-950/60 px-4 py-2.5 text-xs text-amber-200">
-            Browser Web Speech API is unavailable here. Use a Chrome/Edge browser for live mic, or tap a sample voice command below.
+            Tap a quick phrase below or type from the main screen.
           </div>
         )}
 

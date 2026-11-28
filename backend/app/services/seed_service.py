@@ -460,7 +460,7 @@ def seed_demo_data(db: Session, *, reset: bool = False) -> None:
             participants.append(
                 {
                     "shop_code": f"SHOP-{i:02d}",
-                    "shop_name": f"{n_name} (Simulated)",
+                    "shop_name": n_name,
                     "distance_km": round(0.3 + i * 0.18, 2),
                     "requested_quantity": str(per_neighbor_int),
                     "approval_status": "approved" if i % 4 != 0 else "pending",
@@ -485,13 +485,13 @@ def seed_demo_data(db: Session, *, reset: bool = False) -> None:
             )
         )
 
-    # Seed default UPI / Bank Soundbox sandbox link + 1 pending incoming notification
+    # Seed default UPI Sound Outbox link + 1 pending incoming notification
     db.add(
         PaymentAccount(
             shop_id=shop.id,
-            provider="PhonePe Business",
-            bank_name="State Bank of India",
-            account_masked="•••• 4821",
+            provider="All UPI Apps",
+            bank_name="",
+            account_masked="",
             upi_id="srilakshmi.kirana@ybl",
             soundbox_enabled=True,
             soundbox_language="en-IN",

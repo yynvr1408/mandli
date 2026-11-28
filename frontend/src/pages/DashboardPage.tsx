@@ -18,7 +18,6 @@ import { detectLanguageByGeolocation } from "../i18n/locationLanguage";
 import { getLanguagePack, SCHEDULED_LANGUAGES } from "../i18n/translations";
 import type { DailySummary, Transaction } from "../types/mandli";
 import { formatDateTime, formatINR, intentLabel } from "../utils/format";
-import { SimulatedBadge } from "../components/StatusBadges";
 import { speakSmart } from "../voice/TtsService";
 
 interface Props {
@@ -99,13 +98,13 @@ export const DashboardPage: React.FC<Props> = ({
       <div className="rounded-2xl border border-indigo-100 bg-white px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
           <Globe className="h-4 w-4 text-indigo-600 shrink-0" />
-          <span>Interface Language (22 Scheduled + English):</span>
+          <span>Language:</span>
           <button
             type="button"
             onClick={() => void handleLocationAutoLang()}
             className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 border border-indigo-200 hover:bg-indigo-100"
           >
-            <MapPin className="h-3 w-3" /> Auto-Detect Location
+            <MapPin className="h-3 w-3" /> Use Location
           </button>
           {locHint && <span className="text-[11px] text-emerald-700">{locHint}</span>}
         </div>
@@ -129,14 +128,14 @@ export const DashboardPage: React.FC<Props> = ({
             );
           })}
           <select
-            aria-label="All 23 Scheduled Languages"
+            aria-label="Choose App Language"
             value={uiLanguage}
             onChange={(e) => onSelectUiLanguage(e.target.value)}
             className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-800"
           >
             {SCHEDULED_LANGUAGES.map((l) => (
               <option key={l.locale} value={l.locale}>
-                {l.nativeName} ({l.name}){l.voiceSupported ? " · Voice Ready" : " · UI"}
+                {l.nativeName} ({l.name})
               </option>
             ))}
           </select>
@@ -148,7 +147,7 @@ export const DashboardPage: React.FC<Props> = ({
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <span className="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-              Voice Active: తెలుగు · हिन्दी · English · 23 UI Languages
+              తెలుగు · हिन्दी · English
             </span>
             <h2 className="mt-2 text-2xl font-extrabold tracking-tight">{t.heroTitle}</h2>
             <p className="mt-1 text-sm text-indigo-100 max-w-xl">{t.heroSubtitle}</p>
@@ -309,9 +308,8 @@ export const DashboardPage: React.FC<Props> = ({
             {summary?.low_stock_items.slice(0, 6).map((item) => (
               <div key={item.id} className="flex items-center justify-between py-2.5">
                 <div>
-                  <div className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                  <div className="text-sm font-semibold text-slate-900">
                     {item.name}
-                    {item.is_simulated && <SimulatedBadge />}
                   </div>
                   <div className="text-xs text-slate-500">
                     Reorder level: {item.reorder_level} {item.unit}
@@ -342,10 +340,9 @@ export const DashboardPage: React.FC<Props> = ({
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-semibold text-slate-900">{intentLabel(tx.type)}</span>
-                    {tx.is_simulated && <SimulatedBadge />}
                     {tx.status === "reversed" && (
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-                        Reversed
+                        Updated
                       </span>
                     )}
                   </div>
@@ -357,7 +354,13 @@ export const DashboardPage: React.FC<Props> = ({
                 </div>
                 <div className="text-right shrink-0">
                   <div className="text-sm font-extrabold text-slate-900">{formatINR(tx.total_amount_paise)}</div>
-                  <div className="text-[11px] uppercase text-slate-400">{tx.source_mode}</div>
+                  <div className="text-[11px] uppercase text-slate-400">
+                    {tx.source_mode === "upi_soundbox"
+                      ? "UPI"
+                      : tx.source_mode.includes("voice")
+                        ? "Voice"
+                        : "Entry"}
+                  </div>
                 </div>
               </div>
             ))}

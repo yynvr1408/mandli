@@ -102,22 +102,22 @@ export const VoiceAssistantPage: React.FC<Props> = ({ isOnline, onDataChanged })
           language: activeLang,
           command: cmd,
           command_hash: null,
-          clarification_question: `Offline local parser needs: ${cmd.missing_fields.join(", ")}. Please include customer & amount.`,
-          readback_text: `Missing ${cmd.missing_fields.join(", ")}.`,
-          response_text: `Offline local parser needs ${cmd.missing_fields.join(", ")}.`,
+          clarification_question: `Please include customer name & amount (for example: Ramesh, 850 rupees).`,
+          readback_text: `Please tell me the ${cmd.missing_fields.join(" and ")}.`,
+          response_text: `Please tell me the ${cmd.missing_fields.join(" and ")}.`,
           transaction: null,
           query_result: null,
           reminder: null,
           idempotent_replay: false,
           extractor_mode: "offline_browser_local_parser",
-          llm_notice: "Offline mode — queued entries will sync idempotently when online.",
+          llm_notice: "Offline mode — saved entries sync automatically when connected.",
         });
         return;
       }
       setOfflinePendingCmd(cmd);
-      const readback = `Offline Queue Preview: Record ${cmd.intent.replace("_", " ")} of ${formatINR(
+      const readback = `Offline Entry: Record ${cmd.intent.replace("_", " ")} of ${formatINR(
         cmd.total_amount_paise
-      )}${cmd.customer ? ` for ${cmd.customer}` : ""}. Confirm to save locally?`;
+      )}${cmd.customer ? ` for ${cmd.customer}` : ""}. Confirm to save?`;
       setPipeline({
         state: "awaiting_confirmation",
         language: activeLang,
@@ -131,7 +131,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({ isOnline, onDataChanged })
         reminder: null,
         idempotent_replay: false,
         extractor_mode: "offline_browser_local_parser",
-        llm_notice: "Offline mode — saved to IndexedDB until server confirms sync.",
+        llm_notice: "Offline mode — saved on this device until connected.",
       });
       speakAndNote(readback, activeLang);
       return;
@@ -221,8 +221,8 @@ export const VoiceAssistantPage: React.FC<Props> = ({ isOnline, onDataChanged })
       setPipeline({
         ...pipeline,
         state: "committed",
-        response_text: "Saved locally in browser IndexedDB (Pending Sync). Will sync automatically once online.",
-        readback_text: "Saved locally. Pending sync.",
+        response_text: "Saved on this device. Will sync automatically when connected.",
+        readback_text: "Saved on this device.",
       });
       onDataChanged();
       return;
@@ -278,16 +278,16 @@ export const VoiceAssistantPage: React.FC<Props> = ({ isOnline, onDataChanged })
   };
 
   const activeInputStatus = !isOnline
-    ? "Manual / System Dictation (Offline)"
+    ? "Offline Entry"
     : processingMode === "offline"
-      ? "Offline Mode (Local Queue)"
+      ? "Offline Mode"
       : externalDictation
-        ? "External Dictation (Wispr Flow / Keyboard)"
+        ? "Keyboard Voice Typing"
         : isListening
-          ? "Listening (Online Voice)"
+          ? "Listening..."
           : sttSupported
-            ? "Online Voice Ready"
-            : "Manual Entry (Browser STT Unavailable)";
+            ? "Mic Ready"
+            : "Type or Tap Sample";
 
   return (
     <div className="space-y-6">
@@ -385,7 +385,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({ isOnline, onDataChanged })
                   setInputText(e.target.value);
                   setSpeechConfidence(null);
                 }}
-                placeholder="Speak, paste Wispr Flow dictation, or type e.g. 'Ramesh took 850 rupees of groceries on credit.'"
+                placeholder="Speak or type e.g. 'Ramesh took 850 rupees of groceries on credit.'"
                 className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
               />
               <button
@@ -407,11 +407,11 @@ export const VoiceAssistantPage: React.FC<Props> = ({ isOnline, onDataChanged })
                   className="rounded border-slate-300 text-indigo-600"
                 />
                 <Keyboard className="h-3.5 w-3.5" />
-                Using external dictation (Wispr Flow / OS keyboard)
+                Using keyboard voice typing
               </label>
               {!sttSupported && (
                 <span className="text-amber-700 font-medium">
-                  Browser Web Speech unavailable — text &amp; sample chips ready
+                  Type or tap a sample command below
                 </span>
               )}
             </div>
@@ -495,7 +495,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({ isOnline, onDataChanged })
               <span>{pipeline.state.replace(/_/g, " ")}</span>
               {pipeline.idempotent_replay && (
                 <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] text-indigo-700">
-                  Idempotent Replay
+                  Already Saved
                 </span>
               )}
             </div>

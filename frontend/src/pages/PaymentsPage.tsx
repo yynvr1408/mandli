@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from "react";
 import {
   Volume2,
-  Landmark,
   CheckCircle2,
   QrCode,
-  Sparkles,
   UserCheck,
   ShoppingBag,
   X,
@@ -14,7 +12,13 @@ import { mandliApi } from "../api/client";
 import { formatDateTime, formatINR } from "../utils/format";
 import { playSuccessChime } from "../voice/Earcons";
 import { speakSmart } from "../voice/TtsService";
-import { SimulatedBadge } from "../components/StatusBadges";
+
+const STATUS_LABELS: Record<string, string> = {
+  pending_review: "New Payment",
+  recorded_repayment: "Applied to Udhaar",
+  recorded_sale: "Saved as Sale",
+  dismissed: "Dismissed",
+};
 
 export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () => void }> = ({
   refreshTrigger,
@@ -25,9 +29,9 @@ export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () 
   const [savingAccount, setSavingAccount] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
-  const [simProvider, setSimProvider] = useState("PhonePe");
-  const [simPayer, setSimPayer] = useState("Ramesh");
-  const [simAmount, setSimAmount] = useState("350");
+  const [alertApp, setAlertApp] = useState("PhonePe");
+  const [payerName, setPayerName] = useState("Ramesh");
+  const [amountRupees, setAmountRupees] = useState("350");
   const [latestAnnouncement, setLatestAnnouncement] = useState<string | null>(null);
 
   const load = async () => {
@@ -47,25 +51,25 @@ export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () 
     setSavedNotice(null);
     try {
       const updated = await mandliApi.updatePaymentAccount({
-        provider: account.provider,
-        bank_name: account.bank_name,
-        account_masked: account.account_masked,
+        provider: "All UPI Apps",
+        bank_name: "",
+        account_masked: "",
         upi_id: account.upi_id,
         soundbox_enabled: account.soundbox_enabled,
         soundbox_language: account.soundbox_language,
       });
       setAccount(updated);
-      setSavedNotice("UPI Soundbox & bank link preferences saved.");
+      setSavedNotice("UPI Sound Outbox settings saved.");
     } finally {
       setSavingAccount(false);
     }
   };
 
-  const triggerIncomingPayment = async (provider: string, payerName: string, rupees: number) => {
+  const triggerIncomingPayment = async (provider: string, payer: string, rupees: number) => {
     const res = await mandliApi.simulateUpiWebhook({
       provider,
-      payer_name: payerName,
-      payer_vpa: `${payerName.toLowerCase().replace(/\s+/g, "")}@upi`,
+      payer_name: payer,
+      payer_vpa: `${payer.toLowerCase().replace(/\s+/g, "")}@upi`,
       amount_paise: Math.round(rupees * 100),
     });
     const ev = res.event;
@@ -85,16 +89,11 @@ export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () 
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl md:text-2xl font-extrabold text-slate-900">UPI Soundbox &amp; Linked Bank</h2>
-            <SimulatedBadge label="Partner Sandbox" />
-          </div>
-          <p className="text-sm text-slate-500">
-            Enter your simple UPI ID from any payment app (PhonePe, GPay, Paytm, BHIM) — Mandli announces incoming payments aloud and logs them straight into your ledger.
-          </p>
-        </div>
+      <div>
+        <h2 className="text-xl md:text-2xl font-extrabold text-slate-900">UPI Sound Outbox</h2>
+        <p className="text-sm text-slate-500">
+          Enter your UPI ID from any payment app (PhonePe, Google Pay, Paytm, BHIM). Mandli announces incoming payments aloud and logs them to your ledger.
+        </p>
       </div>
 
       {latestAnnouncement && (
@@ -105,7 +104,7 @@ export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () 
             </div>
             <div>
               <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
-                Mandli Smart Soundbox Announcement
+                Payment Received
               </div>
               <div className="text-base font-bold text-slate-900">{latestAnnouncement}</div>
             </div>
@@ -123,81 +122,59 @@ export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () 
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Linked Bank & Soundbox Config */}
+        {/* Simple Shop UPI ID Config */}
         {account && (
           <form
             onSubmit={handleSaveAccount}
-            className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
+            className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4 self-start"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <Landmark className="h-5 w-5 text-indigo-600" />
-                <h3 className="text-base font-bold text-slate-900">Linked Settlement Account</h3>
+                <QrCode className="h-5 w-5 text-indigo-600" />
+                <h3 className="text-base font-bold text-slate-900">Your Shop UPI ID</h3>
               </div>
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 border border-emerald-200">
-                <CheckCircle2 className="h-3.5 w-3.5" /> Connected
+                <CheckCircle2 className="h-3.5 w-3.5" /> Active
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">UPI Partner App</label>
-                <select
-                  value={account.provider}
-                  onChange={(e) => setAccount({ ...account, provider: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-semibold"
-                >
-                  <option value="PhonePe Business">PhonePe Business</option>
-                  <option value="Google Pay for Business">Google Pay for Business</option>
-                  <option value="Paytm for Business">Paytm for Business</option>
-                  <option value="NPCI BHIM Merchant">NPCI BHIM Merchant</option>
-                </select>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">
+                  Shop UPI ID (Any Payment App)
+                </label>
+                <div className="flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50">
+                  <QrCode className="h-4 w-4 text-indigo-600 shrink-0" />
+                  <input
+                    value={account.upi_id}
+                    onChange={(e) => setAccount({ ...account, upi_id: e.target.value })}
+                    placeholder="yourshop@ybl"
+                    className="w-full bg-transparent text-base font-bold text-slate-900 focus:outline-none"
+                  />
+                </div>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  Works with PhonePe, Google Pay, Paytm, BHIM, and all UPI apps
+                </p>
               </div>
+
               <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">Voice Alert Language</label>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">Speaker Voice Language</label>
                 <select
                   value={account.soundbox_language}
                   onChange={(e) => setAccount({ ...account, soundbox_language: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-semibold"
+                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold"
                 >
                   <option value="en-IN">English</option>
                   <option value="hi-IN">हिन्दी (Hindi)</option>
                   <option value="te-IN">తెలుగు (Telugu)</option>
                 </select>
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">Bank Name</label>
-                <input
-                  value={account.bank_name}
-                  onChange={(e) => setAccount({ ...account, bank_name: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">Account Ending</label>
-                <input
-                  value={account.account_masked}
-                  onChange={(e) => setAccount({ ...account, account_masked: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-500 mb-1">Merchant UPI ID</label>
-                <div className="flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 bg-slate-50">
-                  <QrCode className="h-4 w-4 text-indigo-600 shrink-0" />
-                  <input
-                    value={account.upi_id}
-                    onChange={(e) => setAccount({ ...account, upi_id: e.target.value })}
-                    className="w-full bg-transparent text-sm font-bold text-slate-900 focus:outline-none"
-                  />
-                </div>
-              </div>
             </div>
 
-            <label className="flex items-center justify-between rounded-xl bg-indigo-50 px-3.5 py-2.5 text-sm font-bold text-indigo-950 cursor-pointer">
+            <label className="flex items-center justify-between rounded-xl bg-indigo-50 px-3.5 py-3 text-sm font-bold text-indigo-950 cursor-pointer">
               <span className="flex items-center gap-2">
                 <Volume2 className="h-4 w-4 text-indigo-600" />
-                Auto-Speak Incoming UPI Payments
+                Speak incoming payments aloud
               </span>
               <input
                 type="checkbox"
@@ -214,82 +191,15 @@ export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () 
               disabled={savingAccount}
               className="w-full rounded-xl bg-slate-900 py-2.5 text-sm font-bold text-white hover:bg-slate-800"
             >
-              {savingAccount ? "Saving..." : "Save Soundbox Settings"}
+              {savingAccount ? "Saving..." : "Save UPI Soundbox"}
             </button>
           </form>
         )}
 
-        {/* Incoming Payment Simulator + Live Feed */}
+        {/* Incoming UPI Payments & Quick Voice Alert Check */}
         <div className="lg:col-span-7 space-y-5">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              <Sparkles className="h-4 w-4 text-indigo-600" />
-              Test Incoming UPI Webhook (PhonePe / GPay / Paytm)
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {[
-                { p: "PhonePe", name: "Ramesh", amt: 500 },
-                { p: "Google Pay", name: "Suresh Reddy", amt: 450 },
-                { p: "Paytm", name: "Walk-in Customer", amt: 240 },
-              ].map((chip) => (
-                <button
-                  key={`${chip.p}-${chip.name}`}
-                  type="button"
-                  onClick={() => void triggerIncomingPayment(chip.p, chip.name, chip.amt)}
-                  className="rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100"
-                >
-                  + Simulate {chip.p}: ₹{chip.amt} ({chip.name})
-                </button>
-              ))}
-            </div>
-
-            <form
-              className="grid grid-cols-1 gap-2 sm:grid-cols-4 pt-1"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const amt = Number.parseFloat(simAmount);
-                if (Number.isFinite(amt) && amt > 0 && simPayer.trim()) {
-                  void triggerIncomingPayment(simProvider, simPayer.trim(), amt);
-                }
-              }}
-            >
-              <select
-                value={simProvider}
-                onChange={(e) => setSimProvider(e.target.value)}
-                className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"
-              >
-                <option value="PhonePe">PhonePe</option>
-                <option value="Google Pay">Google Pay</option>
-                <option value="Paytm">Paytm</option>
-                <option value="BHIM UPI">BHIM UPI</option>
-              </select>
-              <input
-                value={simPayer}
-                onChange={(e) => setSimPayer(e.target.value)}
-                placeholder="Payer name"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
-              />
-              <input
-                type="number"
-                step="0.01"
-                value={simAmount}
-                onChange={(e) => setSimAmount(e.target.value)}
-                placeholder="Amount ₹"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold"
-              />
-              <button
-                type="submit"
-                className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700"
-              >
-                Receive ₹
-              </button>
-            </form>
-          </div>
-
-          {/* Incoming Payment Events */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
-            <h3 className="text-base font-bold text-slate-900">Incoming UPI Notifications ({events.length})</h3>
+            <h3 className="text-base font-bold text-slate-900">Incoming UPI Payments ({events.length})</h3>
             <div className="space-y-3">
               {events.map((ev) => (
                 <div key={ev.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
@@ -300,16 +210,13 @@ export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () 
                         <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-bold text-indigo-800">
                           {ev.provider}
                         </span>
-                        {ev.is_simulated && <SimulatedBadge label="Sandbox" />}
                       </div>
-                      <div className="text-xs text-slate-500 mt-0.5">
-                        UTR: {ev.utr_reference} · {formatDateTime(ev.received_at)}
-                      </div>
+                      <div className="text-xs text-slate-500 mt-0.5">{formatDateTime(ev.received_at)}</div>
                     </div>
                     <div className="text-right">
                       <div className="text-lg font-black text-emerald-700">+{formatINR(ev.amount_paise)}</div>
                       <div className="text-[11px] font-bold uppercase text-slate-500">
-                        {ev.status.replace(/_/g, " ")}
+                        {STATUS_LABELS[ev.status] || ev.status.replace(/_/g, " ")}
                       </div>
                     </div>
                   </div>
@@ -353,6 +260,73 @@ export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () 
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* Soundbox Speaker Check */}
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+              <Volume2 className="h-4 w-4 text-indigo-600" />
+              Test Soundbox Speaker Alert
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {[
+                { p: "PhonePe", name: "Ramesh", amt: 500 },
+                { p: "Google Pay", name: "Suresh Reddy", amt: 450 },
+                { p: "Paytm", name: "Walk-in Customer", amt: 240 },
+              ].map((chip) => (
+                <button
+                  key={`${chip.p}-${chip.name}`}
+                  type="button"
+                  onClick={() => void triggerIncomingPayment(chip.p, chip.name, chip.amt)}
+                  className="rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100"
+                >
+                  {chip.p}: ₹{chip.amt} ({chip.name})
+                </button>
+              ))}
+            </div>
+
+            <form
+              className="grid grid-cols-1 gap-2 sm:grid-cols-4 pt-1"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const amt = Number.parseFloat(amountRupees);
+                if (Number.isFinite(amt) && amt > 0 && payerName.trim()) {
+                  void triggerIncomingPayment(alertApp, payerName.trim(), amt);
+                }
+              }}
+            >
+              <select
+                value={alertApp}
+                onChange={(e) => setAlertApp(e.target.value)}
+                className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"
+              >
+                <option value="PhonePe">PhonePe</option>
+                <option value="Google Pay">Google Pay</option>
+                <option value="Paytm">Paytm</option>
+                <option value="BHIM UPI">BHIM UPI</option>
+              </select>
+              <input
+                value={payerName}
+                onChange={(e) => setPayerName(e.target.value)}
+                placeholder="Customer name"
+                className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="number"
+                step="0.01"
+                value={amountRupees}
+                onChange={(e) => setAmountRupees(e.target.value)}
+                placeholder="Amount ₹"
+                className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold"
+              />
+              <button
+                type="submit"
+                className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700"
+              >
+                Check Alert
+              </button>
+            </form>
           </div>
         </div>
       </div>

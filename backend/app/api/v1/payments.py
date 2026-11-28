@@ -15,9 +15,9 @@ router = APIRouter(tags=["upi-payments-soundbox"])
 
 class PaymentAccountUpdateRequest(BaseModel):
     shop_id: str = DEFAULT_SHOP_ID
-    provider: str = "PhonePe Business"
-    bank_name: str = "State Bank of India"
-    account_masked: str = "•••• 4821"
+    provider: str = "All UPI Apps"
+    bank_name: str = ""
+    account_masked: str = ""
     upi_id: str = "srilakshmi.kirana@ybl"
     soundbox_enabled: bool = True
     soundbox_language: str = "en-IN"

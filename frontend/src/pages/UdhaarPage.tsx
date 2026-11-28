@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { ShieldCheck, MessageSquarePlus, Check, X, Copy, Volume2, Download } from "lucide-react";
+import { MessageSquarePlus, Check, X, Copy, Volume2, Download } from "lucide-react";
 import { mandliApi } from "../api/client";
 import type { CustomerBalance, LanguageLocale, Reminder } from "../types/mandli";
 import { formatDateTime, formatINR } from "../utils/format";
-import { SimulatedBadge } from "../components/StatusBadges";
 import { speakSmart } from "../voice/TtsService";
 
 export const UdhaarPage: React.FC<{ refreshTrigger: number; onDataChanged: () => void }> = ({
@@ -70,9 +69,9 @@ export const UdhaarPage: React.FC<{ refreshTrigger: number; onDataChanged: () =>
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-extrabold text-slate-900">Udhaar (Customer Credit) &amp; Safe Reminders</h2>
+          <h2 className="text-xl font-extrabold text-slate-900">Customer Udhaar &amp; Reminders</h2>
           <p className="text-xs text-slate-500">
-            Ranked by highest outstanding balance; ties broken by oldest unpaid credit transaction.
+            Customers with pending credit balances, sorted highest due first.
           </p>
         </div>
 
@@ -90,18 +89,11 @@ export const UdhaarPage: React.FC<{ refreshTrigger: number; onDataChanged: () =>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 flex items-start gap-3 text-xs text-emerald-900">
-        <ShieldCheck className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
-        <div>
-          <strong>Reminder Safety Guarantee:</strong> Mandli only creates prepared draft messages. Approving a reminder changes its status to <em>Approved</em> for manual copy/sharing — Mandli <strong>never</strong> sends WhatsApp, SMS, or email messages automatically.
-        </div>
-      </div>
-
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Ranked Debtors */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 className="text-base font-bold text-slate-900">Ranked Overdue Customers</h3>
+            <h3 className="text-base font-bold text-slate-900">Pending Balances</h3>
             <span className="text-sm font-extrabold text-amber-700">Total: {formatINR(totalUdhaar)}</span>
           </div>
 
@@ -114,7 +106,6 @@ export const UdhaarPage: React.FC<{ refreshTrigger: number; onDataChanged: () =>
                       {index + 1}
                     </span>
                     <span className="text-sm font-extrabold text-slate-900">{d.name}</span>
-                    {d.is_simulated && <SimulatedBadge />}
                   </div>
                   <div className="mt-1 text-xs text-slate-500">
                     Oldest unpaid: {formatDateTime(d.oldest_unpaid_at)}
@@ -160,7 +151,7 @@ export const UdhaarPage: React.FC<{ refreshTrigger: number; onDataChanged: () =>
                             : "bg-amber-100 text-amber-800"
                       }`}
                     >
-                      {rem.status === "approved" ? "Approved (Prepared, Not Sent)" : rem.status}
+                      {rem.status === "approved" ? "Ready to Share" : rem.status}
                     </span>
                   </div>
                   <span className="text-xs font-bold text-slate-600">{formatINR(rem.outstanding_paise)}</span>
@@ -171,7 +162,7 @@ export const UdhaarPage: React.FC<{ refreshTrigger: number; onDataChanged: () =>
                 </p>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-                  <span>{rem.delivery_notice}</span>
+                  <span>{rem.status === "approved" ? "Tap Copy or Play Voice to share with customer." : "Review message before approving."}</span>
                   <div className="flex items-center gap-2">
                     {rem.status === "draft" && (
                       <>

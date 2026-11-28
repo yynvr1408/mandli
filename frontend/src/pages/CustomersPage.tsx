@@ -3,7 +3,6 @@ import { UserPlus, Phone } from "lucide-react";
 import { mandliApi } from "../api/client";
 import type { CustomerBalance, Transaction } from "../types/mandli";
 import { formatDateTime, formatINR, intentLabel } from "../utils/format";
-import { SimulatedBadge } from "../components/StatusBadges";
 
 export const CustomersPage: React.FC<{ refreshTrigger: number; onDataChanged: () => void }> = ({
   refreshTrigger,
@@ -90,7 +89,6 @@ export const CustomersPage: React.FC<{ refreshTrigger: number; onDataChanged: ()
                     </div>
                   )}
                 </div>
-                {c.is_simulated && <SimulatedBadge />}
               </div>
               <div className="mt-3 flex items-center justify-between text-xs">
                 <span className="text-slate-500">Outstanding</span>

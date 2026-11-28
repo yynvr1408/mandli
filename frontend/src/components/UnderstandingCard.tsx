@@ -67,10 +67,10 @@ export const UnderstandingCard: React.FC<Props> = ({
   };
 
   const sourceLabels: Record<InputSource, string> = {
-    online_voice: "Online Voice",
+    online_voice: "Voice",
     offline_voice: "Offline Voice",
-    external_dictation: "External Dictation (Wispr / OS)",
-    manual_entry: "Manual Entry",
+    external_dictation: "Voice Typing",
+    manual_entry: "Typed",
   };
 
   return (
@@ -78,7 +78,7 @@ export const UnderstandingCard: React.FC<Props> = ({
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
-            What I Understood · Confirmation Required
+            Confirm Entry
           </span>
           <h3 className="mt-1 text-xl font-bold text-slate-900">{intentLabel(command.intent)}</h3>
         </div>
@@ -109,7 +109,7 @@ export const UnderstandingCard: React.FC<Props> = ({
       {editing && (
         <div className="mt-3 flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 border border-amber-200">
           <ShieldAlert className="h-4 w-4 shrink-0" />
-          Editing fields binds your confirmation to the revised values before saving.
+          Review your edits below, then tap Confirm to save.
         </div>
       )}
 
@@ -174,7 +174,7 @@ export const UnderstandingCard: React.FC<Props> = ({
         </div>
 
         <div className="rounded-xl bg-emerald-50 p-3 border border-emerald-200">
-          <div className="text-xs text-emerald-700 font-medium">Total (Deterministic)</div>
+          <div className="text-xs text-emerald-700 font-medium">Total Amount</div>
           {editing ? (
             <input
               type="number"

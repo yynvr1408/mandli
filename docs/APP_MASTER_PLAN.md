@@ -27,9 +27,9 @@ Because many target users are semi-literate or cannot read dense instructions fl
 2. **Step 2 — Pick Your Store Type:**
    - *Voice Guidance:* Asks *"What kind of shop do you run? Tap Kirana Store or Tailoring Shop."*
    - *Visual Display:* Large icon cards backed by YAML business configurations (`kirana.yaml`, `tailor.yaml`).
-3. **Step 3 — Optional UPI Soundbox & Bank Link:**
+3. **Step 3 — Simple UPI ID Sound Outbox:**
    - *Voice Guidance:* Explains *"Want Mandli to announce incoming PhonePe, Google Pay, or Paytm payments aloud automatically? Enter your UPI ID below, or skip for now."*
-   - *Visual Display:* Single UPI handle input + Soundbox on/off toggle (sandboxed in prototype; official merchant webhooks + RBI-licensed Account Aggregator consent in finale).
+   - *Visual Display:* Single shop UPI ID input + Soundbox on/off toggle (zero bank account/IFSC fields; powered by payment-app notification collaboration in finale).
 4. **Step 4 — Guided First Practice:**
    - *Voice Guidance:* Prompts *"You are ready! Tap Voice Counter and try saying: Ramesh took 850 rupees on credit."*
    - *Visual Display:* One-tap launch directly into the Zero-Reading Voice Counter, plus a **Replay Voice Guide** button on every setup step.
@@ -66,7 +66,7 @@ Shopkeepers and waiting customers cannot wait 3–5 seconds per entry:
 
 ## 6. Simple UPI ID Sound Outbox, Payment App Collaboration & Monetization
 
-- **Simple UPI ID + Payment App Notification Collaboration:** Instead of buying hardware soundboxes, shopkeepers simply enter their **existing UPI ID** from **any payment app they use** (PhonePe, Google Pay, Paytm, BHIM). Mandli seeks official partner collaboration with payment apps (and RBI-licensed Account Aggregators) for authorized access to **payment-received notifications / webhooks**, allowing Mandli's backend to process incoming payments, **read them out aloud ("Sound Outbox")**, match pending *udhaar* customers, and log them straight into the deterministic ledger.
+- **Simple UPI ID + Payment App Notification Collaboration:** Instead of buying hardware soundboxes or entering bank details, shopkeepers simply enter their **existing UPI ID** from **any payment app they use** (PhonePe, Google Pay, Paytm, BHIM). Mandli seeks official partner collaboration with payment apps for authorized access to **payment-received notifications / webhooks**, allowing Mandli's backend to process incoming payments, **read them out aloud ("Sound Outbox")**, match pending *udhaar* customers, and log them straight into the deterministic ledger.
 - **Income Generation Plan (Core Khata Free Forever):**
   1. **Cooperative Group Buying Commission (1–3% B2B Take Rate):** Pooled 20-shop orders unlock wholesale slabs; wholesalers pay a platform fee while shops still save money.
   2. **Mandli Pro + Built-In Smart Soundbox (₹99–₹199/month):** Multi-staff sync, CA/GST exports, regional voice reminders, and Smart UPI Soundbox alerts.

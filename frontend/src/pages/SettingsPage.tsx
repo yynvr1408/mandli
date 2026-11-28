@@ -99,7 +99,7 @@ export const SettingsPage: React.FC<Props> = ({
         <div>
           <h2 className="text-xl md:text-2xl font-extrabold text-slate-900">Shop Settings</h2>
           <p className="text-sm text-slate-500">
-            Manage your shop category, interface language across all 22 scheduled Indian languages + English, and custom shop words.
+            Choose your shop category, language, and custom shop words.
           </p>
         </div>
 
@@ -156,10 +156,10 @@ export const SettingsPage: React.FC<Props> = ({
           <div>
             <div className="flex items-center gap-2 text-base font-bold text-slate-900">
               <QrCode className="h-5 w-5 text-indigo-600" />
-              UPI Soundbox &amp; Bank Link
+              UPI Sound Outbox
             </div>
             <p className="mt-1 text-xs text-slate-500">
-              Connect PhonePe, Google Pay, or Paytm notifications so Mandli speaks incoming payments aloud and applies them to Udhaar.
+              Enter your UPI ID so Mandli speaks incoming PhonePe, Google Pay, or Paytm payments aloud and applies them to Udhaar.
             </p>
           </div>
           <Link
@@ -178,10 +178,10 @@ export const SettingsPage: React.FC<Props> = ({
           <Globe className="h-5 w-5 text-indigo-600" />
           <div>
             <h3 className="text-base font-bold text-slate-900">
-              App &amp; Voice Language (22 Scheduled Languages + English)
+              App &amp; Voice Language
             </h3>
             <p className="text-xs text-slate-500">
-              Switch the interface into any of India&apos;s 23 scheduled languages. Voice recognition and spoken feedback are active in Telugu, Hindi, and English.
+              Switch your screen into any of India&apos;s 23 languages. Voice speaking operates in Telugu, Hindi, and English.
             </p>
           </div>
         </div>
@@ -213,7 +213,7 @@ export const SettingsPage: React.FC<Props> = ({
 
         <div className="space-y-2">
           <div className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">
-            Interface Translated (Voice Expansion Planned)
+            Other Screen Languages
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
             {uiOnlyLangs.map((lang) => (

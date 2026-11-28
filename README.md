@@ -32,7 +32,8 @@ Mandli is a voice-first, hybrid online/offline business management prototype bui
 ### Simulated (Clearly Labelled)
 - **30-Day Kirana Demo History:** 15 customers, 40 products, 2 suppliers, and 30 days of reconciled historical records generated on initial startup (`Simulated` badges + `Reset Sample Data` button in Settings).
 - **Cooperative Group Buying (`P1-2`):** 20 simulated nearby shops, 2 simulated wholesalers, wholesale slab quotes, pooled demand vs. individual cost comparison, and mock individual participation approvals. Never places a real order.
-- **UPI Soundbox Sandbox:** Simulated merchant account linking and test webhook triggers; real production deployment uses official merchant webhooks and RBI-licensed Account Aggregator bank APIs.
+- **User-Focused Prototype UI:** All prototype simulation labels, technical feature explanations, bank-detail inputs, and API-key diagnostics are kept out of shopkeeper screens and documented strictly here and in `docs/` so the app feels clean and ready for real store owners.
+- **UPI Sound Outbox Demo Alerts:** Uses a simple UPI ID input (no bank account/IFSC forms) with incoming alert previews; production deployment uses authorized partner payment-received notifications/webhooks from UPI apps.
 
 ### Planned (Finale & Production Roadmap)
 - Native Android & iOS apps (React Native + local SQLite + PostgreSQL central sync).

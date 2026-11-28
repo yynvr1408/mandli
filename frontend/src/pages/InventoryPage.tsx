@@ -3,7 +3,6 @@ import { AlertTriangle, Plus, Minus, ArrowUpDown } from "lucide-react";
 import { mandliApi } from "../api/client";
 import type { Item } from "../types/mandli";
 import { formatDateTime, formatINR } from "../utils/format";
-import { SimulatedBadge } from "../components/StatusBadges";
 
 export const InventoryPage: React.FC<{ refreshTrigger: number; onDataChanged: () => void }> = ({
   refreshTrigger,
@@ -42,8 +41,8 @@ export const InventoryPage: React.FC<{ refreshTrigger: number; onDataChanged: ()
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-extrabold text-slate-900">Movement-Based Inventory ({items.length} products)</h2>
-          <p className="text-xs text-slate-500">Every stock change creates an auditable movement record.</p>
+          <h2 className="text-xl font-extrabold text-slate-900">Shop Stock ({items.length} products)</h2>
+          <p className="text-xs text-slate-500">Track available quantities and spot low-stock items quickly.</p>
         </div>
         <div className="flex items-center gap-2">
           <input
@@ -82,7 +81,6 @@ export const InventoryPage: React.FC<{ refreshTrigger: number; onDataChanged: ()
                   {item.category} · {formatINR(item.default_price_paise)}/{item.unit}
                 </div>
               </div>
-              {item.is_simulated && <SimulatedBadge />}
             </div>
 
             <div className="mt-4 flex items-center justify-between">

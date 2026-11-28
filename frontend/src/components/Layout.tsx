@@ -145,7 +145,7 @@ export const Layout: React.FC<Props> = ({
 
         {!pack.voiceSupported && (
           <div className="border-t border-amber-200 bg-amber-50 px-6 py-1.5 text-center text-xs font-semibold text-amber-900">
-            {pack.name} interface active · Voice recognition currently operates in Telugu, Hindi, and English.
+            {pack.name} screen active · Voice speaks Telugu, Hindi, and English.
           </div>
         )}
 
@@ -204,7 +204,7 @@ export const Layout: React.FC<Props> = ({
 
         {!pack.voiceSupported && (
           <div className="mb-1.5 rounded-lg bg-amber-50 border border-amber-200 px-3 py-1 text-[11px] font-medium text-amber-900">
-            {pack.name} UI active · Voice uses Telugu / Hindi / English.
+            {pack.name} screen · Voice speaks Telugu / Hindi / English.
           </div>
         )}
 

@@ -34,11 +34,11 @@ def get_group_buying_overview(db: Session, shop_id: str) -> GroupBuyingOverviewO
     quotes_out: List[SimulatedWholesalerQuoteOut] = []
     for q in quotes:
         sup = suppliers.get(q.supplier_id)
-        sup_name = sup.name if sup else "Simulated Wholesaler"
+        sup_name = sup.name if sup else "Local Wholesale Mart"
         quotes_out.append(
             SimulatedWholesalerQuoteOut(
                 id=q.id,
-                wholesaler_name=f"{sup_name} (Simulated)",
+                wholesaler_name=sup_name,
                 item_name=q.item_name,
                 unit=q.unit,
                 quantity_slab=q.quantity_slab,
@@ -72,9 +72,9 @@ def get_group_buying_overview(db: Session, shop_id: str) -> GroupBuyingOverviewO
         # Match supplier name from quotes
         matching_quote = next((q for q in quotes if q.item_name == order.item_name), None)
         wholesaler_name = (
-            f"{suppliers[matching_quote.supplier_id].name} (Simulated)"
+            suppliers[matching_quote.supplier_id].name
             if matching_quote and matching_quote.supplier_id in suppliers
-            else "Sri Balaji Wholesale Mart (Simulated)"
+            else "Sri Balaji Wholesale Mart"
         )
         opps_out.append(
             GroupBuyingOpportunityOut(

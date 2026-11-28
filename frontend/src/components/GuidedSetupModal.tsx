@@ -97,19 +97,19 @@ const STEP_SCRIPTS: Record<
       title: "Step 4: Ready! Try Speaking Your First Entry",
       spoken:
         "Setup is complete! Tap Open Voice Counter below and try speaking: Ramesh took 850 rupees of groceries on credit. Mandli will read it back and ask before saving.",
-      hint: "Everything runs smoothly in the background—no technical setup needed.",
+      hint: "Mandli always reads your entry aloud before saving to your shop ledger.",
     },
     "hi-IN": {
       title: "चरण 4: तैयार हैं! पहली एंट्री बोलकर देखें",
       spoken:
         "सेटअप पूरा हो गया! नीचे वॉइस काउंटर खोलें दबाएं और बोलें: रमेश ने 850 रुपये का सामान उधार लिया। मंडीली सेव करने से पहले आपसे कन्फर्म पूछेगा।",
-      hint: "सब कुछ बैकग्राउंड में अपने आप चलता है—कोई जटिल सेटिंग नहीं।",
+      hint: "मंडीली हर एंट्री सेव करने से पहले आपको बोलकर सुनाता है।",
     },
     "te-IN": {
       title: "దశ 4: సిద్ధం! మొదటి ఎంట్రీ మాట్లాడి చూడండి",
       spoken:
         "సెటప్ పూర్తయింది! కింద వాయిస్ కౌంటర్ తెరవండి నొక్కి ఇలా మాట్లాడండి: రమేష్ కి 850 రూపాయల సరుకులు అప్పు ఇచ్చాను. సేవ్ చేసే ముందు మండ్లీ మీ అనుమతి అడుగుతుంది.",
-      hint: "అంతా బ్యాక్‌గ్రౌండ్‌లో సులభంగా నడుస్తుంది—ఏ సాంకేతిక సెట్టింగ్ అవసరం లేదు.",
+      hint: "ప్రతి ఎంట్రీని సేవ్ చేసే ముందు మండ్లీ మీకు వినిపిస్తుంది.",
     },
   },
 };
@@ -192,9 +192,9 @@ export const GuidedSetupModal: React.FC<Props> = ({
   const saveUpiAndNext = async () => {
     try {
       await mandliApi.updatePaymentAccount({
-        provider: "PhonePe Business",
-        bank_name: "State Bank of India",
-        account_masked: "•••• 4821",
+        provider: "All UPI Apps",
+        bank_name: "",
+        account_masked: "",
         upi_id: upiId.trim() || "srilakshmi.kirana@ybl",
         soundbox_enabled: soundboxOn,
         soundbox_language: guideLang,
@@ -331,7 +331,7 @@ export const GuidedSetupModal: React.FC<Props> = ({
             </div>
 
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500 pt-1">
-              <Globe className="h-3.5 w-3.5" /> All Other Scheduled Languages (Interface Ready):
+              <Globe className="h-3.5 w-3.5" /> More Languages:
             </div>
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 max-h-44 overflow-y-auto pr-1">
               {SCHEDULED_LANGUAGES.filter((l) => !l.voiceSupported).map((lang) => (

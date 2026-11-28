@@ -1,12 +1,5 @@
 import React from "react";
-import { Wifi, WifiOff, KeyRound, FlaskConical, RefreshCw, CheckCircle2, Clock } from "lucide-react";
-
-export const SimulatedBadge: React.FC<{ label?: string }> = ({ label = "Simulated" }) => (
-  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 border border-amber-200">
-    <FlaskConical className="h-3 w-3" />
-    {label}
-  </span>
-);
+import { Wifi, WifiOff, RefreshCw, CheckCircle2, Clock } from "lucide-react";
 
 export const OnlineStatusBadge: React.FC<{ isOnline: boolean; pendingCount: number; onSyncClick?: () => void }> = ({
   isOnline,
@@ -43,22 +36,4 @@ export const OnlineStatusBadge: React.FC<{ isOnline: boolean; pendingCount: numb
       </span>
     )}
   </div>
-);
-
-export const KeyStatusBadge: React.FC<{ configured: boolean }> = ({ configured }) => (
-  <span
-    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium border ${
-      configured
-        ? "bg-indigo-50 text-indigo-700 border-indigo-200"
-        : "bg-slate-100 text-slate-700 border-slate-300"
-    }`}
-    title={
-      configured
-        ? "External LLM key active (validated with deterministic ledger)"
-        : "No external AI key set — running built-in deterministic multilingual parser"
-    }
-  >
-    <KeyRound className="h-3.5 w-3.5" />
-    {configured ? "LLM Key Active" : "No AI Key Set · Local Parser"}
-  </span>
 );

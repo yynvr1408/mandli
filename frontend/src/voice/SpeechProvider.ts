@@ -70,7 +70,7 @@ export class WebSpeechProvider implements SpeechRecognitionProvider {
       this.status = "unavailable";
       callbacks.onStateChange?.("unavailable");
       callbacks.onError(
-        "Browser speech recognition is unavailable here. Use Chrome/Edge or enter via text / Wispr Flow dictation."
+        "Voice mic is unavailable in this browser. Type below or use your keyboard microphone."
       );
       return;
     }
@@ -78,7 +78,7 @@ export class WebSpeechProvider implements SpeechRecognitionProvider {
       this.status = "unavailable";
       callbacks.onStateChange?.("unavailable");
       callbacks.onError(
-        "Offline speech recognition is not available on this device. Use manual text entry or installed offline dictation."
+        "You are offline — please type your entry below to save it on this device."
       );
       return;
     }
@@ -132,10 +132,10 @@ export class WebSpeechProvider implements SpeechRecognitionProvider {
       callbacks.onStateChange?.("error");
       const errCode = event?.error || "unknown";
       const humanMap: Record<string, string> = {
-        "not-allowed": "Microphone permission denied. Please allow mic access or use text / Wispr Flow input.",
-        "no-speech": "No speech detected. Tap the mic and speak clearly, or type below.",
-        network: "Online speech recognition could not reach speech service. Use manual text or offline entry.",
-        "audio-capture": "No microphone detected on this device. Use manual text or sample commands below.",
+        "not-allowed": "Microphone permission denied. Allow mic access or type below.",
+        "no-speech": "No speech heard. Tap Speak and talk clearly, or type below.",
+        network: "Could not reach voice service. Type below or try again.",
+        "audio-capture": "No microphone found. Type below or tap a quick command.",
       };
       callbacks.onError(humanMap[errCode] || `Speech recognition error (${errCode}). Use text fallback below.`);
     };
@@ -200,7 +200,7 @@ export class OnDeviceOfflineSpeechStub implements SpeechRecognitionProvider {
   start(_language: string, callbacks: SpeechCallbacks): void {
     callbacks.onStateChange?.("unavailable");
     callbacks.onError(
-      "Offline speech recognition is not available on this device. You can still enter your instruction manually or use an installed offline dictation service."
+      "Voice recording requires an internet connection on web. Please type your entry below."
     );
   }
   stop(): void {}

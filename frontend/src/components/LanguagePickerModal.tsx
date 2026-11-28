@@ -30,10 +30,10 @@ export const LanguagePickerModal: React.FC<Props> = ({
             </div>
             <div>
               <h2 className="text-lg font-extrabold text-slate-900">
-                Choose Your Language (22 Scheduled Languages + English)
+                Choose Your Language
               </h2>
               <p className="text-xs text-slate-500">
-                Interface labels switch instantly across all 23 Indian languages. Full voice input &amp; readback is active for Telugu, Hindi, and English.
+                Switch screens across 23 Indian languages. Voice speaking works in Telugu, Hindi, and English.
               </p>
             </div>
           </div>
@@ -51,7 +51,7 @@ export const LanguagePickerModal: React.FC<Props> = ({
         <div className="space-y-2.5">
           <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
             <Mic className="h-4 w-4" />
-            Full Voice + Interface Active (3 Languages)
+            Voice &amp; Screen Ready
           </div>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             {voiceReady.map((lang) => {
@@ -72,7 +72,7 @@ export const LanguagePickerModal: React.FC<Props> = ({
                 >
                   <div>
                     <div className="text-base font-extrabold text-slate-900">{lang.nativeName}</div>
-                    <div className="text-xs font-semibold text-slate-600">{lang.name} · Voice Ready</div>
+                    <div className="text-xs font-semibold text-slate-600">{lang.name}</div>
                   </div>
                   {active && <Check className="h-5 w-5 text-indigo-600 shrink-0" />}
                 </button>
@@ -84,7 +84,7 @@ export const LanguagePickerModal: React.FC<Props> = ({
         {/* All Other Scheduled Languages (20 Languages) */}
         <div className="space-y-2.5">
           <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-            Interface Translated · Voice Coming Soon (20 Scheduled Languages)
+            More Screen Languages
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {uiReady.map((lang) => {
@@ -106,7 +106,7 @@ export const LanguagePickerModal: React.FC<Props> = ({
                 >
                   <div className="min-w-0">
                     <div className="truncate text-sm font-extrabold text-slate-900">{lang.nativeName}</div>
-                    <div className="truncate text-[11px] text-slate-500">{lang.name} · UI Only</div>
+                    <div className="truncate text-[11px] text-slate-500">{lang.name}</div>
                   </div>
                   {active && <Check className="h-4 w-4 text-indigo-600 shrink-0 ml-1" />}
                 </button>
