@@ -20,9 +20,12 @@ import { mandliApi } from "../api/client";
 import { CustomerReceiptModal } from "../components/CustomerReceiptModal";
 import { ItemCategoryBadge } from "../components/StatusBadges";
 import { detectLanguageByGeolocation } from "../i18n/locationLanguage";
-import { getLanguagePack, SCHEDULED_LANGUAGES } from "../i18n/translations";
+import { getLanguagePack, SCHEDULED_LANGUAGES, translateItemLabel } from "../i18n/translations";
+import { useDynamicTranslations } from "../hooks/useDynamicTranslations";
 import type { DailySummary, Transaction } from "../types/mandli";
 import { formatDateTime, formatINR, intentLabel } from "../utils/format";
+import { useIntentionGuide } from "../voice/IntentionContext";
+import { buildHomeIntention } from "../voice/intentionBuilders";
 import { speakSmart } from "../voice/TtsService";
 
 interface Props {
@@ -63,6 +66,15 @@ export const DashboardPage: React.FC<Props> = ({
   const pack = getLanguagePack(uiLanguage);
   const t = pack.strings;
   const voiceLang = pack.voiceSupported ? pack.locale : pack.voiceLocaleFallback;
+  const { publishIntention } = useIntentionGuide();
+
+  const itemNamesToTranslate = useMemo(() => {
+    const list: string[] = [];
+    summary?.low_stock_items.forEach((it) => list.push(it.name));
+    recentTx.forEach((tx) => tx.items.forEach((it) => list.push(it.item_name)));
+    return list;
+  }, [summary, recentTx]);
+  const dynamicMap = useDynamicTranslations(itemNamesToTranslate, uiLanguage);
 
   const hearHisaab = async () => {
     try {
@@ -111,6 +123,23 @@ export const DashboardPage: React.FC<Props> = ({
     void load();
   }, [refreshTrigger]);
 
+  useEffect(() => {
+    if (!summary) return;
+    const { intentionLabel, displayText, spokenText } = buildHomeIntention(
+      voiceLang,
+      summary,
+      uiLanguage
+    );
+    publishIntention({
+      route: "/",
+      signature: `${summary.total_sales_paise}-${summary.outstanding_credit_paise}-${summary.low_stock_items.length}-${uiLanguage}`,
+      intentionLabel,
+      displayText,
+      spokenText,
+      voiceLocale: voiceLang,
+    });
+  }, [summary, voiceLang, uiLanguage, publishIntention]);
+
   // Derive real 7-day cash vs udhaar buckets from loaded transactions
   const cashflowDays = useMemo(() => {
     const days: Array<{ key: string; label: string; cashPaise: number; udhaarPaise: number }> = [];
@@ -119,7 +148,12 @@ export const DashboardPage: React.FC<Props> = ({
       const d = new Date(now);
       d.setDate(now.getDate() - i);
       const key = d.toISOString().slice(0, 10);
-      const label = d.toLocaleDateString("en-IN", { weekday: "short" });
+      let label: string;
+      try {
+        label = d.toLocaleDateString(uiLanguage, { weekday: "short" });
+      } catch {
+        label = d.toLocaleDateString("en-IN", { weekday: "short" });
+      }
       days.push({ key, label, cashPaise: 0, udhaarPaise: 0 });
     }
     const map = new Map(days.map((d) => [d.key, d]));
@@ -139,7 +173,7 @@ export const DashboardPage: React.FC<Props> = ({
       ...days.map((d) => Math.max(d.cashPaise, d.udhaarPaise))
     );
     return { days, maxVal };
-  }, [allTx]);
+  }, [allTx, uiLanguage]);
 
   const filteredTx = useMemo(() => {
     if (txFilter === "all") return recentTx;
@@ -173,13 +207,13 @@ export const DashboardPage: React.FC<Props> = ({
       <div className="rounded-2xl border border-outline-variant/60 bg-surface-lowest px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-xs font-bold text-on-surface">
           <Globe className="h-4 w-4 text-primary shrink-0" />
-          <span>Language:</span>
+          <span>{t.languageLabel}</span>
           <button
             type="button"
             onClick={() => void handleLocationAutoLang()}
             className="inline-flex items-center gap-1 rounded-xl bg-surface-container px-2.5 py-1 text-[11px] font-bold text-primary border border-outline-variant/60 hover:bg-surface-high transition-colors"
           >
-            <MapPin className="h-3 w-3" /> Use Location
+            <MapPin className="h-3 w-3" /> {t.useLocation}
           </button>
           {locHint && <span className="text-[11px] font-semibold text-secondary">{locHint}</span>}
         </div>
@@ -302,7 +336,7 @@ export const DashboardPage: React.FC<Props> = ({
               {formatINR(summary.total_sales_paise)}
             </div>
             <div className="mt-1 text-[11px] md:text-xs text-on-surface-variant">
-              Cash/UPI: {formatINR(summary.cash_sales_paise)} · Credit: {formatINR(summary.credit_given_paise)}
+              {t.cashInLabel}: {formatINR(summary.cash_sales_paise)} · {t.filterUdhaar}: {formatINR(summary.credit_given_paise)}
             </div>
           </div>
 
@@ -314,7 +348,7 @@ export const DashboardPage: React.FC<Props> = ({
                   type="button"
                   onClick={() => void speakMetric(t.cashCollected, summary.cash_collected_paise)}
                   className="text-on-surface-variant hover:text-primary"
-                  aria-label="Hear cash collected"
+                  aria-label={t.cashCollected}
                 >
                   <Volume2 className="h-4 w-4" />
                 </button>
@@ -327,7 +361,7 @@ export const DashboardPage: React.FC<Props> = ({
               {formatINR(summary.cash_collected_paise)}
             </div>
             <div className="mt-1 text-[11px] md:text-xs text-on-surface-variant">
-              Cash sales + Udhaar repayments
+              {t.kpiCashSub}
             </div>
           </div>
 
@@ -339,7 +373,7 @@ export const DashboardPage: React.FC<Props> = ({
                   type="button"
                   onClick={() => void speakMetric(t.pendingUdhaar, summary.outstanding_credit_paise)}
                   className="text-tertiary hover:text-primary"
-                  aria-label="Hear pending udhaar"
+                  aria-label={t.pendingUdhaar}
                 >
                   <Volume2 className="h-4 w-4" />
                 </button>
@@ -367,7 +401,7 @@ export const DashboardPage: React.FC<Props> = ({
                   type="button"
                   onClick={() => void speakMetric(t.todayExpenses, summary.total_expenses_paise)}
                   className="text-on-surface-variant hover:text-primary"
-                  aria-label="Hear today's expenses"
+                  aria-label={t.todayExpenses}
                 >
                   <Volume2 className="h-4 w-4" />
                 </button>
@@ -380,7 +414,7 @@ export const DashboardPage: React.FC<Props> = ({
               {formatINR(summary.total_expenses_paise)}
             </div>
             <div className="mt-1 text-[11px] md:text-xs text-on-surface-variant">
-              Purchases today: {formatINR(summary.total_purchases_paise)}
+              {t.kpiPurchasesToday}: {formatINR(summary.total_purchases_paise)}
             </div>
           </div>
         </div>
@@ -393,16 +427,16 @@ export const DashboardPage: React.FC<Props> = ({
           <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-outline-variant/40">
             <div>
               <h2 className="text-base font-display font-extrabold text-on-surface">
-                7-Day Cash &amp; Udhaar Flow
+                {t.cashflowTitle}
               </h2>
-              <p className="text-xs text-on-surface-variant">Daily inflows vs customer credit entries</p>
+              <p className="text-xs text-on-surface-variant">{t.cashflowSubtitle}</p>
             </div>
             <div className="flex items-center gap-3 text-[11px] font-bold">
               <span className="inline-flex items-center gap-1.5 text-primary">
-                <span className="h-2.5 w-2.5 rounded-sm bg-primary" /> Cash/UPI In
+                <span className="h-2.5 w-2.5 rounded-sm bg-primary" /> {t.cashInLabel}
               </span>
               <span className="inline-flex items-center gap-1.5 text-tertiary-container">
-                <span className="h-2.5 w-2.5 rounded-sm bg-udhaar" /> Udhaar Given
+                <span className="h-2.5 w-2.5 rounded-sm bg-udhaar" /> {t.udhaarGivenLabel}
               </span>
             </div>
           </div>
@@ -445,7 +479,7 @@ export const DashboardPage: React.FC<Props> = ({
                   <BellRing className="h-4 w-4" />
                 </span>
                 <h2 className="text-sm font-display font-extrabold text-on-surface">
-                  UPI Soundbox Feed
+                  {t.liveUpiFeed}
                 </h2>
               </div>
               <Link to="/payments" className="text-xs font-bold text-primary hover:underline">
@@ -473,7 +507,7 @@ export const DashboardPage: React.FC<Props> = ({
                       onClick={() => void handleQuickApplyPayment(ev)}
                       className="rounded-xl bg-primary px-3 py-1.5 text-[11px] font-bold text-white hover:bg-primary-container shrink-0"
                     >
-                      {ev.matched_customer_id ? "Match Udhaar" : "Save Sale"}
+                      {ev.matched_customer_id ? t.appliedToUdhaar : t.recordedSaleStatus}
                     </button>
                   </div>
                 ))}
@@ -481,7 +515,7 @@ export const DashboardPage: React.FC<Props> = ({
             ) : (
               <div className="flex items-center gap-2 rounded-2xl bg-surface-low px-3.5 py-2.5 text-xs font-semibold text-on-surface-variant">
                 <CheckCircle2 className="h-4 w-4 text-secondary shrink-0" />
-                <span>All recent UPI soundbox alerts reconciled.</span>
+                <span>{t.synced}</span>
               </div>
             )}
           </div>
@@ -506,9 +540,11 @@ export const DashboardPage: React.FC<Props> = ({
                   <div className="flex items-center gap-2.5 min-w-0">
                     <ItemCategoryBadge name={item.name} category={item.category} size="sm" />
                     <div className="min-w-0">
-                      <div className="text-sm font-bold text-on-surface truncate">{item.name}</div>
+                      <div className="text-sm font-bold text-on-surface truncate">
+                        {translateItemLabel(item.name, uiLanguage, dynamicMap)}
+                      </div>
                       <div className="text-[11px] text-on-surface-variant">
-                        Reorder at {item.reorder_level} {item.unit}
+                        {item.reorder_level} {item.unit}
                       </div>
                     </div>
                   </div>
@@ -519,7 +555,7 @@ export const DashboardPage: React.FC<Props> = ({
               ))}
               {summary && summary.low_stock_items.length === 0 && (
                 <p className="py-4 text-center text-xs font-semibold text-on-surface-variant">
-                  All items are well stocked.
+                  {t.synced}
                 </p>
               )}
             </div>
@@ -534,10 +570,10 @@ export const DashboardPage: React.FC<Props> = ({
             <h2 className="text-base font-display font-extrabold text-on-surface">{t.recentTx}</h2>
             <div className="flex items-center gap-1.5 flex-wrap">
               {[
-                { key: "all", label: "All" },
-                { key: "sale", label: "Sales" },
-                { key: "credit_sale", label: "Udhaar" },
-                { key: "repayment", label: "Repaid" },
+                { key: "all", label: t.all },
+                { key: "sale", label: t.filterSales },
+                { key: "credit_sale", label: t.filterUdhaar },
+                { key: "repayment", label: t.filterRepaid },
               ].map((tab) => (
                 <button
                   key={tab.key}
@@ -567,16 +603,20 @@ export const DashboardPage: React.FC<Props> = ({
                 <ItemCategoryBadge name={tx.items[0]?.item_name || tx.type} size="sm" />
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-bold text-on-surface">{intentLabel(tx.type)}</span>
+                    <span className="text-sm font-bold text-on-surface">
+                      {intentLabel(tx.type, uiLanguage)}
+                    </span>
                     {tx.status === "reversed" && (
                       <span className="rounded-full bg-surface-high px-2 py-0.5 text-[10px] font-bold text-on-surface-variant">
-                        Updated
+                        {t.updatedStatus}
                       </span>
                     )}
                   </div>
                   <div className="truncate text-xs text-on-surface-variant">
                     {tx.customer_name ? `${tx.customer_name} · ` : ""}
-                    {tx.items[0] ? `${tx.items[0].quantity} ${tx.items[0].unit} ${tx.items[0].item_name} · ` : ""}
+                    {tx.items[0]
+                      ? `${tx.items[0].quantity} ${tx.items[0].unit} ${translateItemLabel(tx.items[0].item_name, uiLanguage, dynamicMap)} · `
+                      : ""}
                     {formatDateTime(tx.created_at)}
                   </div>
                 </div>
@@ -595,16 +635,16 @@ export const DashboardPage: React.FC<Props> = ({
                     {tx.source_mode === "upi_soundbox"
                       ? "UPI"
                       : tx.source_mode.includes("voice")
-                        ? "Voice"
-                        : "Entry"}
+                        ? t.navVoice
+                        : t.navLedger}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setReceiptTx(tx)}
                   className="rounded-xl border border-outline-variant/70 bg-surface-low p-2 text-primary hover:bg-surface-container"
-                  title="Customer Digital Receipt"
-                  aria-label="Open customer receipt"
+                  title={t.digitalBillReceipt}
+                  aria-label={t.digitalBillReceipt}
                 >
                   <FileText className="h-4 w-4" />
                 </button>

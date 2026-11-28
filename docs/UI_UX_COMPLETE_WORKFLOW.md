@@ -41,8 +41,12 @@ flowchart TD
 
 ---
 
-## 3. Navigation Structure: Desktop Website vs. Mobile App
+## 3. Navigation Structure, Intention Voice Guide & Language Architecture
 
+- **User-Intention-Based Intuitive Voice Guide (`IntentionContext` + `intentionBuilders.ts`):**
+  - Every route transition or tab switch automatically surfaces an **Intention Voice Guide** strip above the workspace showing the localized user goal (`displayText` in all 23 UI languages) and speaking live shop insights aloud in the merchant's active voice language (`te-IN`, `hi-IN`, or `en-IN`), e.g., pending UPI credit count on `/payments`, low-stock product alerts on `/inventory`, top overdue debtor on `/udhaar`, or today's Hisaab on `/`. Includes 1-tap `Replay` and a header `Auto-Voice` On/Off toggle.
+- **23-Language Complete Native UI + Priority API Routing:**
+  - All 12 screens, category chips, chart weekdays, receipt modal, and 40+ Kirana/Tailor items render in genuine native phrasing across 23 Indian languages, with optional Gemini-first dynamic translation (`POST /api/v1/i18n/translate`, `translation_llm_chain = [gemini, groq]`), while live counter voice extraction prioritizes Groq (`fast_llm_chain = [groq, gemini]`) and a single `ELEVENLABS_API_KEY` handles TTS (`eleven_flash_v2_5` + `eleven_v3`) and Telugu STT (`scribe_v1`).
 - **Desktop Website (`>= 768px`):**
   - Clean sticky top bar with `M Mandli` logo **only** (store name kept strictly in Settings so navigation pills have full horizontal room) + `"Guided Setup"` + `"🌐 Language"` + `"Online"` + `"Speak Now"`.
   - Horizontal 11-item navigation strip (`Home`, `Voice Counter`, `Voice Desk`, `UPI Soundbox`, `Ledger`, `Stock`, `Udhaar`, `Customers`, `Group Buy`, `Reports`, `Settings`).

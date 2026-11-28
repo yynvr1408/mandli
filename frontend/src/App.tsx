@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { mandliApi } from "./api/client";
 import { listPendingOperations } from "./api/offlineSync";
 import { Layout } from "./components/Layout";
+import { IntentionProvider } from "./voice/IntentionContext";
 import { detectBrowserLanguageHint } from "./i18n/locationLanguage";
 import { getLanguagePack } from "./i18n/translations";
 import type { AiStatus } from "./types/mandli";
@@ -135,16 +136,17 @@ export const App: React.FC = () => {
   }, [refreshPending]);
 
   return (
-    <BrowserRouter>
-      <Layout
-        businessType={businessType}
-        uiLanguage={uiLanguage}
-        onSelectUiLanguage={handleSelectUiLanguage}
-        onConfigChanged={() => void loadAppMeta()}
-        isOnline={isOnline}
-        pendingSyncCount={pendingSyncCount}
-        onSyncNow={handleSyncNow}
-      >
+    <IntentionProvider>
+      <BrowserRouter>
+        <Layout
+          businessType={businessType}
+          uiLanguage={uiLanguage}
+          onSelectUiLanguage={handleSelectUiLanguage}
+          onConfigChanged={() => void loadAppMeta()}
+          isOnline={isOnline}
+          pendingSyncCount={pendingSyncCount}
+          onSyncNow={handleSyncNow}
+        >
         <Routes>
           <Route
             path="/"
@@ -251,8 +253,9 @@ export const App: React.FC = () => {
             }
           />
         </Routes>
-      </Layout>
-    </BrowserRouter>
+        </Layout>
+      </BrowserRouter>
+    </IntentionProvider>
   );
 };
 

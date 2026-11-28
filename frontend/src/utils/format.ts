@@ -1,3 +1,5 @@
+import { translateIntentLabel } from "../i18n/translations";
+
 export function formatINR(paise: number | null | undefined): string {
   const safe = Number.isFinite(Number(paise)) ? Number(paise) : 0;
   const rupees = safe / 100;
@@ -33,19 +35,6 @@ export function generateUuid(): string {
   });
 }
 
-export function intentLabel(intent: string): string {
-  const labels: Record<string, string> = {
-    sale: "Cash / UPI Sale",
-    purchase: "Stock Purchase",
-    credit_sale: "Credit Sale (Udhaar)",
-    repayment: "Credit Repayment",
-    expense: "Business Expense",
-    correction: "Transaction Revision",
-    create_reminder: "Reminder Draft",
-    learn_alias: "Learn Local Dialect",
-    update_item_price: "Update Item Price",
-    reversal: "Reversal Entry",
-    adjustment: "Stock Adjustment",
-  };
-  return labels[intent] || intent.replace(/_/g, " ");
+export function intentLabel(intent: string, locale = "en-IN"): string {
+  return translateIntentLabel(intent, locale);
 }

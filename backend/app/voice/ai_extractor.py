@@ -94,48 +94,46 @@ def extract(
     context: Dict[str, Any],
 ) -> ExtractedCommand:
     """
-    Provider-independent structured command extraction function:
-    extract(utterance, business_config, context)
-
-    1. Runs deterministic local multilingual parser first (0ms, ₹0, works offline & key-free).
-    2. If an optional LLM key (Groq, Gemini, or OpenAI) is configured AND the rule parser
-       encountered an unrecognized/colloquial utterance, invokes the LLM for JSON extraction,
-       validates via Pydantic, and recomputes all totals deterministically in integer paise.
+    Priority-aligned structured command extractor:
+    1. Deterministic local multilingual rule parser runs first (0ms, works offline).
+    2. For messy/colloquial speech, tries Fast Counter AI first (`groq` Llama 3.3)
+       with automatic fallback to `gemini` (Gemini 2.5 Flash) before returning rules.
+    3. All monetary totals are recomputed deterministically in integer paise.
     """
     rule_cmd = parse_with_rules(utterance, business_config, context)
     settings = get_settings()
-    provider, api_key, model = settings.resolved_llm_config
+    chain = settings.fast_llm_chain
 
-    if provider == "none" or not api_key:
+    if not chain:
         return rule_cmd
 
-    # Use deterministic parser directly when intent is clearly recognized
     if rule_cmd.intent != "unknown" and (rule_cmd.confidence.intent or 0) >= 0.85:
         return rule_cmd
 
-    try:
-        prompt = _build_extraction_prompt(utterance, business_config, context)
-        raw_json = _call_llm_provider(prompt, provider, api_key, model)
-        raw_json["raw_utterance"] = utterance
-        raw_json["extractor_used"] = f"llm:{provider}"
-        cmd = ExtractedCommand.model_validate(raw_json)
+    prompt = _build_extraction_prompt(utterance, business_config, context)
+    for provider, api_key, model in chain:
+        try:
+            raw_json = _call_llm_provider(prompt, provider, api_key, model)
+            raw_json["raw_utterance"] = utterance
+            raw_json["extractor_used"] = f"llm:{provider}"
+            cmd = ExtractedCommand.model_validate(raw_json)
 
-        # Enforce deterministic financial math: never trust LLM-calculated totals
-        if cmd.quantity is not None and cmd.unit_price_paise is not None:
-            cmd.total_amount_paise = int(
-                (Decimal(str(cmd.quantity)) * Decimal(int(cmd.unit_price_paise))).quantize(
-                    Decimal("1"), rounding=ROUND_HALF_UP
+            if cmd.quantity is not None and cmd.unit_price_paise is not None:
+                cmd.total_amount_paise = int(
+                    (Decimal(str(cmd.quantity)) * Decimal(int(cmd.unit_price_paise))).quantize(
+                        Decimal("1"), rounding=ROUND_HALF_UP
+                    )
                 )
+            cmd.confidence = ConfidenceBreakdown(
+                speech_recognition=context.get("speech_confidence"),
+                intent=cmd.confidence.intent,
+                entity_extraction=cmd.confidence.entity_extraction,
+                source=f"llm:{provider}",
             )
-        cmd.confidence = ConfidenceBreakdown(
-            speech_recognition=context.get("speech_confidence"),
-            intent=cmd.confidence.intent,
-            entity_extraction=cmd.confidence.entity_extraction,
-            source=f"llm:{provider}",
-        )
-        cmd.requires_confirmation = not cmd.intent.startswith("query_") and cmd.intent not in ("confirm", "reject")
-        cmd.is_query = cmd.intent.startswith("query_")
-        return cmd
-    except Exception as exc:
-        logger.warning("LLM extractor (%s) failed (%s); falling back to rule parser.", provider, type(exc).__name__)
-        return rule_cmd
+            cmd.requires_confirmation = not cmd.intent.startswith("query_") and cmd.intent not in ("confirm", "reject")
+            cmd.is_query = cmd.intent.startswith("query_")
+            return cmd
+        except Exception as exc:
+            logger.warning("LLM extractor (%s) failed (%s); trying next fallback.", provider, type(exc).__name__)
+
+    return rule_cmd

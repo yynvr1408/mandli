@@ -11,17 +11,21 @@ Mandli is a voice-first, hybrid online/offline business management prototype bui
 
 ### Implemented (Working End-to-End)
 - **Zero-Reading Simple Counter Mode (`/simple`) & Guided Voice+Text Setup:** First-time setup speaks aloud while showing large visual choices simultaneously (Language → Store Type → UPI Soundbox → Live Practice) so non-reading users never get lost. All 3 active prototype languages (**Telugu, Hindi, English**) have equal end-to-end voice & readback parity, with **no user-facing API key or technical setup clutter** (all infrastructure is managed invisibly in the background in the production app).
-- **22 Scheduled Languages + English UI & Instant Output Switch:** Every user can pick from all 22 Eighth Schedule Indian languages plus English right from the top bar, Home quick-strip, Guided Setup, or Settings (`frontend/src/i18n/translations.ts`), updating screens across all 12 views (including RTL support for `ur-IN`, `ks-IN`, `sd-IN`). Active voice input and spoken/text output switch instantaneously across **Telugu (`te-IN`)**, **Hindi (`hi-IN`)**, and **English (`en-IN`)** on Home, Voice Counter, Voice Desk, Udhaar Reminders, and UPI Sound Outbox.
+- **100% Native 23-Language UI, Domain Items & Instant Output Switch:** Every user can pick from all 22 Eighth Schedule Indian languages plus English right from the top bar, Home quick-strip, Guided Setup, or Settings (`frontend/src/i18n/` + `domainTranslations.ts`), genuinely translating all 12 screens, 7-day chart weekdays, categories, receipts, and stocked catalog items in native phrasing (including RTL support for `ur-IN`, `ks-IN`, `sd-IN`) plus optional dynamic Gemini translation (`POST /api/v1/i18n/translate`). Active voice input and spoken/text output switch instantaneously across **Telugu (`te-IN`)**, **Hindi (`hi-IN`)**, and **English (`en-IN`)**.
+- **User-Intention-Based Intuitive Voice Guide (`IntentionContext` + `intentionBuilders.ts`):** Every time a shopkeeper switches tabs or opens a screen, Mandli anticipates what they came to check (e.g., overdue balances and top debtor on `/udhaar`, low-stock items on `/inventory`, pending UPI alerts on `/payments`, daily revenue on `/`) and proactively displays the native-language summary + speaks live shop numbers aloud (with 1-tap Replay and Header Auto-Voice On/Off toggle).
 - **Low-Latency Fast Voice Processing:**
   - Deterministic local multilingual rule parser runs first in `<5ms` (zero cloud wait for standard transactions).
   - Pre-checked TTS capabilities eliminate wasted network round-trips when cloud keys aren't set (`0ms` fallback to browser `speechSynthesis` at brisk `1.08x` counter rate).
-  - Optional ElevenLabs TTS uses `eleven_flash_v2_5` with `optimize_streaming_latency=4` plus dual server-side LRU & client-side MP3 audio caching so repeated counter confirmations respond instantaneously.
+  - Optional ElevenLabs TTS uses `eleven_flash_v2_5` (`optimize_streaming_latency=4` for EN/HI) and `eleven_v3` (Telugu) plus dual server-side LRU & client-side MP3 audio caching so repeated counter confirmations respond instantaneously.
 - **Self-Learning Shop Dialect Memory (`ShopDialectAlias`):** Automatically learns local slang and dialect mappings from user edits or spoken teaching (e.g., *"Remember sanna biyyam means Sona Masoori Rice"*, *"Set rice price to 65 rupees"*).
 - **Simple UPI ID Sound Outbox & Payment-App Collaboration (`/payments`):** Shopkeepers simply enter their existing UPI ID (`yourshop@ybl`, etc.) from **any payment app they already use** (`PhonePe`, `Google Pay`, `Paytm`, `BHIM`). Demonstrates partner payment-received notifications / webhook alerts announcing incoming credits aloud in the shopkeeper's language and matching payers automatically to pending *udhaar* balances—saving shops from separate hardware soundboxes.
 - **Responsive Dual Experience & Stitch Kirana Parchment UI (`mandli_system`):** Built around high-contrast Forest Green (`#04432f`), Kirana Parchment (`#f2fcf2` / `#ffffff`), and Terracotta Udhaar (`#BD704E`) design tokens with `Manrope` + `Noto Sans` typography. Features a clean horizontal website navbar on desktop (with 7-day Cash & Udhaar flow chart, side audit inspection panels, customer statement viewer, and wholesale slab comparisons), transforming seamlessly into a one-thumb mobile app shell with a fixed 6-tab bottom bar (`Home`, raised circular `Speak Now` FAB, `Ledger`, `Udhaar`, `Stock`, `UPI`) and deep-green (`#173C30`) menu drawer on phones. Header shows only the `Mandli` wordmark across both web and mobile so navigation stays spacious, keeping Shop Profile inside Settings.
 - **Customer Digital WhatsApp Receipts, Quick Udhaar Collection & Stock Onboarding:** Shopkeepers can open a branded Digital Bill Receipt for any sale, repayment, or customer *udhaar* balance (`CustomerReceiptModal`) to share over WhatsApp, copy text, hear aloud in their voice language, or print/save as PDF; collect full/partial *udhaar* via Cash or UPI right from `/udhaar`; and add new stock items directly via `POST /api/v1/items` in `/inventory`.
 - **Zero-Key Out-of-the-Box Startup:** Starts cleanly with `docker compose up --build` (or local dev commands) with **no `.env` file and no secret API keys required**. The UI stays clean and shopkeeper-focused while technical architecture and setup details remain documented here and in `.env.example`.
-- **Single ElevenLabs API Key & Free AI Voice Gateway:** One single `ELEVENLABS_API_KEY` (with Text-to-Speech & Speech-to-Text permissions enabled) automatically unlocks English & Hindi TTS (`eleven_flash_v2_5`), Telugu TTS (`eleven_v3`), and Scribe STT (`scribe_v1`) across Voice Counter and Voice Desk. Optional `GROQ_API_KEY` (`whisper-large-v3-turbo` STT + Llama 3.3) or `GEMINI_API_KEY` (`gemini-2.5-flash`) adds messy-speech extraction. Root `.env` and `backend/.env` both load automatically, and `docker-compose.yml` forwards all optional keys cleanly.
+- **Priority-Aligned Multi-API & Single ElevenLabs Key Architecture (`.env.example` keeps only 3 clean optional keys):**
+  - **`ELEVENLABS_API_KEY` (1 Unified Voice Key):** Enables EN/HI TTS (`eleven_flash_v2_5`), Telugu TTS (`eleven_v3`), and Telugu-first Indic STT (`scribe_v1`, with Groq Whisper backup).
+  - **`GROQ_API_KEY` (Speed-First Counter Priority):** Prioritized for real-time English/Hindi STT (`whisper-large-v3-turbo`) and fast messy-speech intent extraction (`llama-3.3-70b-versatile` via `fast_llm_chain`), falling back to Gemini.
+  - **`GEMINI_API_KEY` (23-Language Reasoning & Translation Priority):** Prioritized for contextual 23-language dynamic translation (`gemini-2.5-flash` via `translation_llm_chain` on `POST /api/v1/i18n/translate`) and backup structured extraction. Root `.env` and `backend/.env` both load automatically, and `docker-compose.yml` forwards all optional keys cleanly.
 - **Voice Ledger (`P0-1`), Inventory (`P0-2`), Udhaar (`P0-3`), Spoken Queries (`P0-4`), Daily Summary & Export (`P1-1`, `P2-1`):**
   - Integer **paise** & `Decimal` financial arithmetic (`₹850 = 85000 paise`).
   - Immutable transactions with reversal-linked revisions (`TransactionRevision`).
@@ -70,7 +74,7 @@ docker compose up --build
 
 Then open **http://localhost:3000** in your browser.
 
-> Optional: Copy `.env.example` to `.env` only if you want to enable optional ElevenLabs TTS/STT (`ELEVENLABS_API_KEY`) or Groq/Gemini/OpenAI extraction (`GROQ_API_KEY`, `GEMINI_API_KEY`).
+> Optional: Copy `.env.example` to `.env` only if you want to enable optional ElevenLabs voice (`ELEVENLABS_API_KEY`), Groq fast counter extraction/STT (`GROQ_API_KEY`), or Gemini 23-language translation/reasoning (`GEMINI_API_KEY`).
 
 ---
 
@@ -98,7 +102,7 @@ Open **http://localhost:3000** (Vite proxies `/api/*` requests to `http://127.0.
 
 ## Running Automated Tests
 
-### Backend Acceptance & Financial Integrity Tests (23 Tests)
+### Backend Acceptance & Financial Integrity Tests (24 Tests)
 ```bash
 cd backend
 .venv/Scripts/python -m pytest tests -v   # or: pytest tests -v

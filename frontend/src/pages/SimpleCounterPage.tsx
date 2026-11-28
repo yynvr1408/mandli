@@ -18,7 +18,7 @@ import { mandliApi } from "../api/client";
 import { enqueuePendingOperation, parseOfflineCommand } from "../api/offlineSync";
 import { CustomerReceiptModal } from "../components/CustomerReceiptModal";
 import { ItemCategoryBadge } from "../components/StatusBadges";
-import { getLanguagePack } from "../i18n/translations";
+import { getLanguagePack, translateItemLabel } from "../i18n/translations";
 import type {
   DailySummary,
   ExtractedCommand,
@@ -29,6 +29,8 @@ import type {
 import { formatINR, generateUuid } from "../utils/format";
 import { startCloudAudioRecording, type CloudRecordingSession } from "../voice/AudioRecorder";
 import { playCancelTone, playPromptBeep, playSuccessChime } from "../voice/Earcons";
+import { useIntentionGuide } from "../voice/IntentionContext";
+import { buildSimpleCounterIntention } from "../voice/intentionBuilders";
 import { WebSpeechProvider } from "../voice/SpeechProvider";
 import { speakSmart, stopSpeaking } from "../voice/TtsService";
 
@@ -55,6 +57,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
 }) => {
   const uiPack = getLanguagePack(uiLanguage);
   const t = uiPack.strings;
+  const { publishIntention } = useIntentionGuide();
   const [language, setLanguage] = useState<LanguageLocale>(
     uiPack.voiceSupported ? (uiPack.locale as LanguageLocale) : uiPack.voiceLocaleFallback
   );
@@ -63,6 +66,21 @@ export const SimpleCounterPage: React.FC<Props> = ({
     const p = getLanguagePack(uiLanguage);
     setLanguage(p.voiceSupported ? (p.locale as LanguageLocale) : p.voiceLocaleFallback);
   }, [uiLanguage]);
+
+  useEffect(() => {
+    const { intentionLabel, displayText, spokenText } = buildSimpleCounterIntention(
+      language,
+      uiLanguage
+    );
+    publishIntention({
+      route: "/simple",
+      signature: `${language}-${uiLanguage}`,
+      intentionLabel,
+      displayText,
+      spokenText,
+      voiceLocale: language,
+    });
+  }, [language, uiLanguage, publishIntention]);
 
   const [autoListenYesNo, setAutoListenYesNo] = useState(true);
   const [isListening, setIsListening] = useState(false);
@@ -420,7 +438,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
                 {isListening
                   ? t.listening
                   : isProcessing
-                    ? "Understanding..."
+                    ? t.thinking
                     : t.tapAndSpeak}
               </h1>
             </div>
@@ -435,11 +453,11 @@ export const SimpleCounterPage: React.FC<Props> = ({
                     ? "border-tertiary-fixed bg-tertiary-container animate-pulse"
                     : "border-secondary-fixed bg-gradient-to-br from-secondary to-primary-container hover:brightness-110"
                 }`}
-                aria-label={isListening ? "Stop Speaking" : "Start Speaking"}
+                aria-label={isListening ? t.cancel : t.speakNow}
               >
                 {isListening ? <MicOff className="h-12 w-12" /> : <Mic className="h-12 w-12" />}
                 <span className="mt-2 text-xs font-extrabold uppercase tracking-wider">
-                  {isListening ? "Stop" : "Speak"}
+                  {isListening ? t.close : t.speakNow}
                 </span>
               </button>
             </div>
@@ -566,11 +584,13 @@ export const SimpleCounterPage: React.FC<Props> = ({
                     )}
                     <div>
                       <div className="text-lg font-display font-extrabold text-on-surface">
-                        {pipeline.command.customer || pipeline.command.item || style.label}
+                        {pipeline.command.customer ||
+                          (pipeline.command.item ? translateItemLabel(pipeline.command.item, uiLanguage) : style.label)}
                       </div>
                       {pipeline.command.quantity != null && (
                         <div className="text-sm font-bold text-on-surface-variant tabular-nums">
-                          {pipeline.command.quantity} {pipeline.command.unit || ""} {pipeline.command.item || ""}
+                          {pipeline.command.quantity} {pipeline.command.unit || ""}{" "}
+                          {pipeline.command.item ? translateItemLabel(pipeline.command.item, uiLanguage) : ""}
                         </div>
                       )}
                     </div>
@@ -641,7 +661,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
                   className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-white hover:bg-primary-container"
                 >
                   <FileText className="h-4 w-4" />
-                  Share Customer Receipt
+                  {t.digitalBillReceipt}
                 </button>
               )}
             </div>
@@ -650,10 +670,8 @@ export const SimpleCounterPage: React.FC<Props> = ({
           {!pipeline && (
             <div className="hidden md:flex rounded-3xl border border-dashed border-outline-variant bg-surface-lowest p-8 text-center flex-col items-center justify-center text-on-surface-variant">
               <Volume2 className="h-10 w-10 text-secondary mb-3" />
-              <div className="text-sm font-bold text-on-surface">Live Voice Confirmation &amp; Readback</div>
-              <p className="mt-1 text-xs max-w-sm">
-                Speak a sale, purchase, udhaar credit, or question on the left. Mandli will read it back and ask your confirmation here.
-              </p>
+              <div className="text-sm font-bold text-on-surface">{t.confirmEntry}</div>
+              <p className="mt-1 text-xs max-w-sm">{t.voiceDeskSubtitle}</p>
             </div>
           )}
 
@@ -667,12 +685,12 @@ export const SimpleCounterPage: React.FC<Props> = ({
             <div className="grid grid-cols-3 gap-3">
               <button
                 type="button"
-                onClick={() => void speakSingleNumber("Today Sales", summary.total_sales_paise)}
+                onClick={() => void speakSingleNumber(t.todaySales, summary.total_sales_paise)}
                 className="rounded-2xl border border-secondary/30 bg-secondary-container/40 p-4 text-left hover:bg-secondary-container/60 transition-colors"
               >
                 <div className="flex items-center justify-between text-[11px] font-bold text-primary">
-                  <span>Sales</span>
-                  <Volume2 className="h-3.5 w-3.5" />
+                  <span className="truncate">{t.filterSales}</span>
+                  <Volume2 className="h-3.5 w-3.5 shrink-0" />
                 </div>
                 <div className="mt-1 text-lg font-display font-extrabold text-primary tabular-nums">
                   {formatINR(summary.total_sales_paise)}
@@ -681,12 +699,12 @@ export const SimpleCounterPage: React.FC<Props> = ({
 
               <button
                 type="button"
-                onClick={() => void speakSingleNumber("Cash Collected", summary.cash_collected_paise)}
+                onClick={() => void speakSingleNumber(t.cashCollected, summary.cash_collected_paise)}
                 className="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 text-left hover:bg-surface-container transition-colors"
               >
                 <div className="flex items-center justify-between text-[11px] font-bold text-on-surface-variant">
-                  <span>Cash In</span>
-                  <Volume2 className="h-3.5 w-3.5 text-primary" />
+                  <span className="truncate">{t.cashInLabel}</span>
+                  <Volume2 className="h-3.5 w-3.5 text-primary shrink-0" />
                 </div>
                 <div className="mt-1 text-lg font-display font-extrabold text-on-surface tabular-nums">
                   {formatINR(summary.cash_collected_paise)}
@@ -695,12 +713,12 @@ export const SimpleCounterPage: React.FC<Props> = ({
 
               <button
                 type="button"
-                onClick={() => void speakSingleNumber("Pending Udhaar", summary.outstanding_credit_paise)}
+                onClick={() => void speakSingleNumber(t.pendingUdhaar, summary.outstanding_credit_paise)}
                 className="rounded-2xl border border-udhaar/30 bg-tertiary-fixed/50 p-4 text-left hover:bg-tertiary-fixed transition-colors"
               >
                 <div className="flex items-center justify-between text-[11px] font-bold text-tertiary">
-                  <span>Udhaar</span>
-                  <Volume2 className="h-3.5 w-3.5" />
+                  <span className="truncate">{t.navUdhaar}</span>
+                  <Volume2 className="h-3.5 w-3.5 shrink-0" />
                 </div>
                 <div className="mt-1 text-lg font-display font-extrabold text-tertiary-container tabular-nums">
                   {formatINR(summary.outstanding_credit_paise)}

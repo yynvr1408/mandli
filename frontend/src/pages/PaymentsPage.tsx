@@ -13,14 +13,9 @@ import { getLanguagePack } from "../i18n/translations";
 import type { LanguageLocale } from "../types/mandli";
 import { formatDateTime, formatINR } from "../utils/format";
 import { playSuccessChime } from "../voice/Earcons";
+import { useIntentionGuide } from "../voice/IntentionContext";
+import { buildPaymentsIntention } from "../voice/intentionBuilders";
 import { speakSmart } from "../voice/TtsService";
-
-const STATUS_LABELS: Record<string, string> = {
-  pending_review: "New Payment",
-  recorded_repayment: "Applied to Udhaar",
-  recorded_sale: "Saved as Sale",
-  dismissed: "Dismissed",
-};
 
 export const PaymentsPage: React.FC<{
   refreshTrigger: number;
@@ -32,6 +27,14 @@ export const PaymentsPage: React.FC<{
   const fallbackVoiceLang: LanguageLocale = pack.voiceSupported
     ? (pack.locale as LanguageLocale)
     : pack.voiceLocaleFallback;
+  const { publishIntention } = useIntentionGuide();
+
+  const statusLabels: Record<string, string> = {
+    pending_review: t.newPaymentStatus,
+    recorded_repayment: t.recordedRepaymentStatus,
+    recorded_sale: t.recordedSaleStatus,
+    dismissed: t.dismissedStatus,
+  };
 
   const [account, setAccount] = useState<any>(null);
   const [events, setEvents] = useState<any[]>([]);
@@ -58,6 +61,25 @@ export const PaymentsPage: React.FC<{
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshTrigger]);
+
+  useEffect(() => {
+    if (!account) return;
+    const activeVoice = account.soundbox_language || fallbackVoiceLang;
+    const { intentionLabel, displayText, spokenText } = buildPaymentsIntention(
+      activeVoice,
+      events,
+      uiLanguage
+    );
+    const pendingCount = events.filter((e) => e.status === "pending_review").length;
+    publishIntention({
+      route: "/payments",
+      signature: `${events.length}-${pendingCount}-${uiLanguage}`,
+      intentionLabel,
+      displayText,
+      spokenText,
+      voiceLocale: activeVoice,
+    });
+  }, [account, events, fallbackVoiceLang, uiLanguage, publishIntention]);
 
   const handleSoundboxLanguageSwitch = async (nextLang: string) => {
     if (!account) return;
@@ -169,25 +191,25 @@ export const PaymentsPage: React.FC<{
       {/* Live Stats Strip */}
       <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
         <div className="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 shadow-sm">
-          <div className="text-xs font-bold text-on-surface-variant">Total Payment Alerts</div>
+          <div className="text-xs font-bold text-on-surface-variant">{t.totalPaymentAlerts}</div>
           <div className="mt-1 text-2xl font-display font-extrabold text-on-surface tabular-nums">
             {stats.total}
           </div>
         </div>
         <div className="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 shadow-sm">
-          <div className="text-xs font-bold text-on-surface-variant">Verified Volume</div>
+          <div className="text-xs font-bold text-on-surface-variant">{t.verifiedVolume}</div>
           <div className="mt-1 text-2xl font-display font-extrabold text-primary tabular-nums">
             {formatINR(stats.volumePaise)}
           </div>
         </div>
         <div className="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 shadow-sm">
-          <div className="text-xs font-bold text-on-surface-variant">Applied to Udhaar</div>
+          <div className="text-xs font-bold text-on-surface-variant">{t.appliedToUdhaar}</div>
           <div className="mt-1 text-2xl font-display font-extrabold text-secondary tabular-nums">
             {stats.udhaarMatched}
           </div>
         </div>
         <div className="rounded-2xl border border-udhaar/30 bg-tertiary-fixed/40 p-4 shadow-sm">
-          <div className="text-xs font-bold text-tertiary">Awaiting Match</div>
+          <div className="text-xs font-bold text-tertiary">{t.awaitingMatch}</div>
           <div className="mt-1 text-2xl font-display font-extrabold text-tertiary-container tabular-nums">
             {stats.pendingCount}
           </div>
@@ -316,9 +338,9 @@ export const PaymentsPage: React.FC<{
               </h2>
               <div className="flex items-center gap-1.5">
                 {[
-                  { key: "all", label: "All" },
-                  { key: "pending_review", label: "Awaiting Match" },
-                  { key: "matched", label: "Reconciled" },
+                  { key: "all", label: t.all },
+                  { key: "pending_review", label: t.awaitingMatch },
+                  { key: "matched", label: t.synced },
                 ].map((tab) => (
                   <button
                     key={tab.key}
@@ -359,7 +381,7 @@ export const PaymentsPage: React.FC<{
                         +{formatINR(ev.amount_paise)}
                       </div>
                       <div className="text-[11px] font-bold uppercase text-on-surface-variant">
-                        {STATUS_LABELS[ev.status] || ev.status.replace(/_/g, " ")}
+                        {statusLabels[ev.status] || ev.status.replace(/_/g, " ")}
                       </div>
                     </div>
                   </div>

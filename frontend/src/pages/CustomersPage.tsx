@@ -16,6 +16,8 @@ import { CustomerReceiptModal } from "../components/CustomerReceiptModal";
 import { getLanguagePack } from "../i18n/translations";
 import type { CustomerBalance, Transaction } from "../types/mandli";
 import { formatDateTime, formatINR, intentLabel } from "../utils/format";
+import { useIntentionGuide } from "../voice/IntentionContext";
+import { buildCustomersIntention } from "../voice/intentionBuilders";
 
 export const CustomersPage: React.FC<{
   refreshTrigger: number;
@@ -24,7 +26,11 @@ export const CustomersPage: React.FC<{
 }> = ({ refreshTrigger, uiLanguage, onDataChanged }) => {
   const pack = getLanguagePack(uiLanguage);
   const t = pack.strings;
+  const voiceLang = pack.voiceSupported ? pack.locale : pack.voiceLocaleFallback;
+  const { publishIntention } = useIntentionGuide();
+
   const [customers, setCustomers] = useState<CustomerBalance[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [selected, setSelected] = useState<CustomerBalance | null>(null);
   const [history, setHistory] = useState<Transaction[]>([]);
   const [receiptTarget, setReceiptTarget] = useState<{
@@ -46,6 +52,7 @@ export const CustomersPage: React.FC<{
       mandliApi.getPaymentsOverview().catch(() => ({ account: null })),
     ]);
     setCustomers(data);
+    setLoaded(true);
     if (shopsRes.shops?.length) setShopName(shopsRes.shops[0].name);
     if (payRes.account?.upi_id) setUpiId(payRes.account.upi_id);
   };
@@ -53,6 +60,24 @@ export const CustomersPage: React.FC<{
   useEffect(() => {
     void load();
   }, [refreshTrigger]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const { intentionLabel, displayText, spokenText } = buildCustomersIntention(
+      voiceLang,
+      customers,
+      uiLanguage
+    );
+    const totalOwed = customers.reduce((s, c) => s + Math.max(0, c.outstanding_paise), 0);
+    publishIntention({
+      route: "/customers",
+      signature: `${customers.length}-${totalOwed}-${uiLanguage}`,
+      intentionLabel,
+      displayText,
+      spokenText,
+      voiceLocale: voiceLang,
+    });
+  }, [loaded, customers, voiceLang, uiLanguage, publishIntention]);
 
   const selectCustomer = async (c: CustomerBalance) => {
     if (selected?.id === c.id) {
@@ -106,7 +131,7 @@ export const CustomersPage: React.FC<{
           onClick={() => setShowAddForm((v) => !v)}
           className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-primary-container transition-colors"
         >
-          <UserPlus className="h-4 w-4" /> Add Customer
+          <UserPlus className="h-4 w-4" /> {t.addCustomer}
         </button>
       </div>
 
@@ -119,7 +144,7 @@ export const CustomersPage: React.FC<{
               {totalCustomers}
             </div>
           </div>
-          <div className="text-xs font-semibold text-on-surface-variant">Total Customers</div>
+          <div className="text-xs font-semibold text-on-surface-variant">{t.totalCustomers}</div>
         </div>
         <div className="rounded-2xl bg-tertiary-fixed/40 border border-udhaar/25 p-3.5 text-center shadow-sm">
           <div className="flex items-center justify-center gap-1 mb-0.5">
@@ -128,29 +153,28 @@ export const CustomersPage: React.FC<{
               {withDebt}
             </div>
           </div>
-          <div className="text-xs font-semibold text-tertiary">With Udhaar</div>
+          <div className="text-xs font-semibold text-tertiary">{t.withUdhaar}</div>
         </div>
         <div className="rounded-2xl bg-surface-lowest border border-outline-variant/60 p-3.5 text-center shadow-sm">
           <div className="text-base md:text-xl font-display font-extrabold text-udhaar tabular-nums">
             {formatINR(totalDebt)}
           </div>
-          <div className="text-xs font-semibold text-on-surface-variant mt-0.5">Total Owed</div>
+          <div className="text-xs font-semibold text-on-surface-variant mt-0.5">{t.totalOwed}</div>
         </div>
       </div>
 
-      {/* Add Customer inline form */}
       {showAddForm && (
         <form
           onSubmit={handleAdd}
           className="rounded-3xl border border-primary/25 bg-secondary-container/25 p-4 space-y-3 shadow-sm"
         >
-          <div className="text-sm font-display font-extrabold text-primary">New Customer</div>
+          <div className="text-sm font-display font-extrabold text-primary">{t.addCustomer}</div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="Customer name *"
-              className="rounded-xl border border-outline-variant bg-surface-lowest px-3 py-2.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+              placeholder={`${t.customerLabel} *`}
+              className="rounded-xl border border-outline-variant bg-surface-lowest px-3 py-2.5 text-sm text-on-surface"
               required
             />
             <div className="relative">
@@ -158,8 +182,8 @@ export const CustomersPage: React.FC<{
               <input
                 value={newPhone}
                 onChange={(e) => setNewPhone(e.target.value)}
-                placeholder="Phone (optional)"
-                className="w-full rounded-xl border border-outline-variant bg-surface-lowest pl-9 pr-3 py-2.5 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/30"
+                placeholder="+91"
+                className="w-full rounded-xl border border-outline-variant bg-surface-lowest pl-9 pr-3 py-2.5 text-sm text-on-surface"
               />
             </div>
           </div>
@@ -176,7 +200,7 @@ export const CustomersPage: React.FC<{
               disabled={addBusy}
               className="flex-1 rounded-xl bg-primary px-3 py-2 text-sm font-bold text-white disabled:opacity-50"
             >
-              {addBusy ? "Adding…" : t.save}
+              {addBusy ? t.thinking : t.save}
             </button>
           </div>
         </form>
@@ -189,26 +213,25 @@ export const CustomersPage: React.FC<{
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search customers by name or phone…"
-            className="w-full rounded-xl border border-outline-variant bg-surface-lowest pl-10 pr-3 py-2.5 text-sm text-on-surface placeholder-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/30"
+            placeholder={t.searchPlaceholder}
+            className="w-full rounded-xl border border-outline-variant bg-surface-lowest pl-10 pr-3 py-2.5 text-sm text-on-surface placeholder-on-surface-variant"
           />
         </div>
         <button
           type="button"
           onClick={() => void load()}
           className="p-2.5 rounded-xl border border-outline-variant bg-surface-lowest hover:bg-surface-container text-on-surface-variant"
-          aria-label="Refresh customers"
+          aria-label={t.refresh}
         >
           <RefreshCw className="h-4 w-4" />
         </button>
       </div>
 
-      {/* Customer list + Detail panel */}
       <div className="flex flex-col lg:flex-row gap-5 items-start">
         <div className="w-full lg:flex-1 min-w-0">
           {visible.length === 0 ? (
             <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest py-12 text-center text-sm text-on-surface-variant">
-              {search ? "No customers match your search." : "No customers yet — add your first!"}
+              {t.totalCustomers}: 0
             </div>
           ) : (
             <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest overflow-hidden divide-y divide-outline-variant/40 shadow-sm">
@@ -247,11 +270,11 @@ export const CustomersPage: React.FC<{
                           <div className="text-sm font-display font-extrabold tabular-nums text-udhaar">
                             {formatINR(c.outstanding_paise)}
                           </div>
-                          <div className="text-[11px] font-semibold text-udhaar">Due</div>
+                          <div className="text-[11px] font-semibold text-udhaar">{t.dueLabel}</div>
                         </>
                       ) : (
                         <div className="rounded-full bg-secondary-container/60 px-2.5 py-0.5 text-xs font-bold text-primary">
-                          Settled
+                          {t.settledLabel}
                         </div>
                       )}
                     </div>
@@ -267,7 +290,6 @@ export const CustomersPage: React.FC<{
           )}
         </div>
 
-        {/* Detail panel (Desktop sticky sidebar & Mobile inline panel when selected) */}
         {selected && (
           <div className="w-full lg:w-96 shrink-0">
             <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 space-y-4 shadow-sm lg:sticky lg:top-24">
@@ -284,6 +306,7 @@ export const CustomersPage: React.FC<{
                   type="button"
                   onClick={() => setSelected(null)}
                   className="p-1.5 rounded-full hover:bg-surface-container"
+                  aria-label={t.close}
                 >
                   <X className="h-4 w-4 text-on-surface-variant" />
                 </button>
@@ -291,14 +314,14 @@ export const CustomersPage: React.FC<{
 
               <div className="grid grid-cols-2 gap-2.5 text-xs">
                 <div className="rounded-2xl bg-surface-low p-3">
-                  <div className="text-on-surface-variant">Total Credit Taken</div>
+                  <div className="text-on-surface-variant">{t.filterUdhaar}</div>
                   <div className="mt-0.5 font-extrabold text-on-surface tabular-nums">
                     {formatINR(selected.total_credit_paise)}
                   </div>
                 </div>
                 <div className="rounded-2xl bg-tertiary-fixed/40 p-3">
                   <div className="text-tertiary flex items-center gap-1">
-                    <IndianRupee className="h-3 w-3" /> Balance Due
+                    <IndianRupee className="h-3 w-3" /> {t.dueLabel}
                   </div>
                   <div className="mt-0.5 font-extrabold text-tertiary tabular-nums">
                     {formatINR(selected.outstanding_paise)}
@@ -311,16 +334,14 @@ export const CustomersPage: React.FC<{
                 onClick={() => setReceiptTarget({ customer: selected })}
                 className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-xs font-bold text-white hover:bg-primary-container transition-colors"
               >
-                <Receipt className="h-4 w-4" /> Customer Statement &amp; Receipt
+                <Receipt className="h-4 w-4" /> {t.digitalBillReceipt}
               </button>
 
               <div className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">
-                Transaction History ({history.length})
+                {t.txHistory} ({history.length})
               </div>
               {history.length === 0 ? (
-                <div className="text-xs text-on-surface-variant text-center py-4">
-                  No transactions found for this customer.
-                </div>
+                <div className="text-xs text-on-surface-variant text-center py-4">{t.settledLabel}</div>
               ) : (
                 <div className="space-y-1 max-h-72 overflow-y-auto no-scrollbar">
                   {history.map((tx) => (
@@ -334,7 +355,7 @@ export const CustomersPage: React.FC<{
                             tx.type === "credit_sale" ? "text-udhaar" : "text-secondary"
                           }`}
                         >
-                          {intentLabel(tx.type)}
+                          {intentLabel(tx.type, uiLanguage)}
                         </span>
                         <div className="text-on-surface-variant">{formatDateTime(tx.created_at)}</div>
                       </div>
@@ -344,7 +365,7 @@ export const CustomersPage: React.FC<{
                           type="button"
                           onClick={() => setReceiptTarget({ tx })}
                           className="p-1 rounded hover:bg-surface-container"
-                          aria-label="Open Receipt"
+                          aria-label={t.openReceipt}
                         >
                           <Receipt className="h-3.5 w-3.5 text-primary" />
                         </button>

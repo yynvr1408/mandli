@@ -14,9 +14,16 @@ import {
 } from "lucide-react";
 import { mandliApi } from "../api/client";
 import { ItemCategoryBadge } from "../components/StatusBadges";
-import { getLanguagePack } from "../i18n/translations";
+import { useDynamicTranslations } from "../hooks/useDynamicTranslations";
+import {
+  getLanguagePack,
+  translateCategoryLabel,
+  translateItemLabel,
+} from "../i18n/translations";
 import type { Item } from "../types/mandli";
 import { formatDateTime, formatINR } from "../utils/format";
+import { useIntentionGuide } from "../voice/IntentionContext";
+import { buildInventoryIntention } from "../voice/intentionBuilders";
 
 export const InventoryPage: React.FC<{
   refreshTrigger: number;
@@ -25,7 +32,11 @@ export const InventoryPage: React.FC<{
 }> = ({ refreshTrigger, uiLanguage, onDataChanged }) => {
   const pack = getLanguagePack(uiLanguage);
   const t = pack.strings;
+  const voiceLang = pack.voiceSupported ? pack.locale : pack.voiceLocaleFallback;
+  const { publishIntention } = useIntentionGuide();
+
   const [items, setItems] = useState<Item[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [movements, setMovements] = useState<any[]>([]);
   const [lowOnly, setLowOnly] = useState(false);
   const [search, setSearch] = useState("");
@@ -48,11 +59,33 @@ export const InventoryPage: React.FC<{
     const [its, movs] = await Promise.all([mandliApi.getItems(), mandliApi.getMovements()]);
     setItems(its);
     setMovements(movs);
+    setLoaded(true);
   };
 
   useEffect(() => {
     void load();
   }, [refreshTrigger]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const { intentionLabel, displayText, spokenText } = buildInventoryIntention(
+      voiceLang,
+      items,
+      uiLanguage
+    );
+    const lowCount = items.filter((i) => i.is_low_stock).length;
+    publishIntention({
+      route: "/inventory",
+      signature: `${items.length}-${lowCount}-${uiLanguage}`,
+      intentionLabel,
+      displayText,
+      spokenText,
+      voiceLocale: voiceLang,
+    });
+  }, [loaded, items, voiceLang, uiLanguage, publishIntention]);
+
+  const itemNames = useMemo(() => items.map((i) => i.name), [items]);
+  const dynamicMap = useDynamicTranslations(itemNames, uiLanguage);
 
   const categories = useMemo(() => {
     const uniq = Array.from(new Set(items.map((i) => i.category).filter(Boolean)));
@@ -87,7 +120,7 @@ export const InventoryPage: React.FC<{
     e.preventDefault();
     setAddError(null);
     if (!newName.trim()) {
-      setAddError("Item name is required");
+      setAddError(t.productLabel);
       return;
     }
     setAddBusy(true);
@@ -110,7 +143,7 @@ export const InventoryPage: React.FC<{
       await load();
       onDataChanged();
     } catch (err: any) {
-      setAddError(err?.message || "Failed to add item");
+      setAddError(err?.message || "Failed");
     } finally {
       setAddBusy(false);
     }
@@ -119,7 +152,11 @@ export const InventoryPage: React.FC<{
   const visible = items.filter((it) => {
     if (lowOnly && !it.is_low_stock) return false;
     if (catFilter !== "all" && it.category !== catFilter) return false;
-    if (search && !it.name.toLowerCase().includes(search.toLowerCase())) return false;
+    if (search) {
+      const q = search.toLowerCase();
+      const loc = translateItemLabel(it.name, uiLanguage, dynamicMap).toLowerCase();
+      if (!it.name.toLowerCase().includes(q) && !loc.includes(q)) return false;
+    }
     return true;
   });
 
@@ -144,7 +181,7 @@ export const InventoryPage: React.FC<{
           onClick={() => setShowAddModal(true)}
           className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-primary-container transition-colors"
         >
-          <Plus className="h-4 w-4" /> Add Item
+          <Plus className="h-4 w-4" /> {t.addItem}
         </button>
       </div>
 
@@ -154,7 +191,7 @@ export const InventoryPage: React.FC<{
           <div className="text-xl md:text-2xl font-display font-extrabold text-on-surface tabular-nums">
             {items.length}
           </div>
-          <div className="text-xs font-semibold text-on-surface-variant mt-0.5">Total Items</div>
+          <div className="text-xs font-semibold text-on-surface-variant mt-0.5">{t.totalItems}</div>
         </div>
         <button
           type="button"
@@ -179,7 +216,7 @@ export const InventoryPage: React.FC<{
           <div className="text-base md:text-xl font-display font-extrabold text-secondary tabular-nums">
             {formatINR(totalValue)}
           </div>
-          <div className="text-xs font-semibold text-on-surface-variant mt-0.5">Stock Value</div>
+          <div className="text-xs font-semibold text-on-surface-variant mt-0.5">{t.stockValue}</div>
         </div>
       </div>
 
@@ -190,7 +227,7 @@ export const InventoryPage: React.FC<{
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search products…"
+            placeholder={t.searchPlaceholder}
             className="w-full rounded-xl border border-outline-variant bg-surface-lowest pl-10 pr-3 py-2.5 text-sm text-on-surface placeholder-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
         </div>
@@ -198,7 +235,7 @@ export const InventoryPage: React.FC<{
           type="button"
           onClick={() => void load()}
           className="p-2.5 rounded-xl border border-outline-variant bg-surface-lowest hover:bg-surface-container text-on-surface-variant"
-          aria-label="Refresh Stock"
+          aria-label={t.refresh}
         >
           <RefreshCw className="h-4 w-4" />
         </button>
@@ -211,13 +248,13 @@ export const InventoryPage: React.FC<{
             key={cat}
             type="button"
             onClick={() => setCatFilter(cat)}
-            className={`rounded-xl px-3 py-1.5 text-xs font-bold capitalize transition-colors ${
+            className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
               catFilter === cat
                 ? "bg-primary text-white shadow-sm"
                 : "bg-surface-lowest border border-outline-variant/70 text-on-surface-variant hover:border-primary/50"
             }`}
           >
-            {cat}
+            {cat === "all" ? t.all : translateCategoryLabel(cat, uiLanguage)}
           </button>
         ))}
       </div>
@@ -225,17 +262,15 @@ export const InventoryPage: React.FC<{
       {/* Stock Register */}
       <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest overflow-hidden shadow-sm">
         {visible.length === 0 ? (
-          <div className="py-12 text-center text-sm text-on-surface-variant">
-            {lowOnly ? "All items are well stocked." : "No items match your filter."}
-          </div>
+          <div className="py-12 text-center text-sm text-on-surface-variant">{t.synced}</div>
         ) : (
           <div className="divide-y divide-outline-variant/40">
             <div className="hidden md:grid grid-cols-12 gap-2 px-4 py-2.5 text-xs font-bold text-on-surface-variant bg-surface-container/60">
-              <div className="col-span-5">Item</div>
-              <div className="col-span-2 text-right">Stock</div>
-              <div className="col-span-2 text-right">Reorder At</div>
-              <div className="col-span-2 text-right">Rate</div>
-              <div className="col-span-1 text-right">Adjust</div>
+              <div className="col-span-5">{t.productLabel}</div>
+              <div className="col-span-2 text-right">{t.navStock}</div>
+              <div className="col-span-2 text-right">{t.lowStockItems}</div>
+              <div className="col-span-2 text-right">{t.amountLabel}</div>
+              <div className="col-span-1 text-right">{t.editFields}</div>
             </div>
             {visible.map((item) => (
               <div
@@ -248,15 +283,18 @@ export const InventoryPage: React.FC<{
                   <ItemCategoryBadge name={item.name} category={item.category} size="sm" />
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-sm font-bold text-on-surface truncate">{item.name}</span>
+                      <span className="text-sm font-bold text-on-surface truncate">
+                        {translateItemLabel(item.name, uiLanguage, dynamicMap)}
+                      </span>
                       {item.is_low_stock && (
                         <span className="rounded-full bg-tertiary-fixed px-1.5 py-0.5 text-[10px] font-bold text-tertiary uppercase">
-                          Low
+                          {t.lowStockItems}
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-on-surface-variant capitalize">
-                      {item.category} · {formatINR(item.default_price_paise)}/{item.unit}
+                    <div className="text-xs text-on-surface-variant">
+                      {translateCategoryLabel(item.category, uiLanguage)} ·{" "}
+                      {formatINR(item.default_price_paise)}/{item.unit}
                     </div>
                   </div>
                 </div>
@@ -269,9 +307,6 @@ export const InventoryPage: React.FC<{
                   >
                     {item.stock_quantity} {item.unit}
                   </span>
-                  <div className="md:hidden text-[10px] text-on-surface-variant">
-                    Min {item.reorder_level}
-                  </div>
                 </div>
 
                 <div className="hidden md:block col-span-2 text-right text-xs text-on-surface-variant tabular-nums">
@@ -287,7 +322,7 @@ export const InventoryPage: React.FC<{
                     type="button"
                     onClick={() => void quickAdjust(item, "-1")}
                     className="h-8 w-8 rounded-xl border border-outline-variant bg-surface-low flex items-center justify-center hover:bg-tertiary-fixed/50 transition-colors"
-                    aria-label="Decrease stock"
+                    aria-label="-1"
                   >
                     <Minus className="h-3.5 w-3.5 text-on-surface" />
                   </button>
@@ -295,7 +330,7 @@ export const InventoryPage: React.FC<{
                     type="button"
                     onClick={() => void quickAdjust(item, "1")}
                     className="h-8 w-8 rounded-xl bg-secondary-container/70 flex items-center justify-center hover:bg-secondary-container transition-colors"
-                    aria-label="Increase stock"
+                    aria-label="+1"
                   >
                     <Plus className="h-3.5 w-3.5 text-primary" />
                   </button>
@@ -306,7 +341,7 @@ export const InventoryPage: React.FC<{
                       setAdjustDelta("");
                     }}
                     className="hidden md:flex h-8 w-8 rounded-xl border border-outline-variant items-center justify-center hover:bg-surface-container"
-                    aria-label="Custom adjust stock"
+                    aria-label={t.editFields}
                   >
                     <BarChart3 className="h-3.5 w-3.5 text-on-surface-variant" />
                   </button>
@@ -323,10 +358,8 @@ export const InventoryPage: React.FC<{
         className="flex items-center justify-between rounded-2xl border border-outline-variant/60 bg-surface-lowest px-5 py-4 hover:bg-surface-low transition-colors group shadow-sm"
       >
         <div>
-          <div className="text-sm font-bold text-on-surface">Need to restock in bulk?</div>
-          <div className="text-xs text-on-surface-variant">
-            Pool orders with nearby shops for wholesale group rates
-          </div>
+          <div className="text-sm font-bold text-on-surface">{t.groupBuyTitle}</div>
+          <div className="text-xs text-on-surface-variant">{t.groupBuySubtitle}</div>
         </div>
         <ArrowRight className="h-5 w-5 text-primary group-hover:translate-x-1 transition-transform" />
       </Link>
@@ -337,23 +370,25 @@ export const InventoryPage: React.FC<{
           <div className="flex items-center gap-2 border-b border-outline-variant/40 pb-3">
             <ArrowUpDown className="h-4 w-4 text-primary" />
             <h2 className="text-base font-display font-extrabold text-on-surface">
-              Recent Stock Movements
+              {t.recentMovements}
             </h2>
           </div>
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-xs">
               <thead className="bg-surface-container/60 text-on-surface-variant">
                 <tr>
-                  <th className="px-3 py-2 font-bold">Item</th>
-                  <th className="px-3 py-2 font-bold">Movement</th>
-                  <th className="px-3 py-2 font-bold">Change</th>
-                  <th className="px-3 py-2 font-bold">Time</th>
+                  <th className="px-3 py-2 font-bold">{t.productLabel}</th>
+                  <th className="px-3 py-2 font-bold">{t.navLedger}</th>
+                  <th className="px-3 py-2 font-bold">{t.qtyUnitLabel}</th>
+                  <th className="px-3 py-2 font-bold">{t.recentTx}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant/40">
                 {movements.slice(0, 12).map((m) => (
                   <tr key={m.id}>
-                    <td className="px-3 py-2.5 font-bold text-on-surface">{m.item_name}</td>
+                    <td className="px-3 py-2.5 font-bold text-on-surface">
+                      {translateItemLabel(m.item_name, uiLanguage, dynamicMap)}
+                    </td>
                     <td className="px-3 py-2.5 uppercase text-on-surface-variant">{m.movement_type}</td>
                     <td
                       className={`px-3 py-2.5 font-extrabold tabular-nums ${
@@ -373,16 +408,21 @@ export const InventoryPage: React.FC<{
 
       {/* Add Item Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-4 bg-primary-deep/70 backdrop-blur-sm">
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-4 bg-primary-deep/70 backdrop-blur-sm"
+        >
           <div className="w-full max-w-sm rounded-3xl bg-surface-lowest border border-outline-variant p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-display font-extrabold text-on-surface flex items-center gap-2">
-                <Package className="h-5 w-5 text-primary" /> Add New Stock Item
+                <Package className="h-5 w-5 text-primary" /> {t.addItem}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
                 className="p-1.5 rounded-full hover:bg-surface-container"
+                aria-label={t.close}
               >
                 <X className="h-4 w-4 text-on-surface-variant" />
               </button>
@@ -395,33 +435,31 @@ export const InventoryPage: React.FC<{
                 </div>
               )}
               {[
-                { label: "Item Name *", value: newName, setter: setNewName, placeholder: "e.g. Basmati Rice" },
-                { label: "Opening Stock", value: newStock, setter: setNewStock, placeholder: "e.g. 50" },
-                { label: "Low-Stock Alert Level", value: newReorder, setter: setNewReorder, placeholder: "e.g. 10" },
-                { label: "Price per Unit (₹)", value: newPrice, setter: setNewPrice, placeholder: "e.g. 80" },
+                { label: `${t.productLabel} *`, value: newName, setter: setNewName },
+                { label: t.navStock, value: newStock, setter: setNewStock },
+                { label: t.lowStockItems, value: newReorder, setter: setNewReorder },
+                { label: `${t.amountLabel} (₹)`, value: newPrice, setter: setNewPrice },
               ].map((f) => (
                 <div key={f.label} className="space-y-1">
                   <label className="text-xs font-bold text-on-surface-variant">{f.label}</label>
                   <input
                     value={f.value}
                     onChange={(e) => f.setter(e.target.value)}
-                    placeholder={f.placeholder}
                     className="w-full rounded-xl border border-outline-variant bg-surface-low px-3 py-2 text-sm text-on-surface"
                   />
                 </div>
               ))}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-on-surface-variant">Category</label>
+                  <label className="text-xs font-bold text-on-surface-variant">{t.storeProfile}</label>
                   <input
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value)}
-                    placeholder="grocery"
                     className="w-full rounded-xl border border-outline-variant bg-surface-low px-3 py-2 text-sm text-on-surface"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-on-surface-variant">Unit</label>
+                  <label className="text-xs font-bold text-on-surface-variant">{t.qtyUnitLabel}</label>
                   <select
                     value={newUnit}
                     onChange={(e) => setNewUnit(e.target.value)}
@@ -448,7 +486,7 @@ export const InventoryPage: React.FC<{
                   disabled={addBusy}
                   className="flex-1 rounded-xl bg-primary px-3 py-2.5 text-sm font-bold text-white disabled:opacity-50 hover:bg-primary-container"
                 >
-                  {addBusy ? "Adding…" : "Add to Stock"}
+                  {addBusy ? t.thinking : t.save}
                 </button>
               </div>
             </form>
@@ -458,28 +496,33 @@ export const InventoryPage: React.FC<{
 
       {/* Custom Adjust Stock Modal */}
       {adjustingItem && (
-        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-4 bg-primary-deep/70 backdrop-blur-sm">
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-4 bg-primary-deep/70 backdrop-blur-sm"
+        >
           <div className="w-full max-w-sm rounded-3xl bg-surface-lowest border border-outline-variant p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-display font-extrabold text-on-surface">
-                {adjustingItem.name} — Adjust Stock
+                {translateItemLabel(adjustingItem.name, uiLanguage, dynamicMap)}
               </h3>
               <button
                 type="button"
                 onClick={() => setAdjustingItem(null)}
                 className="p-1.5 rounded-full hover:bg-surface-container"
+                aria-label={t.close}
               >
                 <X className="h-4 w-4 text-on-surface-variant" />
               </button>
             </div>
             <form onSubmit={submitAdjust} className="space-y-3">
               <div className="text-xs text-on-surface-variant">
-                Current: <strong>{adjustingItem.stock_quantity} {adjustingItem.unit}</strong>
+                {t.navStock}: <strong>{adjustingItem.stock_quantity} {adjustingItem.unit}</strong>
               </div>
               <input
                 value={adjustDelta}
                 onChange={(e) => setAdjustDelta(e.target.value)}
-                placeholder="Enter change (e.g. 10 or -5)"
+                placeholder="+10 / -5"
                 className="w-full rounded-xl border border-outline-variant bg-surface-low px-3 py-2.5 text-sm font-bold text-on-surface"
               />
               <div className="flex gap-2">
@@ -495,7 +538,7 @@ export const InventoryPage: React.FC<{
                   disabled={adjustBusy}
                   className="flex-1 rounded-xl bg-primary px-3 py-2.5 text-sm font-bold text-white disabled:opacity-50"
                 >
-                  {adjustBusy ? "Saving…" : "Update Stock"}
+                  {adjustBusy ? t.thinking : t.save}
                 </button>
               </div>
             </form>

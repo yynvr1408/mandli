@@ -10,7 +10,7 @@ from app.core.rate_limit import enforce_voice_rate_limit
 from app.core.security import DEFAULT_SHOP_ID
 from app.schemas.language import LanguageRegistryResponse
 from app.schemas.voice import VoiceConfirmRequest, VoiceInterpretRequest, VoicePipelineResponse
-from app.services import dialect_service, voice_gateway
+from app.services import dialect_service, translation_service, voice_gateway
 from app.voice import pipeline
 from app.voice.languages import get_language_registry
 
@@ -27,6 +27,11 @@ class DialectAliasRequest(BaseModel):
     alias_phrase: str = Field(min_length=2, max_length=160)
     target_type: str = "item"
     canonical_value: str = Field(min_length=1, max_length=160)
+
+
+class TranslateRequest(BaseModel):
+    texts: list[str] = Field(min_length=1, max_length=40)
+    target_locale: str = "en-IN"
 
 
 @router.post("/voice/interpret", response_model=VoicePipelineResponse)
@@ -164,15 +169,26 @@ def remove_dialect_alias(
 def get_ai_status():
     settings = get_settings()
     provider, _, _ = settings.resolved_llm_config
+    fast_providers = [p for p, _, _ in settings.fast_llm_chain]
+    trans_providers = [p for p, _, _ in settings.translation_llm_chain]
     return {
         "llm_provider": provider,
         "llm_configured": settings.has_valid_llm_key,
         "elevenlabs_configured": settings.has_elevenlabs_key,
         "cloud_stt_configured": settings.has_cloud_stt_key,
         "active_extractor": settings.active_extractor_mode,
+        "fast_counter_priority": fast_providers,
+        "translation_priority": trans_providers,
         "notice": settings.llm_status_message,
         "deterministic_financial_guard": True,
     }
+
+
+@router.post("/i18n/translate")
+def translate_texts(req: TranslateRequest, request: Request):
+    settings = get_settings()
+    enforce_voice_rate_limit(request, settings.voice_api_rate_limit_per_min)
+    return translation_service.translate_dynamic_texts(req.texts, req.target_locale)
 
 
 @router.get("/languages", response_model=LanguageRegistryResponse)

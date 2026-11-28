@@ -26,6 +26,8 @@ import type {
 import { formatINR, generateUuid } from "../utils/format";
 import { startCloudAudioRecording, type CloudRecordingSession } from "../voice/AudioRecorder";
 import { playCancelTone, playSuccessChime } from "../voice/Earcons";
+import { useIntentionGuide } from "../voice/IntentionContext";
+import { buildVoiceDeskIntention } from "../voice/intentionBuilders";
 import { OnDeviceOfflineSpeechStub, WebSpeechProvider } from "../voice/SpeechProvider";
 import { speakSmart } from "../voice/TtsService";
 
@@ -49,10 +51,26 @@ export const VoiceAssistantPage: React.FC<Props> = ({
     : pack.voiceLocaleFallback;
 
   const [language, setLanguage] = useState<LanguageLocale>(fallbackVoice);
+  const { publishIntention } = useIntentionGuide();
 
   useEffect(() => {
     setLanguage(fallbackVoice);
   }, [fallbackVoice]);
+
+  useEffect(() => {
+    const { intentionLabel, displayText, spokenText } = buildVoiceDeskIntention(
+      language,
+      uiLanguage
+    );
+    publishIntention({
+      route: "/voice",
+      signature: `${language}-${uiLanguage}`,
+      intentionLabel,
+      displayText,
+      spokenText,
+      voiceLocale: language,
+    });
+  }, [language, uiLanguage, publishIntention]);
 
   const [processingMode, setProcessingMode] = useState<ProcessingMode>("automatic");
   const [externalDictation, setExternalDictation] = useState(false);
@@ -554,6 +572,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({
               command={pipeline.command}
               readbackText={pipeline.readback_text}
               inputSource={lastSource}
+              uiLanguage={uiLanguage}
               busy={isProcessing}
               onConfirm={handleConfirm}
               onCancel={handleCancel}
@@ -644,6 +663,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({
       <VoiceOnlyOverlay
         open={voiceOnlyOpen}
         language={language}
+        uiLanguage={uiLanguage}
         onLanguageChange={setLanguage}
         isListening={isListening}
         isProcessing={isProcessing}

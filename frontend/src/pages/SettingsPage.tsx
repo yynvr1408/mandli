@@ -9,13 +9,14 @@ import {
   Mic,
   QrCode,
   ArrowRight,
-  AlertTriangle,
   CheckCircle2,
   Sparkles,
 } from "lucide-react";
 import { DEFAULT_SHOP_ID, mandliApi } from "../api/client";
 import { getLanguagePack, SCHEDULED_LANGUAGES } from "../i18n/translations";
 import type { DialectAlias } from "../types/mandli";
+import { useIntentionGuide } from "../voice/IntentionContext";
+import { buildSettingsIntention } from "../voice/intentionBuilders";
 
 interface Props {
   shopName: string;
@@ -34,6 +35,11 @@ export const SettingsPage: React.FC<Props> = ({
   onDataChanged,
   onConfigChanged,
 }) => {
+  const pack = getLanguagePack(uiLanguage);
+  const t = pack.strings;
+  const voiceLang = pack.voiceSupported ? pack.locale : pack.voiceLocaleFallback;
+  const { publishIntention } = useIntentionGuide();
+
   const [availableTypes, setAvailableTypes] = useState<any[]>([]);
   const [aliases, setAliases] = useState<DialectAlias[]>([]);
   const [resetMsg, setResetMsg] = useState<string | null>(null);
@@ -60,6 +66,22 @@ export const SettingsPage: React.FC<Props> = ({
     void loadSettings();
   }, []);
 
+  useEffect(() => {
+    const { intentionLabel, displayText, spokenText } = buildSettingsIntention(
+      voiceLang,
+      shopName,
+      uiLanguage
+    );
+    publishIntention({
+      route: "/settings",
+      signature: `${businessType}-${uiLanguage}`,
+      intentionLabel,
+      displayText,
+      spokenText,
+      voiceLocale: voiceLang,
+    });
+  }, [shopName, businessType, uiLanguage, voiceLang, publishIntention]);
+
   const switchBusinessType = async (newType: string) => {
     await mandliApi.updateShopConfig(DEFAULT_SHOP_ID, newType, uiLanguage);
     onConfigChanged();
@@ -80,7 +102,7 @@ export const SettingsPage: React.FC<Props> = ({
     setResetMsg(null);
     try {
       await mandliApi.resetDemoData();
-      setResetMsg("Demo store restored to its initial 30-day sample data.");
+      setResetMsg(t.synced);
       await loadSettings();
       onDataChanged();
     } finally {
@@ -104,8 +126,6 @@ export const SettingsPage: React.FC<Props> = ({
     setAliases(updated);
   };
 
-  const pack = getLanguagePack(uiLanguage);
-  const t = pack.strings;
   const voiceLangs = SCHEDULED_LANGUAGES.filter((l) => l.voiceSupported);
   const uiOnlyLangs = SCHEDULED_LANGUAGES.filter((l) => !l.voiceSupported);
 
@@ -126,7 +146,7 @@ export const SettingsPage: React.FC<Props> = ({
           className="inline-flex items-center gap-2 rounded-xl border border-udhaar/40 bg-tertiary-fixed/60 px-4 py-2.5 text-sm font-bold text-tertiary hover:bg-tertiary-fixed disabled:opacity-50 transition-colors"
         >
           <RotateCcw className="h-4 w-4" />
-          {busy ? "Resetting…" : "Reset Sample Data"}
+          {busy ? t.thinking : t.resetSampleData}
         </button>
       </div>
 
@@ -143,15 +163,12 @@ export const SettingsPage: React.FC<Props> = ({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-base font-display font-extrabold text-on-surface">
               <Store className="h-5 w-5 text-primary" />
-              Store Profile &amp; Category
+              {t.storeProfile}
             </div>
             <span className="rounded-full bg-secondary-container/60 px-3 py-1 text-xs font-bold text-primary border border-secondary/20 truncate max-w-[240px]">
-              {shopName || "Your Store"}
+              {shopName}
             </span>
           </div>
-          <p className="text-xs text-on-surface-variant">
-            Choose your shop category so Mandli adapts units and common items automatically.
-          </p>
 
           {availableTypes.length > 0 && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -175,7 +192,7 @@ export const SettingsPage: React.FC<Props> = ({
                     )}
                   </div>
                   <div className="mt-1 text-xs text-on-surface-variant">
-                    Units: {(cfg.units || []).slice(0, 5).join(", ")}
+                    {(cfg.units || []).slice(0, 5).join(", ")}
                   </div>
                 </button>
               ))}
@@ -191,14 +208,14 @@ export const SettingsPage: React.FC<Props> = ({
               {t.paymentsTitle}
             </div>
             <p className="mt-1.5 text-xs text-on-surface-variant leading-relaxed">
-              Enter your UPI ID so Mandli speaks incoming PhonePe, Google Pay, or Paytm payments aloud and logs them to your ledger.
+              {t.paymentsSubtitle}
             </p>
           </div>
           <Link
             to="/payments"
             className="flex items-center justify-between rounded-2xl border border-primary/25 bg-surface-container px-4 py-3.5 text-sm font-extrabold text-primary hover:bg-surface-high transition-colors"
           >
-            <span>Open UPI Sound Outbox Settings</span>
+            <span>{t.navUpi}</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
@@ -210,17 +227,15 @@ export const SettingsPage: React.FC<Props> = ({
           <Globe className="h-5 w-5 text-primary" />
           <div>
             <h2 className="text-base font-display font-extrabold text-on-surface">
-              App &amp; Voice Language
+              {t.appVoiceLanguage} (23)
             </h2>
-            <p className="text-xs text-on-surface-variant">
-              Switch your screen into any of India&apos;s 23 languages. Voice speaking operates in Telugu, Hindi, and English.
-            </p>
+            <p className="text-xs text-on-surface-variant">{t.screenOnlyBanner}</p>
           </div>
         </div>
 
         <div className="space-y-2">
           <div className="flex items-center gap-1.5 text-xs font-extrabold text-secondary uppercase tracking-wider">
-            <Mic className="h-3.5 w-3.5" /> Voice + Screen Active
+            <Mic className="h-3.5 w-3.5" /> {t.voiceAndScreenReady}
           </div>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             {voiceLangs.map((lang) => (
@@ -240,7 +255,7 @@ export const SettingsPage: React.FC<Props> = ({
                     uiLanguage === lang.locale ? "text-secondary-fixed" : "text-on-surface-variant"
                   }`}
                 >
-                  {lang.name} · Voice Ready
+                  {lang.name}
                 </div>
               </button>
             ))}
@@ -249,7 +264,7 @@ export const SettingsPage: React.FC<Props> = ({
 
         <div className="space-y-2">
           <div className="text-xs font-extrabold text-on-surface-variant uppercase tracking-wider">
-            Other Screen Languages
+            {t.moreScreenLanguages}
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
             {uiOnlyLangs.map((lang) => (
@@ -282,21 +297,16 @@ export const SettingsPage: React.FC<Props> = ({
       <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-4">
         <div className="flex items-center gap-2">
           <Sparkles className="h-5 w-5 text-primary" />
-          <div>
-            <h2 className="text-base font-display font-extrabold text-on-surface">
-              My Learned Shop Words ({aliases.length})
-            </h2>
-            <p className="text-xs text-on-surface-variant">
-              Mandli remembers local names and dialects when you teach a phrase or correct an item.
-            </p>
-          </div>
+          <h2 className="text-base font-display font-extrabold text-on-surface">
+            {t.learnedWordsTitle} ({aliases.length})
+          </h2>
         </div>
 
         <form onSubmit={addAlias} className="grid grid-cols-1 gap-2 sm:grid-cols-4">
           <input
             value={newAliasPhrase}
             onChange={(e) => setNewAliasPhrase(e.target.value)}
-            placeholder="Local word (e.g. sanna biyyam)"
+            placeholder="sanna biyyam..."
             className="rounded-xl border border-outline-variant bg-surface-low px-3 py-2.5 text-sm text-on-surface"
           />
           <select
@@ -304,24 +314,24 @@ export const SettingsPage: React.FC<Props> = ({
             onChange={(e) => setNewAliasType(e.target.value as "item" | "customer")}
             className="rounded-xl border border-outline-variant bg-surface-low px-3 py-2.5 text-sm font-bold text-on-surface"
           >
-            <option value="item">Product Name</option>
-            <option value="customer">Customer Name</option>
+            <option value="item">{t.productLabel}</option>
+            <option value="customer">{t.customerLabel}</option>
           </select>
           <input
             value={newCanonical}
             onChange={(e) => setNewCanonical(e.target.value)}
-            placeholder="Standard name (e.g. Sona Masoori Rice)"
+            placeholder="Sona Masoori Rice..."
             className="rounded-xl border border-outline-variant bg-surface-low px-3 py-2.5 text-sm text-on-surface"
           />
           <button
             type="submit"
             className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white hover:bg-primary-container transition-colors"
           >
-            <Plus className="h-4 w-4" /> Save Word
+            <Plus className="h-4 w-4" /> {t.save}
           </button>
         </form>
 
-        {aliases.length > 0 ? (
+        {aliases.length > 0 && (
           <div className="divide-y divide-outline-variant/40 rounded-2xl border border-outline-variant/60 overflow-hidden">
             {aliases.map((al) => (
               <div key={al.id} className="flex items-center justify-between px-4 py-3 text-xs bg-surface-low">
@@ -329,25 +339,17 @@ export const SettingsPage: React.FC<Props> = ({
                   <span className="font-extrabold text-primary">&ldquo;{al.alias_phrase}&rdquo;</span>
                   <span className="mx-2 text-on-surface-variant">→</span>
                   <span className="font-bold text-on-surface">{al.canonical_value}</span>
-                  <span className="ml-2 rounded-full bg-surface-container px-2 py-0.5 text-[10px] font-semibold text-on-surface-variant">
-                    {al.target_type} · used {al.usage_count}x
-                  </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => void removeAlias(al.id)}
                   className="text-udhaar hover:text-tertiary p-1 rounded-full hover:bg-tertiary-fixed/40"
-                  aria-label="Delete learned word"
+                  aria-label={t.cancel}
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
             ))}
-          </div>
-        ) : (
-          <div className="flex items-center gap-2 rounded-2xl bg-surface-low px-4 py-3 text-xs text-on-surface-variant">
-            <AlertTriangle className="h-4 w-4 text-udhaar shrink-0" />
-            No custom words saved yet. Speak “Remember sanna biyyam means Sona Masoori Rice” or add one above.
           </div>
         )}
       </div>

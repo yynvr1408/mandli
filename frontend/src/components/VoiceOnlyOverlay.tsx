@@ -1,10 +1,12 @@
 import React from "react";
 import { Mic, MicOff, Volume2, X, Check, RotateCcw } from "lucide-react";
+import { getLanguagePack } from "../i18n/translations";
 import type { LanguageLocale, VoicePipelineResponse } from "../types/mandli";
 
 interface Props {
   open: boolean;
   language: LanguageLocale;
+  uiLanguage?: string;
   onLanguageChange: (lang: LanguageLocale) => void;
   isListening: boolean;
   isProcessing: boolean;
@@ -23,6 +25,7 @@ interface Props {
 export const VoiceOnlyOverlay: React.FC<Props> = ({
   open,
   language,
+  uiLanguage = "en-IN",
   onLanguageChange,
   isListening,
   isProcessing,
@@ -39,14 +42,44 @@ export const VoiceOnlyOverlay: React.FC<Props> = ({
 }) => {
   if (!open) return null;
 
+  const pack = getLanguagePack(uiLanguage);
+  const t = pack.strings;
+
+  const samples =
+    language === "te-IN"
+      ? [
+          "రమేష్ కి 850 రూపాయల సరుకులు అప్పు ఇచ్చాను.",
+          "ఎవరు ఎక్కువ బాకీ ఉన్నారు?",
+          "ఈరోజు అమ్మకాలు ఎంత?",
+          "తక్కువ స్టాక్ ఏముంది?",
+        ]
+      : language === "hi-IN"
+        ? [
+            "रमेश ने 850 रुपये का सामान उधार लिया।",
+            "सबसे ज्यादा उधार किसका है?",
+            "आज कितनी बिक्री हुई?",
+            "कौन सा सामान कम है?",
+          ]
+        : [
+            "Ramesh took 850 rupees of groceries on credit.",
+            "Who owes me the most?",
+            "How much did I sell today?",
+            "What is low on stock?",
+          ];
+
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-between bg-primary-deep p-5 text-white sm:p-8">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex flex-col justify-between bg-primary-deep p-5 text-white sm:p-8"
+      dir={pack.direction}
+    >
       <div className="flex items-center justify-between gap-4">
         <div>
           <span className="text-xs font-bold uppercase tracking-widest text-secondary-fixed">
-            Mandli Voice-Only Mode
+            Mandli · {t.navCounter}
           </span>
-          <h2 className="text-lg font-display font-extrabold">Hands-Free Shop Counter</h2>
+          <h2 className="text-lg font-display font-extrabold">{t.heroTitle}</h2>
         </div>
         <div className="flex items-center gap-2">
           <select
@@ -55,14 +88,14 @@ export const VoiceOnlyOverlay: React.FC<Props> = ({
             className="rounded-xl border border-white/20 bg-primary px-3 py-2 text-sm font-semibold text-white"
           >
             <option value="en-IN">English (India)</option>
-            <option value="hi-IN">हिन्दी (Hindi)</option>
-            <option value="te-IN">తెలుగు (Telugu)</option>
+            <option value="hi-IN">हिन्दी</option>
+            <option value="te-IN">తెలుగు</option>
           </select>
           <button
             type="button"
             onClick={onClose}
             className="rounded-xl bg-white/10 p-2.5 text-white hover:bg-white/20"
-            aria-label="Exit Voice-Only Mode"
+            aria-label={t.close}
           >
             <X className="h-5 w-5" />
           </button>
@@ -72,12 +105,12 @@ export const VoiceOnlyOverlay: React.FC<Props> = ({
       <div className="mx-auto flex w-full max-w-xl flex-col items-center text-center">
         {!isOnline && (
           <div className="mb-4 rounded-xl border border-udhaar/40 bg-tertiary/80 px-4 py-2.5 text-xs text-tertiary-fixed">
-            You are offline. Tap a phrase below or exit to type on screen.
+            {t.offlineMobileBanner}
           </div>
         )}
         {isOnline && !sttSupported && (
           <div className="mb-4 rounded-xl border border-white/20 bg-primary px-4 py-2.5 text-xs text-secondary-fixed">
-            Tap a quick phrase below or speak using your keyboard microphone.
+            {t.tapAndSpeak}
           </div>
         )}
 
@@ -93,7 +126,7 @@ export const VoiceOnlyOverlay: React.FC<Props> = ({
         >
           {isListening ? <MicOff className="h-14 w-14" /> : <Mic className="h-14 w-14" />}
           <span className="mt-2.5 text-sm font-extrabold">
-            {isListening ? "Tap to Stop" : isProcessing ? "Thinking..." : "Tap to Speak"}
+            {isListening ? t.listening : isProcessing ? t.thinking : t.speakNow}
           </span>
         </button>
 
@@ -112,7 +145,7 @@ export const VoiceOnlyOverlay: React.FC<Props> = ({
           <div className="mt-6 w-full rounded-2xl border border-white/15 bg-primary/90 p-5 text-left shadow-xl">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-secondary-fixed">
               <Volume2 className="h-4 w-4" />
-              {pipeline.state.replace(/_/g, " ")}
+              {t.confirmEntry}
             </div>
             <p className="mt-2 text-lg font-semibold text-white">{pipeline.response_text}</p>
 
@@ -124,7 +157,7 @@ export const VoiceOnlyOverlay: React.FC<Props> = ({
                   className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-secondary py-3.5 text-base font-bold text-white hover:opacity-95"
                 >
                   <Check className="h-5 w-5" />
-                  Yes, Confirm
+                  {t.save}
                 </button>
                 <button
                   type="button"
@@ -132,7 +165,7 @@ export const VoiceOnlyOverlay: React.FC<Props> = ({
                   className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-tertiary-container py-3.5 text-base font-bold text-white hover:opacity-95"
                 >
                   <X className="h-5 w-5" />
-                  No, Cancel
+                  {t.cancel}
                 </button>
               </div>
             )}
@@ -141,12 +174,7 @@ export const VoiceOnlyOverlay: React.FC<Props> = ({
       </div>
 
       <div className="mx-auto flex w-full max-w-xl flex-wrap justify-center gap-2">
-        {[
-          "Ramesh took 850 rupees of groceries on credit.",
-          "Who owes me the most?",
-          "How much did I sell today?",
-          "What is low on stock?",
-        ].map((sample) => (
+        {samples.map((sample) => (
           <button
             key={sample}
             type="button"

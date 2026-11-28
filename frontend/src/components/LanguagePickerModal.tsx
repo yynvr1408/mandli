@@ -1,6 +1,6 @@
 import React from "react";
 import { X, Mic, Globe, Check } from "lucide-react";
-import { SCHEDULED_LANGUAGES } from "../i18n/translations";
+import { getLanguagePack, SCHEDULED_LANGUAGES } from "../i18n/translations";
 
 interface Props {
   open: boolean;
@@ -17,11 +17,18 @@ export const LanguagePickerModal: React.FC<Props> = ({
 }) => {
   if (!open) return null;
 
+  const pack = getLanguagePack(selectedLocale);
+  const t = pack.strings;
   const voiceReady = SCHEDULED_LANGUAGES.filter((l) => l.voiceSupported);
   const uiReady = SCHEDULED_LANGUAGES.filter((l) => !l.voiceSupported);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-primary-deep/70 p-4 backdrop-blur-sm">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-primary-deep/70 p-4 backdrop-blur-sm"
+      dir={pack.direction}
+    >
       <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-surface-lowest border border-outline-variant/60 p-6 shadow-2xl space-y-5">
         <div className="flex items-start justify-between gap-4 border-b border-outline-variant/40 pb-4">
           <div className="flex items-center gap-3">
@@ -30,18 +37,16 @@ export const LanguagePickerModal: React.FC<Props> = ({
             </div>
             <div>
               <h2 className="text-lg font-display font-extrabold text-on-surface">
-                Choose Your Language
+                {t.chooseLanguage} (23)
               </h2>
-              <p className="text-xs text-on-surface-variant">
-                Switch screens across 23 Indian languages. Voice speaking works in Telugu, Hindi, and English.
-              </p>
+              <p className="text-xs text-on-surface-variant">{t.screenOnlyBanner}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded-xl bg-surface-container p-2 text-on-surface-variant hover:bg-surface-high"
-            aria-label="Close Language Picker"
+            aria-label={t.close}
           >
             <X className="h-5 w-5" />
           </button>
@@ -51,7 +56,7 @@ export const LanguagePickerModal: React.FC<Props> = ({
         <div className="space-y-2.5">
           <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-secondary">
             <Mic className="h-4 w-4" />
-            Voice &amp; Screen Ready
+            {t.voiceAndScreenReady}
           </div>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             {voiceReady.map((lang) => {
@@ -86,7 +91,7 @@ export const LanguagePickerModal: React.FC<Props> = ({
         {/* All Other Scheduled Languages (20 Languages) */}
         <div className="space-y-2.5">
           <div className="text-xs font-extrabold uppercase tracking-wider text-on-surface-variant">
-            More Screen Languages
+            {t.moreScreenLanguages}
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {uiReady.map((lang) => {

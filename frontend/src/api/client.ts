@@ -305,6 +305,14 @@ export const mandliApi = {
     apiFetch<{ total_languages: number; active_prototype_locales: string[]; languages: LanguageCapability[] }>(
       "/api/v1/languages"
     ),
+  translateTexts: (texts: string[], targetLocale: string) =>
+    apiFetch<{ translations: Record<string, string>; provider: string; target_locale: string }>(
+      "/api/v1/i18n/translate",
+      {
+        method: "POST",
+        body: JSON.stringify({ texts, target_locale: targetLocale }),
+      }
+    ),
 
   syncOfflineQueue: async (): Promise<{ synced: number; failed: number }> => {
     const pending: OfflineQueuedOperation[] = await listPendingOperations();

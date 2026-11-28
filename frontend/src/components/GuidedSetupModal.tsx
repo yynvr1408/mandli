@@ -235,6 +235,8 @@ export const GuidedSetupModal: React.FC<Props> = ({
     setStep(4);
   };
 
+  const t = getLanguagePack(uiLanguage).strings;
+
   const samplePhrases =
     guideLang === "hi-IN"
       ? [
@@ -255,7 +257,11 @@ export const GuidedSetupModal: React.FC<Props> = ({
           ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-primary-deep/75 p-4 backdrop-blur-sm">
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-primary-deep/75 p-4 backdrop-blur-sm"
+    >
       <div
         dir={pack.direction}
         className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-surface-lowest border border-outline-variant/60 shadow-2xl overflow-hidden"
@@ -269,7 +275,7 @@ export const GuidedSetupModal: React.FC<Props> = ({
               </div>
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-secondary-fixed">
-                  Guided Voice + Text Setup · {step} of 4
+                  {t.guidedSetup} · {step} / 4
                 </div>
                 <h2 className="text-lg font-display font-extrabold">{currentStep.title}</h2>
               </div>
@@ -281,7 +287,7 @@ export const GuidedSetupModal: React.FC<Props> = ({
                 onClick={() => void speakSmart(currentStep.spoken, guideLang, navigator.onLine)}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-bold text-white hover:bg-white/25 transition-colors"
               >
-                <Volume2 className="h-4 w-4 text-secondary-fixed" /> Hear Again
+                <Volume2 className="h-4 w-4 text-secondary-fixed" /> {t.readAloud}
               </button>
               <button
                 type="button"
@@ -347,7 +353,7 @@ export const GuidedSetupModal: React.FC<Props> = ({
                     className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-primary-container disabled:opacity-50"
                   >
                     <MapPin className="h-3.5 w-3.5" />
-                    {locBusy ? "Detecting..." : "Use My Location"}
+                    {locBusy ? t.thinking : t.useLocation}
                   </button>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -371,7 +377,7 @@ export const GuidedSetupModal: React.FC<Props> = ({
               </div>
 
               <div className="flex items-center gap-1.5 text-xs font-bold text-secondary">
-                <Mic className="h-3.5 w-3.5" /> Voice + Interface Active:
+                <Mic className="h-3.5 w-3.5" /> {t.voiceAndScreenReady}:
               </div>
               <div className="grid grid-cols-3 gap-2.5">
                 {SCHEDULED_LANGUAGES.filter((l) => l.voiceSupported).map((lang) => (
@@ -398,7 +404,7 @@ export const GuidedSetupModal: React.FC<Props> = ({
               </div>
 
               <div className="flex items-center gap-1.5 text-xs font-bold text-on-surface-variant pt-1">
-                <Globe className="h-3.5 w-3.5" /> More Languages:
+                <Globe className="h-3.5 w-3.5" /> {t.moreScreenLanguages}:
               </div>
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 max-h-40 overflow-y-auto pr-1">
                 {SCHEDULED_LANGUAGES.filter((l) => !l.voiceSupported).map((lang) => (
@@ -521,7 +527,7 @@ export const GuidedSetupModal: React.FC<Props> = ({
                 className="w-full rounded-xl border border-outline-variant bg-surface-lowest px-4 py-3 text-base font-bold text-on-surface focus:border-primary focus:outline-none"
               />
               <label className="flex items-center justify-between rounded-xl bg-surface-lowest border border-outline-variant/60 px-4 py-3 text-sm font-bold text-on-surface cursor-pointer">
-                <span>Speak incoming UPI payments aloud</span>
+                <span>{t.speakIncomingAloud}</span>
                 <input
                   type="checkbox"
                   checked={soundboxOn}
@@ -605,7 +611,7 @@ export const GuidedSetupModal: React.FC<Props> = ({
                 }}
                 className="rounded-xl border border-outline-variant px-4 py-2.5 text-sm font-bold text-on-surface hover:bg-surface-container"
               >
-                Done
+                {t.close}
               </button>
             )}
           </div>

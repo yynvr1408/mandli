@@ -27,10 +27,10 @@ def _lang_to_iso2(locale: str) -> str:
 
 def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
     """
-    Low-latency ElevenLabs TTS gateway powered by one single ELEVENLABS_API_KEY.
-    - Uses eleven_flash_v2_5 (optimize_streaming_latency=4) for Hindi/English.
-    - Uses eleven_v3 automatically for Telugu (unless disabled via ELEVENLABS_TELUGU_MODEL=none).
-    - Caches generated audio clips in memory so common phrases respond in <1ms.
+    Low-latency ElevenLabs TTS gateway powered by ONE single ELEVENLABS_API_KEY:
+    - Uses eleven_flash_v2_5 (optimize_streaming_latency=4, ~75ms) for fast Hindi/English counters.
+    - Uses eleven_v3 automatically for Telugu & other regional Indic languages.
+    - Caches generated audio clips in memory so repeated voice-outs respond in <1ms.
     """
     settings = get_settings()
     if not settings.has_elevenlabs_key:
@@ -115,6 +115,59 @@ def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
         }
 
 
+def _try_groq_whisper(audio_bytes: bytes, filename: str, content_type: str, iso_lang: str, language: str, settings: Any) -> Dict[str, Any] | None:
+    groq_key = (settings.groq_api_key or "").strip()
+    if not groq_key or groq_key.lower() in ("your_api_key_here", "placeholder"):
+        return None
+    try:
+        with httpx.Client(timeout=httpx.Timeout(8.0)) as client:
+            resp = client.post(
+                "https://api.groq.com/openai/v1/audio/transcriptions",
+                headers={"Authorization": f"Bearer {groq_key}"},
+                data={"model": settings.groq_stt_model or "whisper-large-v3-turbo", "language": iso_lang},
+                files={"file": (filename or "recording.webm", audio_bytes, content_type or "audio/webm")},
+            )
+            resp.raise_for_status()
+            payload = resp.json()
+            transcript = (payload.get("text") or "").strip()
+            return {
+                "available": True,
+                "provider": f"groq:{settings.groq_stt_model}",
+                "transcript": transcript,
+                "language": language,
+                "notice": "Transcribed via fast Groq Whisper Turbo.",
+            }
+    except Exception as exc:
+        logger.warning("Groq Whisper STT failed (%s).", type(exc).__name__)
+        return None
+
+
+def _try_elevenlabs_scribe(audio_bytes: bytes, filename: str, content_type: str, iso_lang: str, language: str, settings: Any) -> Dict[str, Any] | None:
+    if not settings.has_elevenlabs_key:
+        return None
+    try:
+        with httpx.Client(timeout=httpx.Timeout(10.0)) as client:
+            resp = client.post(
+                "https://api.elevenlabs.io/v1/speech-to-text",
+                headers={"xi-api-key": settings.elevenlabs_api_key.strip()},
+                data={"model_id": "scribe_v1", "language_code": iso_lang},
+                files={"file": (filename or "recording.webm", audio_bytes, content_type or "audio/webm")},
+            )
+            resp.raise_for_status()
+            payload = resp.json()
+            transcript = (payload.get("text") or "").strip()
+            return {
+                "available": True,
+                "provider": "elevenlabs:scribe_v1",
+                "transcript": transcript,
+                "language": language,
+                "notice": "Transcribed via ElevenLabs Scribe Indic STT.",
+            }
+    except Exception as exc:
+        logger.warning("ElevenLabs Scribe STT failed (%s).", type(exc).__name__)
+        return None
+
+
 def transcribe_audio_bytes(
     audio_bytes: bytes,
     filename: str,
@@ -122,56 +175,29 @@ def transcribe_audio_bytes(
     language: str = "en-IN",
 ) -> Dict[str, Any]:
     """
-    Optional Cloud STT gateway (ElevenLabs Scribe -> Groq Whisper -> Honest Browser Fallback).
-    Supports Hindi, Telugu, and English when a valid key is configured.
+    Priority-aligned Cloud STT gateway:
+    - Fast path for English & Hindi: tries Groq whisper-large-v3-turbo first (ultra-low latency),
+      then falls back to ElevenLabs scribe_v1.
+    - Indic path for Telugu: tries ElevenLabs scribe_v1 first (stronger Telugu script recognition),
+      then falls back to Groq whisper-large-v3-turbo.
     """
     settings = get_settings()
     iso_lang = _lang_to_iso2(language)
 
-    if settings.has_elevenlabs_key:
-        try:
-            with httpx.Client(timeout=httpx.Timeout(10.0)) as client:
-                resp = client.post(
-                    "https://api.elevenlabs.io/v1/speech-to-text",
-                    headers={"xi-api-key": settings.elevenlabs_api_key.strip()},
-                    data={"model_id": "scribe_v1", "language_code": iso_lang},
-                    files={"file": (filename or "recording.webm", audio_bytes, content_type or "audio/webm")},
-                )
-                resp.raise_for_status()
-                payload = resp.json()
-                transcript = (payload.get("text") or "").strip()
-                return {
-                    "available": True,
-                    "provider": "elevenlabs:scribe_v1",
-                    "transcript": transcript,
-                    "language": language,
-                    "notice": "Transcribed via ElevenLabs Scribe.",
-                }
-        except Exception as exc:
-            logger.warning("ElevenLabs Scribe STT failed (%s).", type(exc).__name__)
-
-    groq_key = settings.groq_api_key.strip()
-    if groq_key and groq_key.lower() not in ("your_api_key_here", "placeholder"):
-        try:
-            with httpx.Client(timeout=httpx.Timeout(10.0)) as client:
-                resp = client.post(
-                    "https://api.groq.com/openai/v1/audio/transcriptions",
-                    headers={"Authorization": f"Bearer {groq_key}"},
-                    data={"model": settings.groq_stt_model or "whisper-large-v3-turbo", "language": iso_lang},
-                    files={"file": (filename or "recording.webm", audio_bytes, content_type or "audio/webm")},
-                )
-                resp.raise_for_status()
-                payload = resp.json()
-                transcript = (payload.get("text") or "").strip()
-                return {
-                    "available": True,
-                    "provider": f"groq:{settings.groq_stt_model}",
-                    "transcript": transcript,
-                    "language": language,
-                    "notice": "Transcribed via Groq Whisper.",
-                }
-        except Exception as exc:
-            logger.warning("Groq Whisper STT failed (%s).", type(exc).__name__)
+    if iso_lang == "te":
+        res = _try_elevenlabs_scribe(audio_bytes, filename, content_type, iso_lang, language, settings)
+        if res:
+            return res
+        res = _try_groq_whisper(audio_bytes, filename, content_type, iso_lang, language, settings)
+        if res:
+            return res
+    else:
+        res = _try_groq_whisper(audio_bytes, filename, content_type, iso_lang, language, settings)
+        if res:
+            return res
+        res = _try_elevenlabs_scribe(audio_bytes, filename, content_type, iso_lang, language, settings)
+        if res:
+            return res
 
     return {
         "available": False,

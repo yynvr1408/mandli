@@ -60,15 +60,21 @@ class Settings(BaseSettings):
     database_url: str = Field(default="sqlite:///./data/mandli.db")
     business_config_dir: str = Field(default_factory=_default_config_dir)
 
+    # Legacy generic overrides kept silently for backwards compatibility
     llm_provider: str = Field(default="none")
     llm_api_key: str = Field(default="")
     llm_model: str = Field(default="")
 
+    # Fast Counter AI (Speed-first: Whisper Turbo STT + Llama 3.3 counter extraction)
     groq_api_key: str = Field(default="")
     groq_stt_model: str = Field(default="whisper-large-v3-turbo")
     groq_llm_model: str = Field(default="llama-3.3-70b-versatile")
-    gemini_api_key: str = Field(default="")
 
+    # Deep Multilingual AI (23-language translation & backup extraction)
+    gemini_api_key: str = Field(default="")
+    gemini_model: str = Field(default="gemini-2.5-flash")
+
+    # Unified Single ElevenLabs Key (Fast Flash v2.5 EN/HI + v3 Telugu + Scribe Indic STT)
     elevenlabs_api_key: str = Field(default="")
     elevenlabs_voice_id: str = Field(default="21m00Tcm4TlvDq8ikWAM")
     elevenlabs_tts_model: str = Field(default="eleven_flash_v2_5")
@@ -86,21 +92,44 @@ class Settings(BaseSettings):
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
     @property
-    def resolved_llm_config(self) -> tuple[str, str, str]:
-        """Return (provider, api_key, model) or ('none', '', '') if no key is configured."""
-        provider = (self.llm_provider or "none").strip().lower()
-        if provider not in ("", "none", "local", "deterministic") and _is_real_secret(self.llm_api_key):
-            return provider, self.llm_api_key.strip(), self.llm_model.strip()
-        if _is_real_secret(self.groq_api_key):
-            return "groq", self.groq_api_key.strip(), self.groq_llm_model.strip()
+    def fast_llm_chain(self) -> List[tuple[str, str, str]]:
+        """Priority chain for real-time counter commands: Groq first (speed), Gemini backup."""
+        chain: List[tuple[str, str, str]] = []
+        override_provider = (self.llm_provider or "none").strip().lower()
+        if override_provider not in ("", "none", "local", "deterministic") and _is_real_secret(self.llm_api_key):
+            chain.append((override_provider, self.llm_api_key.strip(), self.llm_model.strip()))
+        if _is_real_secret(self.groq_api_key) and all(p != "groq" for p, _, _ in chain):
+            chain.append(("groq", self.groq_api_key.strip(), self.groq_llm_model.strip()))
+        if _is_real_secret(self.gemini_api_key) and all(p != "gemini" for p, _, _ in chain):
+            chain.append(("gemini", self.gemini_api_key.strip(), self.gemini_model.strip()))
+        return chain
+
+    @property
+    def translation_llm_chain(self) -> List[tuple[str, str, str]]:
+        """Priority chain for 23-language translation: Gemini first (Indic depth), Groq backup."""
+        chain: List[tuple[str, str, str]] = []
         if _is_real_secret(self.gemini_api_key):
-            return "gemini", self.gemini_api_key.strip(), self.llm_model.strip()
-        return "none", "", ""
+            chain.append(("gemini", self.gemini_api_key.strip(), self.gemini_model.strip()))
+        if _is_real_secret(self.groq_api_key):
+            chain.append(("groq", self.groq_api_key.strip(), self.groq_llm_model.strip()))
+        override_provider = (self.llm_provider or "none").strip().lower()
+        if (
+            override_provider not in ("", "none", "local", "deterministic")
+            and _is_real_secret(self.llm_api_key)
+            and all(p != override_provider for p, _, _ in chain)
+        ):
+            chain.append((override_provider, self.llm_api_key.strip(), self.llm_model.strip()))
+        return chain
+
+    @property
+    def resolved_llm_config(self) -> tuple[str, str, str]:
+        """Primary provider (fast counter extraction priority) or ('none', '', '')."""
+        chain = self.fast_llm_chain
+        return chain[0] if chain else ("none", "", "")
 
     @property
     def has_valid_llm_key(self) -> bool:
-        provider, key, _ = self.resolved_llm_config
-        return provider != "none" and bool(key)
+        return len(self.fast_llm_chain) > 0
 
     @property
     def has_elevenlabs_key(self) -> bool:
@@ -117,17 +146,18 @@ class Settings(BaseSettings):
 
     @property
     def active_extractor_mode(self) -> str:
-        provider, _, _ = self.resolved_llm_config
-        if provider != "none":
-            return f"hybrid:{provider}+deterministic"
+        chain = self.fast_llm_chain
+        if chain:
+            names = "+".join(p for p, _, _ in chain)
+            return f"hybrid:{names}+deterministic"
         return "deterministic_rule_parser"
 
     @property
     def llm_status_message(self) -> str:
-        provider, _, _ = self.resolved_llm_config
+        chain = self.fast_llm_chain
         parts = []
-        if provider != "none":
-            parts.append(f"Connected to {provider} LLM + deterministic validation")
+        if chain:
+            parts.append(f"AI Priority ({' -> '.join(p for p, _, _ in chain)}) + deterministic validation")
         else:
             parts.append("API key not set — running local deterministic multilingual parser")
         if self.has_elevenlabs_key:

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   History,
   Edit3,
@@ -15,20 +15,12 @@ import {
 import { mandliApi } from "../api/client";
 import { CustomerReceiptModal } from "../components/CustomerReceiptModal";
 import { ItemCategoryBadge } from "../components/StatusBadges";
-import { getLanguagePack } from "../i18n/translations";
+import { useDynamicTranslations } from "../hooks/useDynamicTranslations";
+import { getLanguagePack, translateItemLabel } from "../i18n/translations";
 import type { Transaction } from "../types/mandli";
 import { formatDateTime, formatINR, generateUuid, intentLabel } from "../utils/format";
-
-const TYPE_FILTERS = [
-  { key: "all", label: "All" },
-  { key: "sale", label: "Sales" },
-  { key: "credit_sale", label: "Udhaar" },
-  { key: "repayment", label: "Repaid" },
-  { key: "expense", label: "Expenses" },
-  { key: "purchase", label: "Purchases" },
-] as const;
-
-type FilterType = (typeof TYPE_FILTERS)[number]["key"];
+import { useIntentionGuide } from "../voice/IntentionContext";
+import { buildLedgerIntention } from "../voice/intentionBuilders";
 
 function intentIcon(type: string) {
   if (type === "sale" || type === "repayment") {
@@ -47,8 +39,12 @@ export const TransactionsPage: React.FC<{
 }> = ({ refreshTrigger, uiLanguage, onDataChanged }) => {
   const pack = getLanguagePack(uiLanguage);
   const t = pack.strings;
+  const voiceLang = pack.voiceSupported ? pack.locale : pack.voiceLocaleFallback;
+  const { publishIntention } = useIntentionGuide();
+
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [filterType, setFilterType] = useState<FilterType>("all");
+  const [loaded, setLoaded] = useState(false);
+  const [filterType, setFilterType] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [revisingTx, setRevisingTx] = useState<Transaction | null>(null);
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
@@ -67,6 +63,7 @@ export const TransactionsPage: React.FC<{
       mandliApi.getPaymentsOverview().catch(() => ({ account: null })),
     ]);
     setTransactions(data);
+    setLoaded(true);
     if (shopsRes.shops?.length) setShopName(shopsRes.shops[0].name);
     if (payRes.account?.upi_id) setUpiId(payRes.account.upi_id);
   };
@@ -74,6 +71,29 @@ export const TransactionsPage: React.FC<{
   useEffect(() => {
     void load();
   }, [refreshTrigger]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const { intentionLabel, displayText, spokenText } = buildLedgerIntention(
+      voiceLang,
+      transactions,
+      uiLanguage
+    );
+    publishIntention({
+      route: "/transactions",
+      signature: `${transactions.length}-${transactions[0]?.id || ""}-${uiLanguage}`,
+      intentionLabel,
+      displayText,
+      spokenText,
+      voiceLocale: voiceLang,
+    });
+  }, [loaded, transactions, voiceLang, uiLanguage, publishIntention]);
+
+  const itemNames = useMemo(
+    () => transactions.flatMap((tx) => tx.items.map((it) => it.item_name)),
+    [transactions]
+  );
+  const dynamicMap = useDynamicTranslations(itemNames, uiLanguage);
 
   const openRevise = (tx: Transaction) => {
     setRevisingTx(tx);
@@ -122,6 +142,15 @@ export const TransactionsPage: React.FC<{
       .reduce((s, tx) => s + tx.total_amount_paise, 0),
   };
 
+  const typeFilters = [
+    { key: "all", label: t.all },
+    { key: "sale", label: t.filterSales },
+    { key: "credit_sale", label: t.filterUdhaar },
+    { key: "repayment", label: t.filterRepaid },
+    { key: "expense", label: t.filterExpenses },
+    { key: "purchase", label: t.filterPurchases },
+  ];
+
   return (
     <div className="space-y-6" dir={pack.direction}>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -137,9 +166,11 @@ export const TransactionsPage: React.FC<{
           onChange={(e) => setFilterStatus(e.target.value)}
           className="rounded-xl border border-outline-variant bg-surface-lowest px-3 py-2 text-xs font-bold text-on-surface shadow-sm"
         >
-          <option value="all">All Statuses ({transactions.length})</option>
-          <option value="committed">Saved Entries</option>
-          <option value="reversed">Updated / Corrected</option>
+          <option value="all">
+            {t.all} ({transactions.length})
+          </option>
+          <option value="committed">{t.savedStatus}</option>
+          <option value="reversed">{t.updatedStatus}</option>
         </select>
       </div>
 
@@ -149,29 +180,27 @@ export const TransactionsPage: React.FC<{
           <div className="text-base md:text-lg font-display font-extrabold tabular-nums text-secondary">
             {formatINR(totals.sales)}
           </div>
-          <div className="text-xs font-semibold text-on-surface-variant mt-0.5">Cash / UPI Sales</div>
+          <div className="text-xs font-semibold text-on-surface-variant mt-0.5">{t.filterSales}</div>
         </div>
         <div className="rounded-2xl bg-tertiary-fixed/40 border border-udhaar/25 p-3.5 text-center shadow-sm">
           <div className="text-base md:text-lg font-display font-extrabold tabular-nums text-udhaar">
             {formatINR(totals.udhaar)}
           </div>
-          <div className="text-xs font-semibold text-tertiary mt-0.5">Credit (Udhaar)</div>
+          <div className="text-xs font-semibold text-tertiary mt-0.5">{t.filterUdhaar}</div>
         </div>
         <div className="rounded-2xl bg-surface-lowest border border-outline-variant/60 p-3.5 text-center shadow-sm">
           <div className="text-base md:text-lg font-display font-extrabold tabular-nums text-primary">
             {formatINR(totals.repaid)}
           </div>
-          <div className="text-xs font-semibold text-on-surface-variant mt-0.5">Repaid</div>
+          <div className="text-xs font-semibold text-on-surface-variant mt-0.5">{t.filterRepaid}</div>
         </div>
       </div>
 
-      {/* Layout: list + audit panel */}
       <div className="flex gap-5 items-start">
         <div className="flex-1 min-w-0 space-y-4">
-          {/* Type filter chips */}
           <div className="flex items-center gap-2 flex-wrap">
             <Filter className="h-4 w-4 text-on-surface-variant shrink-0" />
-            {TYPE_FILTERS.map((f) => (
+            {typeFilters.map((f) => (
               <button
                 key={f.key}
                 type="button"
@@ -186,23 +215,22 @@ export const TransactionsPage: React.FC<{
               </button>
             ))}
             <span className="ml-auto text-xs font-semibold text-on-surface-variant tabular-nums">
-              {visible.length} entries
+              {visible.length}
             </span>
             <button
               type="button"
               onClick={() => void load()}
               className="rounded-xl p-1.5 hover:bg-surface-container text-on-surface-variant"
-              aria-label="Refresh Ledger"
+              aria-label={t.refresh}
             >
               <RefreshCw className="h-4 w-4" />
             </button>
           </div>
 
-          {/* Journal List */}
           <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest overflow-hidden shadow-sm">
             {visible.length === 0 ? (
               <div className="py-12 text-center text-sm text-on-surface-variant">
-                No transactions match this filter.
+                {t.recentTx}: 0
               </div>
             ) : (
               <div className="divide-y divide-outline-variant/40">
@@ -210,7 +238,7 @@ export const TransactionsPage: React.FC<{
                   const isCredit = tx.type === "credit_sale";
                   const isReversed = tx.status === "reversed";
                   const isSelected = selectedTx?.id === tx.id;
-                  const firstItemName = tx.items[0]?.item_name || intentLabel(tx.type);
+                  const firstItemName = tx.items[0]?.item_name || tx.type;
                   return (
                     <div
                       key={tx.id}
@@ -237,7 +265,7 @@ export const TransactionsPage: React.FC<{
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="text-sm font-bold text-on-surface truncate">
-                              {tx.customer_name || intentLabel(tx.type)}
+                              {tx.customer_name || intentLabel(tx.type, uiLanguage)}
                             </span>
                             <span
                               className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
@@ -248,22 +276,33 @@ export const TransactionsPage: React.FC<{
                                     : "bg-tertiary-fixed text-tertiary"
                               }`}
                             >
-                              {tx.status === "committed" ? "Saved" : isReversed ? "Updated" : tx.status}
+                              {tx.status === "committed"
+                                ? t.savedStatus
+                                : isReversed
+                                  ? t.updatedStatus
+                                  : tx.status}
                             </span>
                             <span className="rounded-full bg-surface-container px-2 py-0.5 text-[10px] font-semibold text-on-surface-variant">
                               {tx.source_mode === "upi_soundbox"
                                 ? "UPI"
                                 : tx.source_mode.includes("voice")
-                                  ? "Voice"
-                                  : "Ledger"}
+                                  ? t.navVoice
+                                  : t.navLedger}
                             </span>
                           </div>
                           <div className="text-xs text-on-surface-variant mt-0.5 truncate">
                             {tx.items.length > 0
                               ? tx.items
-                                  .map((it) => `${it.quantity} ${it.unit} ${it.item_name}`)
+                                  .map(
+                                    (it) =>
+                                      `${it.quantity} ${it.unit} ${translateItemLabel(
+                                        it.item_name,
+                                        uiLanguage,
+                                        dynamicMap
+                                      )}`
+                                  )
                                   .join(", ")
-                              : tx.notes || intentLabel(tx.type)}
+                              : tx.notes || intentLabel(tx.type, uiLanguage)}
                             {" · "}
                             {formatDateTime(tx.created_at)}
                           </div>
@@ -282,7 +321,7 @@ export const TransactionsPage: React.FC<{
                             {formatINR(tx.total_amount_paise)}
                           </div>
                           <div className="text-[11px] text-on-surface-variant">
-                            {intentLabel(tx.type)}
+                            {intentLabel(tx.type, uiLanguage)}
                           </div>
                         </div>
 
@@ -297,8 +336,9 @@ export const TransactionsPage: React.FC<{
                         <div className="mt-2 ml-11 rounded-xl bg-surface-low border border-outline-variant/50 px-3 py-1.5 text-[11px] text-on-surface-variant flex items-center gap-1.5">
                           <History className="h-3.5 w-3.5 text-primary shrink-0" />
                           <span>
-                            Updated ({tx.revisions.length}x):{" "}
-                            {formatINR(tx.revisions[tx.revisions.length - 1].previous_values?.total_amount_paise)} →{" "}
+                            {t.updatedStatus} ({tx.revisions.length}x):{" "}
+                            {formatINR(tx.revisions[tx.revisions.length - 1].previous_values?.total_amount_paise)}{" "}
+                            →{" "}
                             <strong className="text-on-surface">
                               {formatINR(tx.revisions[tx.revisions.length - 1].revised_values?.total_amount_paise)}
                             </strong>
@@ -313,18 +353,19 @@ export const TransactionsPage: React.FC<{
           </div>
         </div>
 
-        {/* Right: Audit Panel (desktop only) */}
+        {/* Right: Audit Panel (desktop) */}
         {selectedTx && (
           <div className="hidden md:block w-80 shrink-0">
             <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 space-y-4 shadow-sm sticky top-24">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-display font-extrabold text-on-surface flex items-center gap-1.5">
-                  <History className="h-4 w-4 text-primary" /> Entry Details
+                  <History className="h-4 w-4 text-primary" /> {t.entryDetails}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setSelectedTx(null)}
                   className="p-1 rounded-full hover:bg-surface-container"
+                  aria-label={t.close}
                 >
                   <X className="h-4 w-4 text-on-surface-variant" />
                 </button>
@@ -332,23 +373,25 @@ export const TransactionsPage: React.FC<{
 
               <div className="space-y-2.5 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-on-surface-variant">Amount</span>
+                  <span className="text-on-surface-variant">{t.amountLabel}</span>
                   <span className="font-display font-extrabold text-on-surface tabular-nums">
                     {formatINR(selectedTx.total_amount_paise)}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-on-surface-variant">Type</span>
-                  <span className="font-bold text-on-surface">{intentLabel(selectedTx.type)}</span>
+                  <span className="text-on-surface-variant">{t.navLedger}</span>
+                  <span className="font-bold text-on-surface">
+                    {intentLabel(selectedTx.type, uiLanguage)}
+                  </span>
                 </div>
                 {selectedTx.customer_name && (
                   <div className="flex justify-between">
-                    <span className="text-on-surface-variant">Customer</span>
+                    <span className="text-on-surface-variant">{t.customerLabel}</span>
                     <span className="font-bold text-on-surface">{selectedTx.customer_name}</span>
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <span className="text-on-surface-variant">Time</span>
+                  <span className="text-on-surface-variant">{t.recentTx}</span>
                   <span className="text-xs font-medium text-on-surface">
                     {formatDateTime(selectedTx.created_at)}
                   </span>
@@ -357,7 +400,9 @@ export const TransactionsPage: React.FC<{
                   <div className="rounded-2xl bg-surface-low p-3 space-y-1.5 border border-outline-variant/40">
                     {selectedTx.items.map((it) => (
                       <div key={it.id} className="flex justify-between items-center text-xs gap-2">
-                        <span className="font-semibold text-on-surface truncate">{it.item_name}</span>
+                        <span className="font-semibold text-on-surface truncate">
+                          {translateItemLabel(it.item_name, uiLanguage, dynamicMap)}
+                        </span>
                         <span className="tabular-nums text-on-surface-variant shrink-0">
                           {it.quantity} {it.unit} · {formatINR(it.total_amount_paise)}
                         </span>
@@ -372,18 +417,7 @@ export const TransactionsPage: React.FC<{
                 )}
                 {selectedTx.notes && (
                   <div className="text-xs text-on-surface-variant border-t border-outline-variant/40 pt-2">
-                    Note: {selectedTx.notes}
-                  </div>
-                )}
-                {selectedTx.revisions.length > 0 && (
-                  <div className="border-t border-outline-variant/40 pt-2 space-y-1 text-xs">
-                    <div className="font-bold text-on-surface">Edit History</div>
-                    {selectedTx.revisions.map((rev) => (
-                      <div key={rev.id} className="text-on-surface-variant">
-                        #{rev.revision_number}: {formatINR(rev.previous_values?.total_amount_paise)} →{" "}
-                        <strong>{formatINR(rev.revised_values?.total_amount_paise)}</strong> ({rev.reason})
-                      </div>
-                    ))}
+                    {t.notesLabel}: {selectedTx.notes}
                   </div>
                 )}
               </div>
@@ -394,7 +428,7 @@ export const TransactionsPage: React.FC<{
                   onClick={() => setReceiptTx(selectedTx)}
                   className="flex items-center justify-center gap-2 rounded-xl bg-surface-container px-3 py-2.5 text-sm font-bold text-primary hover:bg-surface-high transition-colors"
                 >
-                  <Receipt className="h-4 w-4" /> Digital Bill Receipt
+                  <Receipt className="h-4 w-4" /> {t.digitalBillReceipt}
                 </button>
                 {selectedTx.status === "committed" && selectedTx.type !== "reversal" && (
                   <button
@@ -402,7 +436,7 @@ export const TransactionsPage: React.FC<{
                     onClick={() => openRevise(selectedTx)}
                     className="flex items-center justify-center gap-2 rounded-xl bg-primary text-white px-3 py-2.5 text-sm font-bold hover:bg-primary-container transition-colors"
                   >
-                    <Edit3 className="h-4 w-4" /> Revise Entry
+                    <Edit3 className="h-4 w-4" /> {t.reviseEntry}
                   </button>
                 )}
               </div>
@@ -419,7 +453,7 @@ export const TransactionsPage: React.FC<{
             onClick={() => setReceiptTx(selectedTx)}
             className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-surface-container px-3 py-2.5 text-sm font-bold text-primary"
           >
-            <Receipt className="h-4 w-4" /> Bill Receipt
+            <Receipt className="h-4 w-4" /> {t.openReceipt}
           </button>
           {selectedTx.status === "committed" && selectedTx.type !== "reversal" && (
             <button
@@ -427,7 +461,7 @@ export const TransactionsPage: React.FC<{
               onClick={() => openRevise(selectedTx)}
               className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-primary text-white px-3 py-2.5 text-sm font-bold"
             >
-              <Edit3 className="h-4 w-4" /> Revise
+              <Edit3 className="h-4 w-4" /> {t.reviseEntry}
             </button>
           )}
         </div>
@@ -435,16 +469,21 @@ export const TransactionsPage: React.FC<{
 
       {/* Revision Modal */}
       {revisingTx && (
-        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-4 bg-primary-deep/70 backdrop-blur-sm">
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-4 bg-primary-deep/70 backdrop-blur-sm"
+        >
           <div className="w-full max-w-sm rounded-3xl bg-surface-lowest border border-outline-variant p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-display font-extrabold text-on-surface flex items-center gap-2">
-                <Edit3 className="h-5 w-5 text-primary" /> Update Entry
+                <Edit3 className="h-5 w-5 text-primary" /> {t.reviseEntry}
               </h3>
               <button
                 type="button"
                 onClick={() => setRevisingTx(null)}
                 className="p-1.5 rounded-full hover:bg-surface-container"
+                aria-label={t.close}
               >
                 <X className="h-4 w-4 text-on-surface-variant" />
               </button>
@@ -453,30 +492,28 @@ export const TransactionsPage: React.FC<{
               {revisingTx.items.length > 0 ? (
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-on-surface-variant">
-                    New Quantity ({revisingTx.items[0].unit})
+                    {t.qtyUnitLabel} ({revisingTx.items[0].unit})
                   </label>
                   <input
                     value={newQty}
                     onChange={(e) => setNewQty(e.target.value)}
                     className="w-full rounded-xl border border-outline-variant bg-surface-low px-3 py-2.5 text-sm font-bold text-on-surface"
-                    placeholder="e.g. 3"
                   />
                 </div>
               ) : (
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-on-surface-variant">New Total (₹)</label>
+                  <label className="text-xs font-bold text-on-surface-variant">{t.amountLabel} (₹)</label>
                   <input
                     type="number"
                     step="0.01"
                     value={newTotalRupees}
                     onChange={(e) => setNewTotalRupees(e.target.value)}
                     className="w-full rounded-xl border border-outline-variant bg-surface-low px-3 py-2.5 text-sm font-bold text-on-surface"
-                    placeholder="e.g. 250"
                   />
                 </div>
               )}
               <div className="space-y-1">
-                <label className="text-xs font-bold text-on-surface-variant">Reason for Correction</label>
+                <label className="text-xs font-bold text-on-surface-variant">{t.notesLabel}</label>
                 <input
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
@@ -498,7 +535,7 @@ export const TransactionsPage: React.FC<{
                   className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2.5 text-sm font-bold text-white disabled:opacity-50"
                 >
                   <Check className="h-4 w-4" />
-                  {busy ? "Saving…" : t.save}
+                  {busy ? t.thinking : t.save}
                 </button>
               </div>
             </form>

@@ -19,6 +19,8 @@ import { CustomerReceiptModal } from "../components/CustomerReceiptModal";
 import { getLanguagePack } from "../i18n/translations";
 import type { CustomerBalance, LanguageLocale, Reminder, Transaction } from "../types/mandli";
 import { formatDateTime, formatINR, generateUuid, intentLabel } from "../utils/format";
+import { useIntentionGuide } from "../voice/IntentionContext";
+import { buildUdhaarIntention } from "../voice/intentionBuilders";
 import { speakSmart } from "../voice/TtsService";
 
 const VOICE_LANGS: { code: LanguageLocale; native: string }[] = [
@@ -37,8 +39,10 @@ export const UdhaarPage: React.FC<{
   const fallbackVoice: LanguageLocale = pack.voiceSupported
     ? (pack.locale as LanguageLocale)
     : pack.voiceLocaleFallback;
+  const { publishIntention } = useIntentionGuide();
 
   const [debtors, setDebtors] = useState<CustomerBalance[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [remLang, setRemLang] = useState<LanguageLocale>(fallbackVoice);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -54,7 +58,6 @@ export const UdhaarPage: React.FC<{
   const [shopName, setShopName] = useState("Mandli Partner Store");
   const [upiId, setUpiId] = useState<string | undefined>(undefined);
 
-  // Quick collect repayment modal state
   const [payingDebtor, setPayingDebtor] = useState<CustomerBalance | null>(null);
   const [payRupees, setPayRupees] = useState("");
   const [payMethod, setPayMethod] = useState<"cash" | "upi">("cash");
@@ -73,6 +76,7 @@ export const UdhaarPage: React.FC<{
     ]);
     setDebtors(d);
     setReminders(r);
+    setLoaded(true);
     if (shopsRes.shops?.length) setShopName(shopsRes.shops[0].name);
     if (payRes.account?.upi_id) setUpiId(payRes.account.upi_id);
   };
@@ -80,6 +84,24 @@ export const UdhaarPage: React.FC<{
   useEffect(() => {
     void load();
   }, [refreshTrigger]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const { intentionLabel, displayText, spokenText } = buildUdhaarIntention(
+      remLang,
+      debtors,
+      uiLanguage
+    );
+    const total = debtors.reduce((s, d) => s + d.outstanding_paise, 0);
+    publishIntention({
+      route: "/udhaar",
+      signature: `${debtors.length}-${total}-${uiLanguage}`,
+      intentionLabel,
+      displayText,
+      spokenText,
+      voiceLocale: remLang,
+    });
+  }, [loaded, debtors, remLang, uiLanguage, publishIntention]);
 
   const selectDebtor = async (debtor: CustomerBalance) => {
     if (selectedDebtor?.id === debtor.id) {
@@ -152,7 +174,7 @@ export const UdhaarPage: React.FC<{
       setCopiedId(id);
       setTimeout(() => setCopiedId(null), 2000);
     } catch {
-      // ignore clipboard errors
+      // ignore
     }
   };
 
@@ -165,7 +187,7 @@ export const UdhaarPage: React.FC<{
         [rem.id]: `data:audio/mpeg;base64,${res.audioBase64}`,
       }));
     } else if (!res.spoken) {
-      setTtsNotice("Voice audio unavailable on this browser — reminder text is ready to copy or share.");
+      setTtsNotice(t.copied);
     }
   };
 
@@ -182,7 +204,7 @@ export const UdhaarPage: React.FC<{
           <p className="text-sm text-on-surface-variant">{t.udhaarSubtitle}</p>
         </div>
 
-        <div className="flex items-center gap-1.5 rounded-2xl bg-surface-lowest border border-outline-variant/60 p-1.5 shadow-sm">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-surface-lowest border border-outline-variant/60 p-1.5 shadow-sm max-w-full">
           <Volume2 className="h-4 w-4 text-primary ml-1.5 shrink-0" />
           {VOICE_LANGS.map((l) => (
             <button
@@ -202,33 +224,33 @@ export const UdhaarPage: React.FC<{
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 gap-3.5">
-        <div className="rounded-3xl bg-tertiary-fixed/50 border border-udhaar/25 p-5 shadow-sm">
-          <div className="flex items-center gap-2 mb-1">
-            <IndianRupee className="h-4 w-4 text-udhaar" />
-            <span className="text-xs font-bold text-tertiary uppercase tracking-wider">
+      <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
+        <div className="min-w-0 rounded-3xl bg-tertiary-fixed/50 border border-udhaar/25 p-4 sm:p-5 shadow-sm">
+          <div className="flex items-center gap-1.5 mb-1 min-w-0">
+            <IndianRupee className="h-4 w-4 text-udhaar shrink-0" />
+            <span className="text-[11px] sm:text-xs font-bold text-tertiary uppercase tracking-wider truncate">
               {t.pendingUdhaar}
             </span>
           </div>
-          <div className="text-2xl md:text-3xl font-display font-extrabold text-tertiary tabular-nums">
+          <div className="text-xl sm:text-2xl md:text-3xl font-display font-extrabold text-tertiary tabular-nums">
             {formatINR(totalOutstanding)}
           </div>
           <div className="text-xs font-medium text-tertiary/80 mt-1">
-            Across {debtors.length} customers
+            {debtors.length} {t.navCustomers}
           </div>
         </div>
-        <div className="rounded-3xl bg-surface-lowest border border-outline-variant/60 p-5 shadow-sm">
-          <div className="flex items-center gap-2 mb-1">
-            <AlertCircle className="h-4 w-4 text-secondary" />
-            <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">
-              Reminder Drafts
+        <div className="min-w-0 rounded-3xl bg-surface-lowest border border-outline-variant/60 p-4 sm:p-5 shadow-sm">
+          <div className="flex items-center gap-1.5 mb-1 min-w-0">
+            <AlertCircle className="h-4 w-4 text-secondary shrink-0" />
+            <span className="text-[11px] sm:text-xs font-bold text-on-surface-variant uppercase tracking-wider truncate">
+              {t.draftReminder}
             </span>
           </div>
-          <div className="text-2xl md:text-3xl font-display font-extrabold text-on-surface tabular-nums">
+          <div className="text-xl sm:text-2xl md:text-3xl font-display font-extrabold text-on-surface tabular-nums">
             {reminders.length}
           </div>
           <div className="text-xs font-medium text-on-surface-variant mt-1">
-            {reminders.filter((r) => r.status === "draft").length} waiting approval
+            {reminders.filter((r) => r.status === "draft").length} {t.awaitingMatch}
           </div>
         </div>
       </div>
@@ -240,28 +262,24 @@ export const UdhaarPage: React.FC<{
       )}
 
       <div className="flex gap-5 items-start">
-        {/* Main column: Ranked Debtors + Reminder Queue */}
         <div className="flex-1 min-w-0 space-y-6">
-          {/* Debtors */}
           <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest overflow-hidden shadow-sm">
             <div className="flex items-center justify-between px-5 py-4 border-b border-outline-variant/40">
               <h2 className="text-base font-display font-extrabold text-on-surface flex items-center gap-2">
-                <Users className="h-4 w-4 text-primary" /> Pending Balances
+                <Users className="h-4 w-4 text-primary" /> {t.pendingBalancesTitle}
               </h2>
               <button
                 type="button"
                 onClick={() => void load()}
                 className="p-1.5 rounded-xl hover:bg-surface-container text-on-surface-variant"
-                aria-label="Refresh debtors"
+                aria-label={t.refresh}
               >
                 <RefreshCw className="h-4 w-4" />
               </button>
             </div>
 
             {sortedDebtors.length === 0 ? (
-              <div className="py-12 text-center text-sm text-on-surface-variant">
-                No outstanding customer dues right now.
-              </div>
+              <div className="py-12 text-center text-sm text-on-surface-variant">{t.settledLabel}</div>
             ) : (
               <div className="divide-y divide-outline-variant/40">
                 {sortedDebtors.map((debtor, rank) => {
@@ -283,7 +301,7 @@ export const UdhaarPage: React.FC<{
                         <div className="flex-1 min-w-0">
                           <div className="text-sm font-bold text-on-surface">{debtor.name}</div>
                           <div className="text-xs text-on-surface-variant">
-                            Oldest unpaid: {formatDateTime(debtor.oldest_unpaid_at)} · Paid:{" "}
+                            {formatDateTime(debtor.oldest_unpaid_at)} · {t.filterRepaid}:{" "}
                             {formatINR(debtor.total_repaid_paise)}
                           </div>
                         </div>
@@ -299,13 +317,13 @@ export const UdhaarPage: React.FC<{
                         />
                       </div>
 
-                      <div className="flex flex-wrap gap-2 mt-3 pl-11">
+                      <div className="flex flex-wrap gap-2 mt-3 sm:pl-11">
                         <button
                           type="button"
                           onClick={() => openCollectModal(debtor)}
                           className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-primary-container transition-colors"
                         >
-                          <IndianRupee className="h-3.5 w-3.5" /> Record Payment
+                          <IndianRupee className="h-3.5 w-3.5" /> {t.recordPayment}
                         </button>
                         <button
                           type="button"
@@ -319,7 +337,7 @@ export const UdhaarPage: React.FC<{
                           onClick={() => void openStatementReceipt(debtor)}
                           className="inline-flex items-center gap-1 rounded-xl border border-outline-variant bg-surface-lowest px-2.5 py-1.5 text-xs font-bold text-on-surface hover:bg-surface-low transition-colors"
                         >
-                          <Receipt className="h-3.5 w-3.5 text-primary" /> Statement
+                          <Receipt className="h-3.5 w-3.5 text-primary" /> {t.openReceipt}
                         </button>
                       </div>
                     </div>
@@ -332,14 +350,10 @@ export const UdhaarPage: React.FC<{
           {/* Prepared Reminder Drafts Queue */}
           <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-4">
             <h2 className="text-base font-display font-extrabold text-on-surface">
-              Prepared Reminder Drafts ({reminders.length})
+              {t.draftReminder} ({reminders.length})
             </h2>
 
-            {reminders.length === 0 ? (
-              <p className="text-xs text-on-surface-variant">
-                Tap “{t.draftReminder}” next to any customer to prepare a polite message and voice note.
-              </p>
-            ) : (
+            {reminders.length > 0 && (
               <div className="space-y-3">
                 {reminders.map((rem) => (
                   <div
@@ -358,7 +372,7 @@ export const UdhaarPage: React.FC<{
                                 : "bg-tertiary-fixed text-tertiary"
                           }`}
                         >
-                          {rem.status === "approved" ? "Ready to Share" : rem.status}
+                          {rem.status === "approved" ? t.approve : rem.status}
                         </span>
                       </div>
                       <span className="text-xs font-extrabold text-udhaar tabular-nums">
@@ -366,7 +380,7 @@ export const UdhaarPage: React.FC<{
                       </span>
                     </div>
 
-                    <p className="rounded-xl border border-outline-variant/50 bg-surface-lowest p-3 text-xs text-on-surface leading-relaxed">
+                    <p className="rounded-xl border border-outline-variant/50 bg-surface-lowest p-3 text-xs text-on-surface leading-relaxed break-words">
                       {rem.draft_text}
                     </p>
 
@@ -383,7 +397,7 @@ export const UdhaarPage: React.FC<{
                         onClick={() => void copyDraft(rem.id, rem.draft_text)}
                         className="inline-flex items-center gap-1 rounded-xl border border-outline-variant bg-surface-lowest px-3 py-1.5 text-xs font-bold text-on-surface hover:bg-surface-container"
                       >
-                        <Copy className="h-3.5 w-3.5" /> {copiedId === rem.id ? "Copied" : "Copy"}
+                        <Copy className="h-3.5 w-3.5" /> {copiedId === rem.id ? t.copied : t.copyReceipt}
                       </button>
                       <a
                         href={`https://wa.me/?text=${encodeURIComponent(rem.draft_text)}`}
@@ -399,7 +413,7 @@ export const UdhaarPage: React.FC<{
                           download={`reminder-${rem.customer_name}.mp3`}
                           className="inline-flex items-center gap-1 rounded-xl border border-secondary/30 bg-secondary-container/40 px-3 py-1.5 text-xs font-bold text-primary"
                         >
-                          <Download className="h-3.5 w-3.5" /> Audio
+                          <Download className="h-3.5 w-3.5" /> MP3
                         </a>
                       )}
                       {rem.status === "draft" && (
@@ -445,18 +459,19 @@ export const UdhaarPage: React.FC<{
                   type="button"
                   onClick={() => setSelectedDebtor(null)}
                   className="p-1.5 rounded-full hover:bg-surface-container"
+                  aria-label={t.close}
                 >
                   <X className="h-4 w-4 text-on-surface-variant" />
                 </button>
               </div>
               <div className="flex items-center justify-between p-3 rounded-2xl bg-tertiary-fixed/50">
-                <span className="text-xs font-bold text-tertiary">Outstanding</span>
+                <span className="text-xs font-bold text-tertiary">{t.dueLabel}</span>
                 <span className="text-base font-display font-extrabold tabular-nums text-tertiary">
                   {formatINR(selectedDebtor.outstanding_paise)}
                 </span>
               </div>
               {debtorHistory.length === 0 ? (
-                <div className="text-xs text-on-surface-variant text-center py-4">No entries yet</div>
+                <div className="text-xs text-on-surface-variant text-center py-4">{t.settledLabel}</div>
               ) : (
                 <div className="space-y-1 max-h-72 overflow-y-auto no-scrollbar">
                   {debtorHistory.map((tx) => (
@@ -470,7 +485,7 @@ export const UdhaarPage: React.FC<{
                             tx.type === "credit_sale" ? "text-udhaar" : "text-secondary"
                           }`}
                         >
-                          {intentLabel(tx.type)}
+                          {intentLabel(tx.type, uiLanguage)}
                         </span>
                         <div className="text-on-surface-variant">{formatDateTime(tx.created_at)}</div>
                       </div>
@@ -480,6 +495,7 @@ export const UdhaarPage: React.FC<{
                           type="button"
                           onClick={() => setReceiptTarget({ tx })}
                           className="p-1 rounded hover:bg-surface-container"
+                          aria-label={t.openReceipt}
                         >
                           <Receipt className="h-3.5 w-3.5 text-primary" />
                         </button>
@@ -495,26 +511,31 @@ export const UdhaarPage: React.FC<{
 
       {/* Collect Repayment Modal */}
       {payingDebtor && (
-        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-4 bg-primary-deep/70 backdrop-blur-sm">
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-4 bg-primary-deep/70 backdrop-blur-sm"
+        >
           <div className="w-full max-w-sm rounded-3xl bg-surface-lowest border border-outline-variant p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-display font-extrabold text-on-surface">
-                Collect Payment — {payingDebtor.name}
+                {t.recordPayment} — {payingDebtor.name}
               </h3>
               <button
                 type="button"
                 onClick={() => setPayingDebtor(null)}
                 className="p-1.5 rounded-full hover:bg-surface-container"
+                aria-label={t.close}
               >
                 <X className="h-4 w-4 text-on-surface-variant" />
               </button>
             </div>
             <form onSubmit={submitRepayment} className="space-y-3">
               <div className="rounded-xl bg-tertiary-fixed/40 px-3 py-2 text-xs text-tertiary font-semibold">
-                Pending Balance: <strong>{formatINR(payingDebtor.outstanding_paise)}</strong>
+                {t.dueLabel}: <strong>{formatINR(payingDebtor.outstanding_paise)}</strong>
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-bold text-on-surface-variant">Amount Received (₹)</label>
+                <label className="text-xs font-bold text-on-surface-variant">{t.amountLabel} (₹)</label>
                 <input
                   type="number"
                   step="0.01"
@@ -553,7 +574,7 @@ export const UdhaarPage: React.FC<{
                   disabled={payBusy}
                   className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-bold text-white disabled:opacity-50"
                 >
-                  {payBusy ? "Saving…" : t.save}
+                  {payBusy ? t.thinking : t.save}
                 </button>
               </div>
             </form>

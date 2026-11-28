@@ -990,5 +990,34 @@ def test_25_single_elevenlabs_key_output_lang_and_phone_otp(client: TestClient, 
     assert len(good_verify.json()["session_token"]) > 16
 
 
+def test_24_api_priority_alignment_and_translation_endpoint(client: TestClient) -> None:
+    from app.core.config import Settings
+
+    both_keys = Settings(
+        groq_api_key="test-groq-key-123456",
+        gemini_api_key="test-gemini-key-123456",
+        elevenlabs_api_key="test-eleven-key-123456",
+    )
+    assert [p for p, _, _ in both_keys.fast_llm_chain] == ["groq", "gemini"]
+    assert [p for p, _, _ in both_keys.translation_llm_chain] == ["gemini", "groq"]
+    assert both_keys.has_elevenlabs_key is True
+    assert both_keys.has_elevenlabs_telugu is True
+
+    ai_status = client.get("/api/v1/ai/status")
+    assert ai_status.status_code == 200
+    payload = ai_status.json()
+    assert "fast_counter_priority" in payload
+    assert "translation_priority" in payload
+
+    trans = client.post(
+        "/api/v1/i18n/translate",
+        json={"texts": ["Basmati Rice", "Paid on UPI"], "target_locale": "ta-IN"},
+    )
+    assert trans.status_code == 200
+    assert trans.json()["target_locale"] == "ta-IN"
+    assert "Basmati Rice" in trans.json()["translations"]
+
+
+
 
 

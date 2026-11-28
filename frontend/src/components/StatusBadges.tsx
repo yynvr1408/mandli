@@ -13,46 +13,52 @@ import {
   Package,
 } from "lucide-react";
 
+import { getLanguagePack } from "../i18n/translations";
+
 export const OnlineStatusBadge: React.FC<{
   isOnline: boolean;
   pendingCount: number;
+  uiLanguage?: string;
   onSyncClick?: () => void;
-}> = ({ isOnline, pendingCount, onSyncClick }) => (
-  <div className="flex items-center gap-1.5 flex-wrap">
-    {isOnline ? (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary-container/60 px-2.5 py-1 text-[11px] font-bold text-primary border border-secondary/20">
-        <span className="relative flex h-2 w-2">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-60" />
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-secondary" />
+}> = ({ isOnline, pendingCount, uiLanguage = "en-IN", onSyncClick }) => {
+  const t = getLanguagePack(uiLanguage).strings;
+  return (
+    <div className="flex items-center gap-1.5 flex-wrap">
+      {isOnline ? (
+        <span className="inline-flex items-center gap-1 sm:gap-1.5 rounded-full bg-secondary-container/60 px-2 py-0.5 sm:px-2.5 sm:py-1 text-[10px] sm:text-[11px] font-bold text-primary border border-secondary/20 whitespace-nowrap">
+          <span className="relative flex h-2 w-2">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-60" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-secondary" />
+          </span>
+          <Wifi className="h-3 w-3 hidden sm:inline" />
+          <span>{t.online}</span>
         </span>
-        <Wifi className="h-3 w-3 hidden sm:inline" />
-        <span>Online</span>
-      </span>
-    ) : (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-tertiary-fixed px-2.5 py-1 text-[11px] font-bold text-tertiary border border-udhaar/30">
-        <WifiOff className="h-3 w-3" />
-        <span>Offline · Local Entry</span>
-      </span>
-    )}
+      ) : (
+        <span className="inline-flex items-center gap-1 rounded-full bg-tertiary-fixed px-2 py-0.5 sm:px-2.5 sm:py-1 text-[10px] sm:text-[11px] font-bold text-tertiary border border-udhaar/30 whitespace-nowrap">
+          <WifiOff className="h-3 w-3" />
+          <span>{t.offlineLocal}</span>
+        </span>
+      )}
 
-    {pendingCount > 0 ? (
-      <button
-        type="button"
-        onClick={onSyncClick}
-        className="inline-flex items-center gap-1 rounded-full bg-tertiary-fixed px-2.5 py-1 text-[11px] font-bold text-tertiary border border-udhaar/40 hover:bg-udhaar/20 transition-colors"
-      >
-        <Clock className="h-3 w-3" />
-        <span>{pendingCount} Pending Sync</span>
-        {isOnline && <RefreshCw className="h-3 w-3 ml-0.5" />}
-      </button>
-    ) : (
-      <span className="hidden lg:inline-flex items-center gap-1 rounded-full bg-surface-container px-2.5 py-1 text-[11px] font-semibold text-on-surface-variant border border-outline-variant/50">
-        <CheckCircle2 className="h-3 w-3 text-secondary" />
-        Synced
-      </span>
-    )}
-  </div>
-);
+      {pendingCount > 0 ? (
+        <button
+          type="button"
+          onClick={onSyncClick}
+          className="inline-flex items-center gap-1 rounded-full bg-tertiary-fixed px-2.5 py-1 text-[11px] font-bold text-tertiary border border-udhaar/40 hover:bg-udhaar/20 transition-colors"
+        >
+          <Clock className="h-3 w-3" />
+          <span>{pendingCount} {t.pendingSync}</span>
+          {isOnline && <RefreshCw className="h-3 w-3 ml-0.5" />}
+        </button>
+      ) : (
+        <span className="hidden 2xl:inline-flex items-center gap-1 rounded-full bg-surface-container px-2.5 py-1 text-[11px] font-semibold text-on-surface-variant border border-outline-variant/50">
+          <CheckCircle2 className="h-3 w-3 text-secondary" />
+          {t.synced}
+        </span>
+      )}
+    </div>
+  );
+};
 
 export const ItemCategoryBadge: React.FC<{
   name: string;
