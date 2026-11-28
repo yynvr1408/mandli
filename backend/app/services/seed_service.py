@@ -95,37 +95,37 @@ DEMO_ITEMS: List[Tuple[str, str, str, str, str, int]] = [
 ]
 
 
-def seed_demo_data(db: Session, *, reset: bool = False) -> None:
+def seed_demo_data(db: Session, *, shop_id: str = DEFAULT_SHOP_ID, reset: bool = False) -> Shop:
     """Populate 30 days of reconciled, clearly labelled simulated demo Kirana data."""
-    existing = db.get(Shop, DEFAULT_SHOP_ID)
+    existing = db.get(Shop, shop_id)
     if existing is not None:
         if not reset:
-            return
-        # Clean delete of demo shop in explicit FK-safe order for both SQLite and PostgreSQL
-        db.execute(delete(IncomingPaymentEvent).where(IncomingPaymentEvent.shop_id == DEFAULT_SHOP_ID))
-        db.execute(delete(PaymentAccount).where(PaymentAccount.shop_id == DEFAULT_SHOP_ID))
-        db.execute(delete(ShopDialectAlias).where(ShopDialectAlias.shop_id == DEFAULT_SHOP_ID))
-        db.execute(delete(VoiceContextSession).where(VoiceContextSession.shop_id == DEFAULT_SHOP_ID))
-        db.execute(delete(SyncOperation).where(SyncOperation.shop_id == DEFAULT_SHOP_ID))
-        db.execute(delete(GroupOrder).where(GroupOrder.shop_id == DEFAULT_SHOP_ID))
-        db.execute(delete(SupplierQuote).where(SupplierQuote.shop_id == DEFAULT_SHOP_ID))
-        db.execute(delete(Reminder).where(Reminder.shop_id == DEFAULT_SHOP_ID))
-        db.execute(delete(InventoryMovement).where(InventoryMovement.shop_id == DEFAULT_SHOP_ID))
-        tx_ids_subq = select(Transaction.id).where(Transaction.shop_id == DEFAULT_SHOP_ID)
+            return existing
+        # Clean delete of shop workspace in explicit FK-safe order for both SQLite and PostgreSQL
+        db.execute(delete(IncomingPaymentEvent).where(IncomingPaymentEvent.shop_id == shop_id))
+        db.execute(delete(PaymentAccount).where(PaymentAccount.shop_id == shop_id))
+        db.execute(delete(ShopDialectAlias).where(ShopDialectAlias.shop_id == shop_id))
+        db.execute(delete(VoiceContextSession).where(VoiceContextSession.shop_id == shop_id))
+        db.execute(delete(SyncOperation).where(SyncOperation.shop_id == shop_id))
+        db.execute(delete(GroupOrder).where(GroupOrder.shop_id == shop_id))
+        db.execute(delete(SupplierQuote).where(SupplierQuote.shop_id == shop_id))
+        db.execute(delete(Reminder).where(Reminder.shop_id == shop_id))
+        db.execute(delete(InventoryMovement).where(InventoryMovement.shop_id == shop_id))
+        tx_ids_subq = select(Transaction.id).where(Transaction.shop_id == shop_id)
         db.execute(delete(TransactionRevision).where(TransactionRevision.transaction_id.in_(tx_ids_subq)))
         db.execute(delete(TransactionItem).where(TransactionItem.transaction_id.in_(tx_ids_subq)))
-        db.execute(delete(Transaction).where(Transaction.shop_id == DEFAULT_SHOP_ID))
-        db.execute(delete(OtpChallenge).where(OtpChallenge.shop_id == DEFAULT_SHOP_ID))
-        db.execute(delete(ShopAuthSession).where(ShopAuthSession.shop_id == DEFAULT_SHOP_ID))
-        db.execute(delete(Item).where(Item.shop_id == DEFAULT_SHOP_ID))
-        db.execute(delete(Customer).where(Customer.shop_id == DEFAULT_SHOP_ID))
-        db.execute(delete(Supplier).where(Supplier.shop_id == DEFAULT_SHOP_ID))
-        db.execute(delete(Shop).where(Shop.id == DEFAULT_SHOP_ID))
+        db.execute(delete(Transaction).where(Transaction.shop_id == shop_id))
+        db.execute(delete(OtpChallenge).where(OtpChallenge.shop_id == shop_id))
+        db.execute(delete(ShopAuthSession).where(ShopAuthSession.shop_id == shop_id))
+        db.execute(delete(Item).where(Item.shop_id == shop_id))
+        db.execute(delete(Customer).where(Customer.shop_id == shop_id))
+        db.execute(delete(Supplier).where(Supplier.shop_id == shop_id))
+        db.execute(delete(Shop).where(Shop.id == shop_id))
         db.commit()
 
     now = utc_now()
     shop = Shop(
-        id=DEFAULT_SHOP_ID,
+        id=shop_id,
         name="Sri Lakshmi Kirana & General Store (Demo)",
         business_type="kirana",
         owner_id=DEFAULT_OWNER_ID,
@@ -526,3 +526,8 @@ def seed_demo_data(db: Session, *, reset: bool = False) -> None:
         db.commit()
     except IntegrityError:
         db.rollback()
+        existing_after = db.get(Shop, shop_id)
+        if existing_after is not None:
+            return existing_after
+        raise
+    return db.get(Shop, shop_id) or shop

@@ -1,4 +1,5 @@
 import { mandliApi } from "../api/client";
+import { unlockAudioContext } from "./Earcons";
 
 export interface TtsResult {
   spoken: boolean;
@@ -6,10 +7,42 @@ export interface TtsResult {
   provider?: string;
   audioBase64?: string | null;
   reason?: string;
+  blockedByAutoplay?: boolean;
 }
 
 let activeAudio: HTMLAudioElement | null = null;
 const clientAudioCache = new Map<string, { base64: string; mime: string; provider: string }>();
+let userGestureUnlocked = false;
+const unlockCallbacks = new Set<() => void>();
+
+export function hasAudioGestureUnlocked(): boolean {
+  return userGestureUnlocked;
+}
+
+export function registerAudioUnlockListener(cb: () => void): () => void {
+  if (userGestureUnlocked) {
+    cb();
+    return () => {};
+  }
+  unlockCallbacks.add(cb);
+  if (typeof window !== "undefined" && unlockCallbacks.size === 1) {
+    const onFirstGesture = () => {
+      userGestureUnlocked = true;
+      unlockAudioContext();
+      warmUpBrowserVoices();
+      const pending = Array.from(unlockCallbacks);
+      unlockCallbacks.clear();
+      pending.forEach((fn) => fn());
+      window.removeEventListener("pointerdown", onFirstGesture);
+      window.removeEventListener("keydown", onFirstGesture);
+    };
+    window.addEventListener("pointerdown", onFirstGesture, { passive: true });
+    window.addEventListener("keydown", onFirstGesture, { passive: true });
+  }
+  return () => {
+    unlockCallbacks.delete(cb);
+  };
+}
 
 let cloudTtsCapabilities = {
   elevenlabsTtsAvailable: false,

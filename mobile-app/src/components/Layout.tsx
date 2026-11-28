@@ -17,6 +17,7 @@ import {
   QrCode,
   Globe,
   Sparkles,
+  ChevronDown,
 } from "lucide-react";
 import { mandliApi } from "../api/client";
 import { getLanguagePack } from "../i18n/translations";
@@ -47,6 +48,7 @@ export const Layout: React.FC<Props> = ({
   onSyncNow,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [langModalOpen, setLangModalOpen] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const [hasOverdueUdhaar, setHasOverdueUdhaar] = useState(false);
@@ -65,6 +67,7 @@ export const Layout: React.FC<Props> = ({
   const t = pack.strings;
 
   useEffect(() => {
+    setMoreMenuOpen(false);
     clearIntention();
   }, [location.pathname, clearIntention]);
 
@@ -75,19 +78,25 @@ export const Layout: React.FC<Props> = ({
       .catch(() => {});
   }, [uiLanguage, pendingSyncCount]);
 
-  const navItems = [
+  const coreNavItems = [
     { to: "/", label: t.navHome, icon: LayoutDashboard },
     { to: "/simple", label: t.navCounter, icon: Volume2 },
+    { to: "/transactions", label: t.navLedger, icon: ReceiptText },
+    { to: "/udhaar", label: t.navUdhaar, icon: BookOpenCheck },
+    { to: "/inventory", label: t.navStock, icon: Package },
+  ];
+
+  const secondaryNavItems = [
     { to: "/voice", label: t.navVoice, icon: Mic },
     { to: "/payments", label: t.navUpi, icon: QrCode },
-    { to: "/transactions", label: t.navLedger, icon: ReceiptText },
-    { to: "/inventory", label: t.navStock, icon: Package },
-    { to: "/udhaar", label: t.navUdhaar, icon: BookOpenCheck },
     { to: "/customers", label: t.navCustomers, icon: Users },
     { to: "/group-buying", label: t.navGroupBuy, icon: Handshake },
     { to: "/reports", label: t.navReports, icon: BarChart3 },
     { to: "/settings", label: t.navSettings, icon: Settings },
   ];
+
+  const navItems = [...coreNavItems, ...secondaryNavItems];
+  const isSecondaryActive = secondaryNavItems.some((item) => location.pathname === item.to);
 
   const compactUpiTab =
     t.navUpi.split(" ").length > 1 ? t.navUpi.split(" ")[0] : t.navUpi;
@@ -170,24 +179,63 @@ export const Layout: React.FC<Props> = ({
             </div>
           </div>
 
-          <nav className="flex flex-wrap items-center gap-1 py-2">
-            {navItems.map(({ to, label, icon: Icon }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={to === "/"}
-                className={({ isActive }) =>
-                  `inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
-                    isActive
-                      ? "bg-primary text-white shadow-sm"
-                      : "text-on-surface-variant hover:bg-surface-container hover:text-primary"
-                  }`
-                }
+          <nav className="flex flex-wrap items-center justify-between gap-2 py-2 relative">
+            <div className="flex flex-wrap items-center gap-1">
+              {coreNavItems.map(({ to, label, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={to === "/"}
+                  className={({ isActive }) =>
+                    `inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+                      isActive
+                        ? "bg-primary text-white shadow-sm"
+                        : "text-on-surface-variant hover:bg-surface-container hover:text-primary"
+                    }`
+                  }
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span>{label}</span>
+                </NavLink>
+              ))}
+            </div>
+
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setMoreMenuOpen((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap border transition-colors ${
+                  isSecondaryActive || moreMenuOpen
+                    ? "border-primary/40 bg-secondary-container/60 text-primary"
+                    : "border-outline-variant/60 bg-surface-low text-on-surface-variant hover:bg-surface-container hover:text-primary"
+                }`}
               >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span>{label}</span>
-              </NavLink>
-            ))}
+                <span>{t.moreModules}</span>
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${moreMenuOpen ? "rotate-180" : ""}`} />
+              </button>
+
+              {moreMenuOpen && (
+                <div className="absolute right-0 mt-2 w-60 rounded-2xl border border-outline-variant/70 bg-surface-lowest p-2 shadow-xl z-40 space-y-1">
+                  {secondaryNavItems.map(({ to, label, icon: Icon }) => (
+                    <NavLink
+                      key={to}
+                      to={to}
+                      onClick={() => setMoreMenuOpen(false)}
+                      className={({ isActive }) =>
+                        `flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition-colors ${
+                          isActive
+                            ? "bg-primary text-white"
+                            : "text-on-surface hover:bg-surface-container hover:text-primary"
+                        }`
+                      }
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <span>{label}</span>
+                    </NavLink>
+                  ))}
+                </div>
+              )}
+            </div>
           </nav>
         </div>
 

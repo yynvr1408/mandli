@@ -271,24 +271,24 @@ export const DashboardPage: React.FC<Props> = ({
           </div>
 
           <div className="flex flex-wrap gap-2.5 shrink-0">
+            <Link
+              to="/simple"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-secondary-fixed px-5 py-3.5 text-sm font-extrabold text-primary shadow-md hover:brightness-95 transition-all"
+            >
+              <Mic className="h-5 w-5" />
+              {t.startCoreFlow}
+            </Link>
             <button
               type="button"
               onClick={hearHisaab}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-secondary-fixed px-5 py-3.5 text-sm font-extrabold text-primary shadow-md hover:brightness-95 transition-all"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white/15 border border-white/25 px-5 py-3.5 text-sm font-extrabold text-white hover:bg-white/25 transition-colors"
             >
-              <Volume2 className="h-5 w-5" />
+              <Volume2 className="h-4 w-4" />
               {t.hearHisaab}
             </button>
             <Link
-              to="/simple"
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white/15 border border-white/25 px-5 py-3.5 text-sm font-extrabold text-white hover:bg-white/25 transition-colors"
-            >
-              <Mic className="h-4 w-4" />
-              {t.navCounter}
-            </Link>
-            <Link
               to="/voice"
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-surface-lowest px-5 py-3.5 text-sm font-extrabold text-primary shadow-md hover:bg-surface-low transition-colors"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-surface-lowest px-4 py-3.5 text-sm font-extrabold text-primary shadow-md hover:bg-surface-low transition-colors"
             >
               {t.navVoice}
             </Link>

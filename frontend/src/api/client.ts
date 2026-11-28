@@ -11,9 +11,35 @@ import type {
   Transaction,
   VoicePipelineResponse,
 } from "../types/mandli";
-import { listPendingOperations, removePendingOperation, type OfflineQueuedOperation } from "./offlineSync";
+import {
+  listPendingOperations,
+  removePendingOperation,
+  saveOfflineCatalog,
+  type OfflineQueuedOperation,
+} from "./offlineSync";
 
-export const DEFAULT_SHOP_ID = "demo-kirana-001";
+const WORKSPACE_STORAGE_KEY = "mandli_sandbox_shop_id";
+
+export function getActiveShopId(): string {
+  if (typeof window === "undefined") return "demo-kirana-001";
+  try {
+    const saved = window.localStorage.getItem(WORKSPACE_STORAGE_KEY);
+    if (saved && /^sandbox-[a-z0-9]{6,24}$/.test(saved)) {
+      return saved;
+    }
+    const rand =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID().replace(/-/g, "").slice(0, 10)
+        : Math.random().toString(36).slice(2, 12).padEnd(8, "0");
+    const created = `sandbox-${rand}`;
+    window.localStorage.setItem(WORKSPACE_STORAGE_KEY, created);
+    return created;
+  } catch {
+    return "demo-kirana-001";
+  }
+}
+
+export const DEFAULT_SHOP_ID = getActiveShopId();
 
 const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
 
@@ -143,14 +169,46 @@ export const mandliApi = {
   getVoiceSamples: () =>
     apiFetch<{ samples: Array<{ language: string; label: string; utterance: string }> }>("/api/v1/voice/samples"),
 
-  getShops: () =>
-    apiFetch<{ shops: any[]; available_business_types: any[] }>("/api/v1/shops"),
+  getShops: (shopId = getActiveShopId()) =>
+    apiFetch<{ shops: any[]; available_business_types: any[] }>(
+      `/api/v1/shops?shop_id=${encodeURIComponent(shopId)}`
+    ),
   updateShopConfig: (shopId: string, businessType: string, defaultLanguage?: string) =>
     apiFetch<any>(`/api/v1/shops/${shopId}/config`, {
       method: "PATCH",
       body: JSON.stringify({ business_type: businessType, default_language: defaultLanguage }),
     }),
-  resetDemoData: () => apiFetch<{ status: string }>("/api/v1/shops/reset-demo", { method: "POST" }),
+  resetDemoData: (shopId = getActiveShopId()) =>
+    apiFetch<{ status: string }>(`/api/v1/shops/reset-demo?shop_id=${encodeURIComponent(shopId)}`, {
+      method: "POST",
+    }),
+  refreshOfflineCatalog: async (shopId = getActiveShopId()): Promise<void> => {
+    try {
+      const [items, customers, aliases] = await Promise.all([
+        apiFetch<Item[]>(`/api/v1/items?shop_id=${encodeURIComponent(shopId)}`),
+        apiFetch<CustomerBalance[]>(`/api/v1/customers?shop_id=${encodeURIComponent(shopId)}`),
+        apiFetch<DialectAlias[]>(`/api/v1/dialect-aliases?shop_id=${encodeURIComponent(shopId)}`),
+      ]);
+      await saveOfflineCatalog({
+        shop_id: shopId,
+        items: items.map((it) => ({
+          id: it.id,
+          name: it.name,
+          unit: it.unit,
+          default_price_paise: it.default_price_paise,
+        })),
+        customers: customers.map((c) => ({ id: c.id, name: c.name })),
+        aliases: aliases.map((a) => ({
+          alias_phrase: a.alias_phrase,
+          target_type: a.target_type,
+          canonical_value: a.canonical_value,
+        })),
+        updated_at: new Date().toISOString(),
+      });
+    } catch {
+      // Ignore network failure while updating offline cache
+    }
+  },
   requestPhoneOtp: (phone: string, shopId = DEFAULT_SHOP_ID) =>
     apiFetch<{ challenge_id: string; phone_e164: string; expires_in_seconds: number; demo_otp_preview: string }>(
       "/api/v1/auth/request-otp",

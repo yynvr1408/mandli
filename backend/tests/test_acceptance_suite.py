@@ -1047,6 +1047,57 @@ def test_26_neon_postgresql_normalization_and_health(client: TestClient) -> None
     assert h["database_connected"] is True
 
 
+def test_27_sandbox_isolation_and_language_registry(client: TestClient) -> None:
+    # Verify two isolated judge sandboxes never collide on balances or transactions
+    box_a = "sandbox-judgea01"
+    box_b = "sandbox-judgeb02"
+
+    shops_a = client.get(f"/api/v1/shops?shop_id={box_a}")
+    assert shops_a.status_code == 200
+    assert shops_a.json()["shops"][0]["id"] == box_a
+
+    # Commit extra ₹500 credit sale only inside sandbox A
+    interp_a = client.post(
+        "/api/v1/voice/interpret",
+        json={
+            "shop_id": box_a,
+            "session_id": "iso-a",
+            "utterance": "Ramesh took 500 rupees of groceries on credit.",
+            "language": "en-IN",
+        },
+    )
+    assert interp_a.status_code == 200
+    conf_a = client.post(
+        "/api/v1/voice/confirm",
+        json={
+            "shop_id": box_a,
+            "session_id": "iso-a",
+            "operation_id": "iso-op-a-001",
+            "command_hash": interp_a.json()["command_hash"],
+            "decision": "confirm",
+        },
+    )
+    assert conf_a.status_code == 200
+    assert conf_a.json()["state"] == "committed"
+
+    ramesh_a = next(c for c in client.get(f"/api/v1/customers?shop_id={box_a}").json() if c["name"] == "Ramesh")
+    ramesh_b = next(c for c in client.get(f"/api/v1/customers?shop_id={box_b}").json() if c["name"] == "Ramesh")
+    assert ramesh_a["outstanding_paise"] == ramesh_b["outstanding_paise"] + 50000
+
+    # Non-sandbox unknown shop ID still fails closed with 404
+    missing = client.get("/api/v1/customers?shop_id=arbitrary-unknown-shop")
+    assert missing.status_code == 404
+
+    # All 23 languages honestly report implemented UI translation while preserving voice capability limits
+    langs = client.get("/api/v1/languages").json()
+    assert langs["total_languages"] == 23
+    assert all(l["ui_translation"] == "implemented" for l in langs["languages"])
+    tamil = next(l for l in langs["languages"] if l["locale"] == "ta-IN")
+    assert tamil["is_prototype_active"] is False
+    assert tamil["speech_recognition_offline"] == "offline_stt_unavailable"
+
+
+
 
 
 

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import { mandliApi } from "./api/client";
+import { getActiveShopId, mandliApi } from "./api/client";
 import { listPendingOperations } from "./api/offlineSync";
 import { Layout } from "./components/Layout";
 import { IntentionProvider } from "./voice/IntentionContext";
@@ -52,7 +52,7 @@ export const App: React.FC = () => {
       if (typeof navigator === "undefined" || navigator.onLine) {
         const p = getLanguagePack(locale);
         const vLang = p.voiceSupported ? p.locale : p.voiceLocaleFallback;
-        void mandliApi.updateShopConfig("demo-kirana-001", businessType, locale).catch(() => {});
+        void mandliApi.updateShopConfig(getActiveShopId(), businessType, locale).catch(() => {});
         void mandliApi
           .getPaymentsOverview()
           .then((ov) =>
@@ -93,6 +93,7 @@ export const App: React.FC = () => {
         elevenlabsTtsAvailable: Boolean(capsRes.elevenlabs_tts_available),
         elevenlabsTeluguAvailable: Boolean(capsRes.elevenlabs_telugu_tts_available),
       });
+      void mandliApi.refreshOfflineCatalog();
     } catch {
       // Offline / unreachable backend handled gracefully
     }
@@ -133,6 +134,9 @@ export const App: React.FC = () => {
   const handleDataChanged = useCallback(() => {
     setRefreshTrigger((t) => t + 1);
     void refreshPending();
+    if (typeof navigator === "undefined" || navigator.onLine) {
+      void mandliApi.refreshOfflineCatalog();
+    }
   }, [refreshPending]);
 
   return (

@@ -159,6 +159,13 @@ export const EN_STRINGS: UiStrings = {
   autoVoiceGuideOn: "Voice Guide On",
   autoVoiceGuideOff: "Voice Guide Muted",
   tapToHear: "Hear Page Brief",
+
+  startCoreFlow: "Demo Core Flow (Speak → Save)",
+  moreModules: "More Modules",
+  stepSpeak: "1. Speak",
+  stepReadBack: "2. Read Back",
+  stepConfirm: "3. Confirm",
+  stepSaved: "4. Saved & Receipt",
 };
 
 export const PRIMARY_PACKS: ScheduledLanguagePack[] = [
@@ -337,6 +344,13 @@ export const PRIMARY_PACKS: ScheduledLanguagePack[] = [
       autoVoiceGuideOn: "పేజీ మాటల సహాయం ఆన్",
       autoVoiceGuideOff: "మాటల సహాయం ఆఫ్",
       tapToHear: "వివరాలు వినండి",
+
+      startCoreFlow: "ముఖ్య వాయిస్ నమోదు (మాట్లాడు → సేవ్)",
+      moreModules: "మరిన్ని విభాగాలు",
+      stepSpeak: "1. మాట్లాడండి",
+      stepReadBack: "2. తిరిగి వినండి",
+      stepConfirm: "3. నిర్ధారించండి",
+      stepSaved: "4. సేవ్ & రసీదు",
     },
   },
   {
@@ -505,6 +519,13 @@ export const PRIMARY_PACKS: ScheduledLanguagePack[] = [
       autoVoiceGuideOn: "बोलकर मदद चालू",
       autoVoiceGuideOff: "बोलकर मदद बंद",
       tapToHear: "इस पेज का सारांश सुनें",
+
+      startCoreFlow: "मुख्य बोलकर बिल (बोलें → सेव)",
+      moreModules: "अन्य विभाग",
+      stepSpeak: "1. बोलें",
+      stepReadBack: "2. सुनकर जांचें",
+      stepConfirm: "3. पक्का करें",
+      stepSaved: "4. सेव व रसीद",
     },
   },
 ];

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import threading
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -8,6 +9,8 @@ from app.models.entities import Shop
 
 DEFAULT_SHOP_ID = "demo-kirana-001"
 DEFAULT_OWNER_ID = "owner-demo-001"
+SANDBOX_SHOP_RE = re.compile(r"^sandbox-[a-z0-9]{6,24}$")
+_SANDBOX_SEED_LOCK = threading.Lock()
 
 
 def sanitize_utterance(text: str, max_length: int = 500) -> str:
@@ -20,8 +23,16 @@ def sanitize_utterance(text: str, max_length: int = 500) -> str:
 
 
 def assert_shop_exists(db: Session, shop_id: str) -> Shop:
-    """Enforce tenant existence and return the active Shop row."""
+    """Enforce tenant existence; lazily provision isolated per-session sandbox clones when requested."""
     shop = db.get(Shop, shop_id)
+    if shop is None and SANDBOX_SHOP_RE.match(shop_id or ""):
+        with _SANDBOX_SEED_LOCK:
+            db.expire_all()
+            shop = db.get(Shop, shop_id)
+            if shop is None:
+                from app.services.seed_service import seed_demo_data
+
+                shop = seed_demo_data(db, shop_id=shop_id, reset=False)
     if shop is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

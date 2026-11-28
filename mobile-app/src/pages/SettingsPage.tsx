@@ -12,7 +12,7 @@ import {
   CheckCircle2,
   Sparkles,
 } from "lucide-react";
-import { DEFAULT_SHOP_ID, mandliApi } from "../api/client";
+import { getActiveShopId, mandliApi } from "../api/client";
 import { getLanguagePack, SCHEDULED_LANGUAGES } from "../i18n/translations";
 import type { DialectAlias } from "../types/mandli";
 import { useIntentionGuide } from "../voice/IntentionContext";
@@ -83,14 +83,14 @@ export const SettingsPage: React.FC<Props> = ({
   }, [shopName, businessType, uiLanguage, voiceLang, publishIntention]);
 
   const switchBusinessType = async (newType: string) => {
-    await mandliApi.updateShopConfig(DEFAULT_SHOP_ID, newType, uiLanguage);
+    await mandliApi.updateShopConfig(getActiveShopId(), newType, uiLanguage);
     onConfigChanged();
   };
 
   const switchLanguage = async (lang: string) => {
     onSelectUiLanguage(lang);
     try {
-      await mandliApi.updateShopConfig(DEFAULT_SHOP_ID, businessType, lang);
+      await mandliApi.updateShopConfig(getActiveShopId(), businessType, lang);
       onConfigChanged();
     } catch {
       // keep local

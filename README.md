@@ -113,16 +113,17 @@ Open **http://localhost:3000** (Vite proxies `/api/*` requests to `http://127.0.
 
 ## Running Automated Tests
 
-### Backend Acceptance & Financial Integrity Tests (25 Tests)
+### Backend Acceptance & Financial Integrity Tests (26 Tests)
 ```bash
 cd backend
 .venv/Scripts/python -m pytest tests -v   # or: pytest tests -v
 ```
 
-### Frontend Typecheck & Production Build
+### Frontend Typecheck, Production Build & Browser E2E Core Flow
 ```bash
 cd frontend
 npm run build
+npm run test:e2e   # runs headless Playwright core flow against http://localhost:3000
 ```
 
 ---

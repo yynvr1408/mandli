@@ -166,6 +166,14 @@ export type UiStrings = {
   autoVoiceGuideOn: string;
   autoVoiceGuideOff: string;
   tapToHear: string;
+
+  // Core Flow Focus & Pipeline
+  startCoreFlow: string;
+  moreModules: string;
+  stepSpeak: string;
+  stepReadBack: string;
+  stepConfirm: string;
+  stepSaved: string;
 };
 
 export interface ScheduledLanguagePack {

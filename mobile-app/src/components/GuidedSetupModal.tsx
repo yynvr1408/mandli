@@ -14,7 +14,7 @@ import {
   MapPin,
   Phone,
 } from "lucide-react";
-import { DEFAULT_SHOP_ID, mandliApi } from "../api/client";
+import { getActiveShopId, mandliApi } from "../api/client";
 import { STATE_LANGUAGE_PRESETS, detectLanguageByGeolocation } from "../i18n/locationLanguage";
 import { SCHEDULED_LANGUAGES, getLanguagePack } from "../i18n/translations";
 import type { LanguageLocale } from "../types/mandli";
@@ -212,7 +212,7 @@ export const GuidedSetupModal: React.FC<Props> = ({
 
   const chooseStoreType = async (newType: string) => {
     try {
-      await mandliApi.updateShopConfig(DEFAULT_SHOP_ID, newType, uiLanguage);
+      await mandliApi.updateShopConfig(getActiveShopId(), newType, uiLanguage);
       onConfigChanged();
     } catch {
       // ignore offline

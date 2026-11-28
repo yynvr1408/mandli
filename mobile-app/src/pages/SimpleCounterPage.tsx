@@ -14,8 +14,8 @@ import {
   Send,
   FileText,
 } from "lucide-react";
-import { mandliApi } from "../api/client";
-import { enqueuePendingOperation, parseOfflineCommand } from "../api/offlineSync";
+import { getActiveShopId, mandliApi } from "../api/client";
+import { enqueuePendingOperation, loadOfflineCatalog, parseOfflineCommand } from "../api/offlineSync";
 import { CustomerReceiptModal } from "../components/CustomerReceiptModal";
 import { ItemCategoryBadge } from "../components/StatusBadges";
 import { getLanguagePack, translateItemLabel } from "../i18n/translations";
@@ -178,7 +178,8 @@ export const SimpleCounterPage: React.FC<Props> = ({
     setStatusNotice(null);
 
     if (!isOnline) {
-      const cmd = parseOfflineCommand(trimmed, lang);
+      const catalog = await loadOfflineCatalog(getActiveShopId());
+      const cmd = parseOfflineCommand(trimmed, lang, catalog);
       setIsProcessing(false);
       if (cmd.missing_fields.length > 0) {
         setOfflinePendingCmd(null);
@@ -286,7 +287,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
         }
         await enqueuePendingOperation({
           operation_id: generateUuid(),
-          shop_id: "demo-kirana-001",
+          shop_id: getActiveShopId(),
           device_id: "web-browser-offline",
           client_event_time: new Date().toISOString(),
           type: (["sale", "purchase", "credit_sale", "repayment", "expense"].includes(offlinePendingCmd.intent)
@@ -299,7 +300,17 @@ export const SimpleCounterPage: React.FC<Props> = ({
           language: offlinePendingCmd.language,
           source_mode: "offline_local_queue",
           notes: offlinePendingCmd.notes,
-          items: [],
+          items: offlinePendingCmd.item
+            ? [
+                {
+                  item_name: offlinePendingCmd.item,
+                  quantity: String(offlinePendingCmd.quantity || 1),
+                  unit: offlinePendingCmd.unit || "pcs",
+                  unit_price_paise:
+                    offlinePendingCmd.unit_price_paise || offlinePendingCmd.total_amount_paise || 0,
+                },
+              ]
+            : [],
           sync_status: "pending",
         });
         setOfflinePendingCmd(null);
@@ -382,8 +393,50 @@ export const SimpleCounterPage: React.FC<Props> = ({
     };
   };
 
+  const activeStep =
+    pipeline?.state === "committed" || pipeline?.state === "query_answered"
+      ? 4
+      : pipeline?.state === "awaiting_confirmation"
+        ? 3
+        : pipeline?.state === "clarifying" || isProcessing
+          ? 2
+          : 1;
+
+  const pipelineSteps = [
+    { num: 1, label: t.stepSpeak },
+    { num: 2, label: t.stepReadBack },
+    { num: 3, label: t.stepConfirm },
+    { num: 4, label: t.stepSaved },
+  ];
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {/* 4-Step Live Core Flow Pipeline Indicator */}
+      <div
+        data-testid="core-flow-pipeline"
+        className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-2xl border border-outline-variant/60 bg-surface-lowest p-2.5 shadow-sm"
+      >
+        {pipelineSteps.map((step) => {
+          const isDone = activeStep > step.num || (step.num === 4 && activeStep === 4);
+          const isCurrent = activeStep === step.num && !(step.num === 4 && activeStep === 4);
+          return (
+            <div
+              key={step.num}
+              data-step-state={isDone ? "done" : isCurrent ? "active" : "idle"}
+              className={`rounded-xl px-3 py-2 text-xs font-extrabold text-center transition-colors border ${
+                isDone
+                  ? "bg-secondary-container/70 border-secondary/40 text-primary"
+                  : isCurrent
+                    ? "bg-primary border-primary text-white shadow-sm"
+                    : "bg-surface-low border-outline-variant/40 text-on-surface-variant"
+              }`}
+            >
+              {step.label}
+            </div>
+          );
+        })}
+      </div>
+
       {/* Top Language Pills + Auto-Listen Toggle */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 shadow-sm">
         <div className="flex items-center gap-2">

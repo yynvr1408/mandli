@@ -7,7 +7,7 @@ import secrets
 from datetime import timedelta
 from typing import Dict
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
@@ -179,8 +179,11 @@ def get_demo_session(db: Session = Depends(get_db)):
 
 
 @router.get("/shops")
-def list_shops(db: Session = Depends(get_db)):
-    shops = list(db.scalars(select(Shop).order_by(Shop.created_at.asc())))
+def list_shops(shop_id: str | None = Query(default=None), db: Session = Depends(get_db)):
+    if shop_id:
+        shops = [assert_shop_exists(db, shop_id)]
+    else:
+        shops = list(db.scalars(select(Shop).order_by(Shop.created_at.asc())))
     loader = BusinessConfigLoader()
     configs = {c.business_type: c.model_dump() for c in loader.list_business_types()}
     return {
@@ -241,7 +244,8 @@ def update_shop_config(shop_id: str, req: SwitchBusinessTypeRequest, db: Session
 
 
 @router.post("/shops/reset-demo")
-def reset_demo(db: Session = Depends(get_db)) -> Dict[str, str]:
-    """Safely restore the initial 30-day simulated demo dataset."""
-    seed_demo_data(db, reset=True)
-    return {"status": "reset_complete", "shop_id": DEFAULT_SHOP_ID}
+def reset_demo(shop_id: str = Query(default=DEFAULT_SHOP_ID), db: Session = Depends(get_db)) -> Dict[str, str]:
+    """Safely restore the initial 30-day simulated demo dataset for the caller workspace."""
+    assert_shop_exists(db, shop_id)
+    seed_demo_data(db, shop_id=shop_id, reset=True)
+    return {"status": "reset_complete", "shop_id": shop_id}

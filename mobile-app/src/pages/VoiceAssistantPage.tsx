@@ -11,8 +11,8 @@ import {
   CheckCircle2,
   MessageSquare,
 } from "lucide-react";
-import { DEFAULT_SHOP_ID, mandliApi } from "../api/client";
-import { enqueuePendingOperation, parseOfflineCommand } from "../api/offlineSync";
+import { getActiveShopId, mandliApi } from "../api/client";
+import { enqueuePendingOperation, loadOfflineCatalog, parseOfflineCommand } from "../api/offlineSync";
 import { UnderstandingCard } from "../components/UnderstandingCard";
 import { VoiceOnlyOverlay } from "../components/VoiceOnlyOverlay";
 import { getLanguagePack } from "../i18n/translations";
@@ -138,7 +138,8 @@ export const VoiceAssistantPage: React.FC<Props> = ({
     setLastSource(source);
 
     if (!isOnline || processingMode === "offline") {
-      const cmd = parseOfflineCommand(trimmed, activeLang);
+      const catalog = await loadOfflineCatalog(getActiveShopId());
+      const cmd = parseOfflineCommand(trimmed, activeLang, catalog);
       setIsProcessing(false);
       if (cmd.missing_fields.length > 0) {
         setOfflinePendingCmd(null);
@@ -273,7 +274,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({
       const cmd = edited || offlinePendingCmd;
       await enqueuePendingOperation({
         operation_id: generateUuid(),
-        shop_id: DEFAULT_SHOP_ID,
+        shop_id: getActiveShopId(),
         device_id: "web-browser-offline",
         client_event_time: new Date().toISOString(),
         type: (["sale", "purchase", "credit_sale", "repayment", "expense"].includes(cmd.intent)
@@ -286,7 +287,16 @@ export const VoiceAssistantPage: React.FC<Props> = ({
         language: cmd.language,
         source_mode: "offline_local_queue",
         notes: cmd.notes,
-        items: [],
+        items: cmd.item
+          ? [
+              {
+                item_name: cmd.item,
+                quantity: String(cmd.quantity || 1),
+                unit: cmd.unit || "pcs",
+                unit_price_paise: cmd.unit_price_paise || cmd.total_amount_paise || 0,
+              },
+            ]
+          : [],
         sync_status: "pending",
       });
       setOfflinePendingCmd(null);

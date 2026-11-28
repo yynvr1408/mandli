@@ -8,9 +8,18 @@ function getAudioContext(): AudioContext | null {
     audioCtx = new Ctx();
   }
   if (audioCtx.state === "suspended") {
-    void audioCtx.resume();
+    void audioCtx.resume().catch(() => undefined);
   }
   return audioCtx;
+}
+
+/** Safely initialize and resume the Web Audio context after a user interaction gesture. */
+export function unlockAudioContext(): void {
+  try {
+    getAudioContext();
+  } catch {
+    // ignore restricted Web Audio environments
+  }
 }
 
 function playTone(freq: number, startOffsetSec: number, durationSec: number, volume = 0.14): void {
