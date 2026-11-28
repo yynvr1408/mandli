@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+
+<html class="h-full" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_blank" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&amp;family=Noto+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100%;margin:0;padding:0;min-height:100%;}body{overscroll-behavior-y:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "surface-container-highest": "#dbe5dc", "on-tertiary-fixed-variant": "#733518", "primary-container": "#245b45", "tertiary-container": "#803f21", "on-surface": "#151e18", "on-surface-variant": "#404944", "surface-variant": "#dbe5dc", "outline-variant": "#c0c9c2", "primary": "#04432f", "surface-container": "#e6f1e7", "secondary-fixed": "#aaf2c7", "error": "#ba1a1a", "background": "#f2fcf2", "secondary-fixed-dim": "#8ed6ac", "on-secondary-fixed-variant": "#005233", "surface-tint": "#326852", "error-container": "#ffdad6", "tertiary": "#63290d", "surface-dim": "#d3ddd3", "tertiary-fixed-dim": "#ffb597", "inverse-on-surface": "#e9f3ea", "on-error": "#ffffff", "on-primary-container": "#98d1b5", "surface-bright": "#f2fcf2", "outline": "#707973", "on-secondary-fixed": "#002112", "on-primary-fixed-variant": "#17503b", "surface-container-low": "#ecf6ed", "on-tertiary": "#ffffff", "primary-fixed": "#b5efd2", "inverse-primary": "#9ad3b7", "secondary-container": "#a7efc5", "on-secondary-container": "#286f4d", "on-secondary": "#ffffff", "surface-container-high": "#e1ebe1", "on-tertiary-container": "#ffb292", "primary-fixed-dim": "#9ad3b7", "secondary": "#236b49", "on-background": "#151e18", "surface-container-lowest": "#ffffff", "inverse-surface": "#29332c", "on-primary": "#ffffff", "on-primary-fixed": "#002115", "on-tertiary-fixed": "#360f00", "surface": "#f2fcf2", "on-error-container": "#93000a", "tertiary-fixed": "#ffdbcd" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "space-sm": "0.5rem", "space-xl": "1.5rem", "margin": "1.5rem", "space-md": "0.75rem", "margin-mobile": "1rem", "space-xs": "0.25rem", "space-lg": "1rem", "gutter-mobile": "0.75rem", "gutter": "1rem" }, "fontFamily": { "headline-lg": ["Manrope"], "body-md": ["Noto Sans"], "body-sm": ["Noto Sans"], "headline-xl": ["Manrope"], "headline-sm": ["Manrope"], "label-md": ["Noto Sans"], "headline-lg-mobile": ["Manrope"], "label-lg": ["Noto Sans"], "label-sm": ["Noto Sans"], "amount-display": ["Manrope"], "amount-display-mobile": ["Manrope"], "headline-xl-mobile": ["Manrope"], "headline-md": ["Manrope"], "body-lg": ["Noto Sans"] }, "fontSize": { "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }], "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }], "headline-xl": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "headline-sm": ["16px", { "lineHeight": "22px", "fontWeight": "600" }], "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "600" }], "headline-lg-mobile": ["20px", { "lineHeight": "28px", "fontWeight": "700" }], "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }], "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "500" }], "amount-display": ["32px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }], "amount-display-mobile": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "headline-xl-mobile": ["26px", { "lineHeight": "34px", "letterSpacing": "-0.01em", "fontWeight": "700" }], "headline-md": ["18px", { "lineHeight": "24px", "fontWeight": "600" }], "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }] } } } };</script></head><body class="bg-surface font-body-md text-on-surface antialiased flex flex-col min-h-full"><main class="flex-1 w-full bg-surface pt-safe pb-safe"><div class="flex flex-col w-full px-margin-mobile pb-space-xl">
+<!-- Top Progress Indicator (Screen 02 of 09) -->
+<div class="flex items-center justify-between py-space-sm">
+<div class="flex items-center space-x-space-xs">
+<span class="w-7 h-1.5 rounded-full bg-primary"></span>
+<span class="w-7 h-1.5 rounded-full bg-primary"></span>
+<span class="w-2.5 h-1.5 rounded-full bg-surface-container-highest"></span>
+<span class="w-2.5 h-1.5 rounded-full bg-surface-container-highest"></span>
+<span class="w-2.5 h-1.5 rounded-full bg-surface-container-highest"></span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">దశ 2 / 9 (Step 2 of 9)</span>
+</div>
+<!-- Mandli Brand Header -->
+<div class="flex items-center space-x-space-md py-space-md">
+<div class="w-12 h-12 rounded-xl bg-surface-container-lowest p-2 shadow-sm flex items-center justify-center flex-shrink-0">
+<img alt="Mandli Brand Logo" class="w-full h-full object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrBOQGitoaG4PEUGJVslYZV0kCWaKFSsGX45rGK6EpICPEqHQqLRFQ9hZZxtpdXcEtTNSsLpKSNNWA9r6rJiHJzk6FQLuHTap_6VL9B67q4g-a2QB6wN-grCUVCwtX57G95ZUzHWFrpXOk-aJJgLTEdjAKCO9eN3YVGBlqGhT9iRQPInAW-KUmUTK0eWSKWXlUROT2BgCixG0ERc8tedk4PoLPTNULtIZ82sHh3XKaI"/>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center space-x-1.5">
+<span class="font-headline-lg-mobile text-headline-lg-mobile text-primary tracking-tight">మండ్లీ</span>
+<span class="font-label-md text-label-md text-on-surface-variant font-semibold uppercase tracking-wider">Mandli</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Your Business. Your Language. Your Voice.</p>
+</div>
+</div>
+<!-- Warm Welcome Greeting -->
+<div class="rounded-xl bg-surface-container p-space-md mb-space-md">
+<div class="flex items-start space-x-space-sm">
+<span class="material-symbols-outlined text-primary text-xl flex-shrink-0 mt-0.5" style="font-variation-settings: 'FILL' 1;">waving_hand</span>
+<div>
+<p class="font-headline-sm text-headline-sm text-on-surface">నమస్కారం! Welcome to Mandli</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Let's tune your voice ledger in just 2 quick practice steps.</p>
+</div>
+</div>
+</div>
+<!-- Section 1: Regional Language Auto-Detection Card -->
+<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm mb-space-lg">
+<div class="flex items-center justify-between mb-space-xs">
+<div class="flex items-center space-x-space-xs">
+<span class="material-symbols-outlined text-secondary text-lg" style="font-variation-settings: 'FILL' 1;">location_on</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-semibold uppercase">Vijayawada, AP Detected</span>
+</div>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">
+        ఆటో గుర్తింపు
+      </span>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-surface mt-1">
+      తెలుగు భాషను గుర్తించాము
+    </h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+      We detected Telugu based on your location in Vijayawada, Andhra Pradesh.
+    </p>
+<!-- Vernacular Audio Preview Player Box -->
+<div class="mt-space-md rounded-lg bg-surface-container-low p-space-sm flex items-center justify-between">
+<div class="flex items-center space-x-space-sm min-w-0">
+<button aria-label="Play audio sample" class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center flex-shrink-0 shadow-sm active:scale-95 transition-transform" id="audio-sample-btn" type="button">
+<span class="material-symbols-outlined text-xl" id="audio-icon" style="font-variation-settings: 'FILL' 1;">volume_up</span>
+</button>
+<div class="min-w-0">
+<p class="font-label-md text-label-md text-on-surface font-semibold truncate">వాయిస్ వినండి (Hear Audio Sample)</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">"రమేష్ ఖాతాలో ₹850 జమ చేయండి"</p>
+</div>
+</div>
+<!-- Animated Audio Waveform Mock -->
+<div class="flex items-center space-x-1 pl-2 flex-shrink-0" id="soundwave-bars">
+<span class="w-1 h-3 rounded-full bg-primary/40 transition-all duration-300"></span>
+<span class="w-1 h-5 rounded-full bg-primary transition-all duration-300"></span>
+<span class="w-1 h-2 rounded-full bg-primary/60 transition-all duration-300"></span>
+<span class="w-1 h-6 rounded-full bg-primary transition-all duration-300"></span>
+<span class="w-1 h-3.5 rounded-full bg-primary/50 transition-all duration-300"></span>
+</div>
+</div>
+<!-- Confirmation / Switch Action Row -->
+<div class="mt-space-md flex flex-col space-y-space-xs">
+<button class="w-full h-12 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg font-semibold flex items-center justify-center space-x-space-xs shadow-sm active:scale-[0.99] transition-transform" type="button">
+<span class="material-symbols-outlined text-lg" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span>Confirm Telugu (తెలుగు ఖాయం చేయండి)</span>
+</button>
+<button class="w-full py-2.5 rounded-lg bg-surface text-on-surface-variant hover:text-on-surface font-label-md text-label-md font-medium flex items-center justify-center space-x-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-base">translate</span>
+<span>Change Language (22 Indian Languages + English)</span>
+</button>
+</div>
+</div>
+<!-- Section 2: Guided First Practice Section -->
+<div class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm mb-space-lg">
+<div class="flex items-center justify-between">
+<div class="flex items-center space-x-space-xs">
+<span class="material-symbols-outlined text-primary text-lg" style="font-variation-settings: 'FILL' 1;">mic</span>
+<span class="font-label-sm text-label-sm text-primary font-bold uppercase tracking-wider">మొదటి సాధన • Practice Step</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-md">
+        టెస్ట్ మోడ్ (Safe)
+      </span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mt-space-xs">
+      Try recording your first transaction with voice!
+    </h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+      మీ మొదటి లావాదేవీని మాట్లాడి రికార్డ్ చేయండి. No typing needed.
+    </p>
+<!-- Practice Phrase Banner with Visual Cue -->
+<div class="mt-space-md rounded-xl bg-surface-container-high p-space-md">
+<div class="flex items-start space-x-space-sm">
+<div class="w-7 h-7 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center flex-shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-sm">record_voice_over</span>
+</div>
+<div class="min-w-0">
+<p class="font-label-sm text-label-sm text-primary font-semibold">స్పష్టంగా ఇలా మాట్లాడండి (Say this):</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-1">
+            "రమేష్ ₹850 అప్పు తీసుకున్నాడు"
+          </p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 italic">
+            or say: "Ramesh took ₹850 on credit"
+          </p>
+</div>
+</div>
+</div>
+<!-- Big Center Voice Orb Button with Pulsing Aura Ring -->
+<div class="py-space-xl flex flex-col items-center justify-center">
+<div class="relative flex items-center justify-center">
+<!-- Outer Glowing Pulse Ring -->
+<div class="absolute w-24 h-24 rounded-full bg-primary-fixed animate-ping opacity-40" id="mic-pulse-ring"></div>
+<div class="absolute w-20 h-20 rounded-full bg-secondary-fixed-dim/40 animate-pulse"></div>
+<!-- 68px Mic Action Target -->
+<button class="relative z-10 w-[68px] h-[68px] rounded-full bg-primary text-on-primary flex flex-col items-center justify-center shadow-lg active:scale-95 transition-all" id="practice-mic-btn" type="button">
+<span class="material-symbols-outlined text-3xl" id="mic-icon" style="font-variation-settings: 'FILL' 1;">mic</span>
+</button>
+</div>
+<div class="mt-space-md text-center">
+<p class="font-label-lg text-label-lg font-bold text-primary" id="mic-status-label">
+          Tap to Speak (మాట్లాడటానికి నొక్కండి)
+        </p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+          Press once and read the practice line above
+        </p>
+</div>
+</div>
+<!-- Live Auto-Fill Simulated Ledger Card Preview -->
+<div class="rounded-xl bg-surface-container-low p-space-md">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase font-semibold">
+          స్మార్ట్ డిటెక్షన్ ప్రివ్యూ • Instant Formless Auto-Fill
+        </span>
+<span class="font-label-sm text-label-sm text-primary font-bold inline-flex items-center space-x-1" id="detection-badge">
+<span class="w-1.5 h-1.5 rounded-full bg-primary inline-block"></span>
+<span>లైవ్ సిమ్యులేషన్</span>
+</span>
+</div>
+<!-- Result Visual Breakdown -->
+<div class="space-y-space-xs">
+<!-- Customer Extracted -->
+<div class="bg-surface-container-lowest rounded-lg p-2.5 flex items-center justify-between">
+<div class="flex items-center space-x-space-sm min-w-0">
+<div class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-primary font-bold font-headline-sm text-headline-sm flex-shrink-0">
+              ర
+            </div>
+<div class="min-w-0">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Customer (ఖాతాదారుడు)</p>
+<p class="font-headline-sm text-headline-sm text-on-surface truncate" id="parsed-customer">రమేష్ (Ramesh)</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-primary text-base flex-shrink-0">check</span>
+</div>
+<!-- Amount & Transaction Direction Grid -->
+<div class="grid grid-cols-2 gap-space-xs">
+<!-- Amount -->
+<div class="bg-surface-container-lowest rounded-lg p-2.5">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Amount (మొత్తం)</p>
+<div class="flex items-baseline space-x-0.5 mt-0.5">
+<span class="font-headline-sm text-headline-sm text-tertiary font-bold">₹</span>
+<span class="font-amount-display-mobile text-amount-display-mobile text-tertiary" id="parsed-amount">850</span>
+</div>
+</div>
+<!-- Ledger Type: Udhaar -->
+<div class="bg-tertiary-fixed rounded-lg p-2.5 flex flex-col justify-between">
+<p class="font-label-sm text-label-sm text-on-tertiary-fixed font-semibold">Ledger Tag (రకం)</p>
+<div class="flex items-center space-x-1 mt-0.5">
+<span class="material-symbols-outlined text-tertiary text-lg font-bold">north_east</span>
+<span class="font-label-lg text-label-lg text-tertiary font-bold" id="parsed-type">ఉధార్ (Udhaar)</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Zero-Form Explainer -->
+<div class="mt-space-sm flex items-center space-x-1.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-base text-primary">auto_awesome</span>
+<p class="font-body-sm text-body-sm">
+          No typing required. Mandli instantly splits contact, number &amp; balance debit.
+        </p>
+</div>
+</div>
+</div>
+<!-- Trust & Security Badges -->
+<div class="rounded-xl bg-surface-container-high p-space-md mb-space-lg">
+<div class="flex items-center space-x-space-sm mb-space-xs">
+<span class="material-symbols-outlined text-primary text-xl" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+<h4 class="font-label-lg text-label-lg text-on-surface font-bold">100% వ్యాపార భద్రత (Business Trust)</h4>
+</div>
+<div class="grid grid-cols-3 gap-space-xs mt-space-sm pt-space-xs">
+<div class="flex flex-col items-center text-center p-2 rounded-lg bg-surface-container-lowest">
+<span class="material-symbols-outlined text-primary text-lg mb-1">lock</span>
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">100% Secure</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">ఖాతా సురక్షితం</span>
+</div>
+<div class="flex flex-col items-center text-center p-2 rounded-lg bg-surface-container-lowest">
+<span class="material-symbols-outlined text-primary text-lg mb-1">wifi_off</span>
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">Works Offline</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">నెట్ లేకుండానే</span>
+</div>
+<div class="flex flex-col items-center text-center p-2 rounded-lg bg-surface-container-lowest">
+<span class="material-symbols-outlined text-primary text-lg mb-1">password</span>
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">No Passwords</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">పాస్‌వర్డ్ అవసరం లేదు</span>
+</div>
+</div>
+</div>
+<!-- Primary Finish Setup Navigation Call to Action -->
+<div class="w-full">
+<button class="w-full h-12 rounded-lg bg-primary text-on-primary font-label-lg text-label-lg font-bold flex items-center justify-center space-x-space-sm shadow-md active:scale-[0.99] transition-transform" type="button">
+<span>Complete Setup &amp; Go to Shop (షాపు ప్రారంభించండి)</span>
+<span class="material-symbols-outlined text-lg">arrow_forward</span>
+</button>
+<p class="text-center font-body-sm text-body-sm text-on-surface-variant mt-2">
+      You can re-train voice or switch dialect anytime in Settings.
+    </p>
+</div>
+</div>
+<script>
+  // Simple interactive vernacular delight micro-interaction
+  (function() {
+    var micBtn = document.getElementById('practice-mic-btn');
+    var pulseRing = document.getElementById('mic-pulse-ring');
+    var micLabel = document.getElementById('mic-status-label');
+    var micIcon = document.getElementById('mic-icon');
+    var customerEl = document.getElementById('parsed-customer');
+    var amountEl = document.getElementById('parsed-amount');
+    var audioSampleBtn = document.getElementById('audio-sample-btn');
+    var audioIcon = document.getElementById('audio-icon');
+    var soundwave = document.getElementById('soundwave-bars');
+
+    var isListening = false;
+    var isPlayingSample = false;
+
+    if (micBtn) {
+      micBtn.addEventListener('click', function() {
+        isListening = !isListening;
+        if (isListening) {
+          micBtn.classList.remove('bg-primary');
+          micBtn.classList.add('bg-tertiary');
+          pulseRing.classList.remove('bg-primary-fixed');
+          pulseRing.classList.add('bg-tertiary-fixed');
+          micIcon.textContent = 'graphic_eq';
+          micLabel.textContent = 'వింటున్నాము... (Listening in Telugu)';
+          micLabel.classList.remove('text-primary');
+          micLabel.classList.add('text-tertiary');
+
+          setTimeout(function() {
+            if (customerEl && amountEl) {
+              customerEl.textContent = 'రమేష్ (Ramesh) • ధృవీకరించబడింది';
+              amountEl.textContent = '850.00';
+            }
+            micBtn.classList.remove('bg-tertiary');
+            micBtn.classList.add('bg-primary');
+            pulseRing.classList.add('bg-primary-fixed');
+            pulseRing.classList.remove('bg-tertiary-fixed');
+            micIcon.textContent = 'check';
+            micLabel.textContent = 'లావాదేవీ సిద్ధంగా ఉంది! (Captured Successfully)';
+            micLabel.classList.remove('text-tertiary');
+            micLabel.classList.add('text-primary');
+            isListening = false;
+          }, 1800);
+        }
+      });
+    }
+
+    if (audioSampleBtn) {
+      audioSampleBtn.addEventListener('click', function() {
+        isPlayingSample = !isPlayingSample;
+        if (isPlayingSample) {
+          audioIcon.textContent = 'pause';
+          if (soundwave) {
+            Array.from(soundwave.children).forEach(function(bar, idx) {
+              bar.style.transform = 'scaleY(' + (1.5 + (idx % 3) * 0.5) + ')';
+            });
+          }
+          setTimeout(function() {
+            audioIcon.textContent = 'volume_up';
+            if (soundwave) {
+              Array.from(soundwave.children).forEach(function(bar) {
+                bar.style.transform = 'scaleY(1)';
+              });
+            }
+            isPlayingSample = false;
+          }, 2400);
+        } else {
+          audioIcon.textContent = 'volume_up';
+          if (soundwave) {
+            Array.from(soundwave.children).forEach(function(bar) {
+              bar.style.transform = 'scaleY(1)';
+            });
+          }
+        }
+      });
+    }
+  })();
+</script></main></body></html>

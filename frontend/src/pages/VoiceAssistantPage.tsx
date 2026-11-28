@@ -9,6 +9,7 @@ import {
   Keyboard,
   AlertCircle,
   CheckCircle2,
+  MessageSquare,
 } from "lucide-react";
 import { DEFAULT_SHOP_ID, mandliApi } from "../api/client";
 import { enqueuePendingOperation, parseOfflineCommand } from "../api/offlineSync";
@@ -66,6 +67,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({
 
   const [pipeline, setPipeline] = useState<VoicePipelineResponse | null>(null);
   const [offlinePendingCmd, setOfflinePendingCmd] = useState<ExtractedCommand | null>(null);
+  const [history, setHistory] = useState<Array<{ utterance: string; reply: string }>>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [ttsNotice, setTtsNotice] = useState<string | null>(null);
   const [samples, setSamples] = useState<Array<{ language: string; label: string; utterance: string }>>([]);
@@ -99,6 +101,10 @@ export const VoiceAssistantPage: React.FC<Props> = ({
     setTtsNotice(res.spoken ? null : res.reason || null);
   };
 
+  const pushHistory = (utterance: string, reply: string) => {
+    setHistory((prev) => [{ utterance, reply }, ...prev].slice(0, 5));
+  };
+
   const submitUtterance = async (
     text: string,
     source: InputSource,
@@ -113,20 +119,20 @@ export const VoiceAssistantPage: React.FC<Props> = ({
     setIsProcessing(true);
     setLastSource(source);
 
-    // Offline local fallback when network or offline mode selected
     if (!isOnline || processingMode === "offline") {
       const cmd = parseOfflineCommand(trimmed, activeLang);
       setIsProcessing(false);
       if (cmd.missing_fields.length > 0) {
         setOfflinePendingCmd(null);
+        const msg = `Please tell me the ${cmd.missing_fields.join(" and ")}.`;
         setPipeline({
           state: "clarifying",
           language: activeLang,
           command: cmd,
           command_hash: null,
           clarification_question: `Please include customer name & amount (for example: Ramesh, 850 rupees).`,
-          readback_text: `Please tell me the ${cmd.missing_fields.join(" and ")}.`,
-          response_text: `Please tell me the ${cmd.missing_fields.join(" and ")}.`,
+          readback_text: msg,
+          response_text: msg,
           transaction: null,
           query_result: null,
           reminder: null,
@@ -134,6 +140,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({
           extractor_mode: "offline_browser_local_parser",
           llm_notice: "Offline mode — saved entries sync automatically when connected.",
         });
+        pushHistory(trimmed, msg);
         return;
       }
       setOfflinePendingCmd(cmd);
@@ -155,7 +162,8 @@ export const VoiceAssistantPage: React.FC<Props> = ({
         extractor_mode: "offline_browser_local_parser",
         llm_notice: "Offline mode — saved on this device until connected.",
       });
-      speakAndNote(readback, activeLang);
+      pushHistory(trimmed, readback);
+      void speakAndNote(readback, activeLang);
       return;
     }
 
@@ -170,7 +178,8 @@ export const VoiceAssistantPage: React.FC<Props> = ({
       });
       setOfflinePendingCmd(null);
       setPipeline(resp);
-      speakAndNote(resp.readback_text, resp.language || activeLang);
+      pushHistory(trimmed, resp.response_text);
+      void speakAndNote(resp.readback_text, resp.language || activeLang);
       if (resp.state === "committed" || resp.state === "cancelled") {
         onDataChanged();
       }
@@ -242,7 +251,6 @@ export const VoiceAssistantPage: React.FC<Props> = ({
     setIsProcessing(true);
     setErrorMsg(null);
 
-    // Offline IndexedDB Queue path
     if (offlinePendingCmd) {
       const cmd = edited || offlinePendingCmd;
       await enqueuePendingOperation({
@@ -288,7 +296,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({
         edited_command: edited,
       });
       setPipeline(res);
-      speakAndNote(res.response_text, res.language);
+      void speakAndNote(res.response_text, res.language, res.state);
       onDataChanged();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Could not confirm operation.");
@@ -316,7 +324,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({
         decision: "cancel",
       });
       setPipeline(res);
-      speakAndNote(res.response_text, res.language);
+      void speakAndNote(res.response_text, res.language, res.state);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Cancel failed.");
     } finally {
@@ -340,14 +348,16 @@ export const VoiceAssistantPage: React.FC<Props> = ({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl md:text-2xl font-extrabold text-slate-900">{t.voiceDeskTitle}</h2>
-          <p className="text-xs md:text-sm text-slate-500">{t.voiceDeskSubtitle}</p>
+          <h1 className="text-xl md:text-2xl font-display font-extrabold text-on-surface">
+            {t.voiceDeskTitle}
+          </h1>
+          <p className="text-xs md:text-sm text-on-surface-variant">{t.voiceDeskSubtitle}</p>
         </div>
 
         <button
           type="button"
           onClick={() => setVoiceOnlyOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-slate-800"
+          className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-primary-container transition-colors"
         >
           <Maximize2 className="h-4 w-4" />
           Voice-Only Fullscreen
@@ -355,256 +365,280 @@ export const VoiceAssistantPage: React.FC<Props> = ({
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
-      <div className="lg:col-span-6 space-y-5">
-      {/* Controls Bar */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div>
-            <label className="block text-xs font-semibold text-slate-500 mb-1">Language</label>
-            <select
-              value={language}
-              onChange={(e) => {
-                const nextLang = e.target.value as LanguageLocale;
-                setLanguage(nextLang);
-                if (
-                  pipeline &&
-                  (pipeline.state === "awaiting_confirmation" || pipeline.state === "query_answered") &&
-                  pipeline.command?.raw_utterance &&
-                  isOnline
-                ) {
-                  void submitUtterance(pipeline.command.raw_utterance, "manual_entry", speechConfidence, nextLang);
-                }
-              }}
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-900"
-            >
-              <option value="en-IN">English (en-IN)</option>
-              <option value="hi-IN">हिन्दी Hindi (hi-IN)</option>
-              <option value="te-IN">తెలుగు Telugu (te-IN)</option>
-            </select>
-          </div>
+        <div className="lg:col-span-6 space-y-5">
+          {/* Controls Bar */}
+          <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label className="block text-xs font-bold text-on-surface-variant mb-1">Language</label>
+                <select
+                  value={language}
+                  onChange={(e) => {
+                    const nextLang = e.target.value as LanguageLocale;
+                    setLanguage(nextLang);
+                    if (
+                      pipeline &&
+                      (pipeline.state === "awaiting_confirmation" || pipeline.state === "query_answered") &&
+                      pipeline.command?.raw_utterance &&
+                      isOnline
+                    ) {
+                      void submitUtterance(
+                        pipeline.command.raw_utterance,
+                        "manual_entry",
+                        speechConfidence,
+                        nextLang
+                      );
+                    }
+                  }}
+                  className="w-full rounded-xl border border-outline-variant bg-surface-low px-3 py-2.5 text-sm font-bold text-on-surface"
+                >
+                  <option value="en-IN">English (en-IN)</option>
+                  <option value="hi-IN">हिन्दी Hindi (hi-IN)</option>
+                  <option value="te-IN">తెలుగు Telugu (te-IN)</option>
+                </select>
+              </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-500 mb-1">Processing Mode</label>
-            <select
-              value={processingMode}
-              onChange={(e) => setProcessingMode(e.target.value as ProcessingMode)}
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-900"
-            >
-              <option value="automatic">Automatic (Recommended)</option>
-              <option value="online">Online Voice</option>
-              <option value="offline">Offline / Local Queue</option>
-            </select>
-          </div>
+              <div>
+                <label className="block text-xs font-bold text-on-surface-variant mb-1">Processing Mode</label>
+                <select
+                  value={processingMode}
+                  onChange={(e) => setProcessingMode(e.target.value as ProcessingMode)}
+                  className="w-full rounded-xl border border-outline-variant bg-surface-low px-3 py-2.5 text-sm font-bold text-on-surface"
+                >
+                  <option value="automatic">Automatic (Recommended)</option>
+                  <option value="online">Online Voice</option>
+                  <option value="offline">Offline / Local Queue</option>
+                </select>
+              </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-500 mb-1">Active Input Status</label>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-bold text-indigo-700 truncate">
-              {activeInputStatus}
+              <div>
+                <label className="block text-xs font-bold text-on-surface-variant mb-1">Input Status</label>
+                <div className="rounded-xl border border-secondary/30 bg-secondary-container/40 px-3 py-2.5 text-xs font-extrabold text-primary truncate">
+                  {activeInputStatus}
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
 
-        {/* Big Mic Control + Input Box */}
-        <div className="flex flex-col items-center gap-4 pt-2 sm:flex-row">
-          <button
-            type="button"
-            onClick={handleToggleMic}
-            disabled={isProcessing}
-            className={`flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full border-4 shadow-md transition-all active:scale-95 ${
-              isListening
-                ? "border-rose-300 bg-rose-600 text-white animate-pulse"
-                : "border-indigo-200 bg-indigo-600 text-white hover:bg-indigo-700"
-            }`}
-            aria-label={isListening ? "Stop Recording" : "Start Recording"}
-          >
-            {isListening ? <MicOff className="h-7 w-7" /> : <Mic className="h-7 w-7" />}
-            <span className="mt-1 text-[10px] font-bold uppercase">{isListening ? "Stop" : "Speak"}</span>
-          </button>
-
-          <form
-            className="flex-1 w-full space-y-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submitUtterance(
-                inputText,
-                externalDictation ? "external_dictation" : "manual_entry",
-                null
-              );
-            }}
-          >
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={interimText || inputText}
-                onChange={(e) => {
-                  setInterimText("");
-                  setInputText(e.target.value);
-                  setSpeechConfidence(null);
-                }}
-                placeholder="Speak or type e.g. 'Ramesh took 850 rupees of groceries on credit.'"
-                className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
-              />
+            {/* Big Mic Control + Input Box */}
+            <div className="flex flex-col items-center gap-4 pt-2 sm:flex-row">
               <button
-                type="submit"
-                disabled={isProcessing || !(interimText || inputText).trim()}
-                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
-              >
-                <Send className="h-4 w-4" />
-                Send
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-              <label className="inline-flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={externalDictation}
-                  onChange={(e) => setExternalDictation(e.target.checked)}
-                  className="rounded border-slate-300 text-indigo-600"
-                />
-                <Keyboard className="h-3.5 w-3.5" />
-                Using keyboard voice typing
-              </label>
-              {!sttSupported && (
-                <span className="text-amber-700 font-medium">
-                  Type or tap a sample command below
-                </span>
-              )}
-            </div>
-          </form>
-        </div>
-
-        {/* Sample Voice Chips */}
-        <div>
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 mb-2">
-            <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
-            Try instant demo commands (English, हिन्दी, తెలుగు):
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {samples.map((s) => (
-              <button
-                key={s.label + s.utterance}
                 type="button"
-                onClick={() => {
-                  const targetLang = s.language as LanguageLocale;
-                  setLanguage(targetLang);
-                  setInputText(s.utterance);
-                  setSpeechConfidence(null);
-                  void submitUtterance(s.utterance, "manual_entry", null, targetLang);
-                }}
-                className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 text-left"
+                onClick={handleToggleMic}
+                disabled={isProcessing}
+                className={`flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full border-4 shadow-lg transition-all active:scale-95 ${
+                  isListening
+                    ? "border-tertiary-fixed bg-tertiary-container text-white animate-pulse"
+                    : "border-secondary-fixed bg-gradient-to-br from-primary to-primary-container text-white hover:brightness-110"
+                }`}
+                aria-label={isListening ? "Stop Recording" : "Start Recording"}
               >
-                <span className="font-bold text-indigo-600 mr-1">{s.label}:</span>
-                {s.utterance}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      </div>
-
-      <div className="lg:col-span-6 space-y-5">
-      {errorMsg && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-          <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
-      {ttsNotice && (
-        <div className="rounded-xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-xs text-slate-600">
-          {ttsNotice}
-        </div>
-      )}
-
-      {/* Pipeline State Output */}
-      {pipeline?.state === "awaiting_confirmation" && pipeline.command && (
-        <UnderstandingCard
-          command={pipeline.command}
-          readbackText={pipeline.readback_text}
-          inputSource={lastSource}
-          busy={isProcessing}
-          onConfirm={handleConfirm}
-          onCancel={handleCancel}
-          onReplayReadback={(txt) => speakAndNote(txt, pipeline.language)}
-        />
-      )}
-
-      {pipeline && pipeline.state !== "awaiting_confirmation" && (
-        <div
-          className={`rounded-2xl border p-5 shadow-sm ${
-            pipeline.state === "committed"
-              ? "border-emerald-200 bg-emerald-50"
-              : pipeline.state === "cancelled"
-                ? "border-slate-200 bg-slate-100"
-                : pipeline.state === "clarifying"
-                  ? "border-amber-300 bg-amber-50"
-                  : pipeline.state === "error"
-                    ? "border-rose-200 bg-rose-50"
-                    : "border-indigo-200 bg-white"
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-600">
-              {pipeline.state === "committed" && <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
-              <span>{pipeline.state.replace(/_/g, " ")}</span>
-              {pipeline.idempotent_replay && (
-                <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] text-indigo-700">
-                  Already Saved
+                {isListening ? <MicOff className="h-7 w-7" /> : <Mic className="h-7 w-7" />}
+                <span className="mt-1 text-[10px] font-extrabold uppercase">
+                  {isListening ? "Stop" : "Speak"}
                 </span>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => speakAndNote(pipeline.response_text, pipeline.language)}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700"
-            >
-              <Volume2 className="h-3.5 w-3.5" /> Speak
-            </button>
-          </div>
-          <p className="mt-2 text-base font-bold text-slate-900">{pipeline.response_text}</p>
+              </button>
 
-          {/* Render query records table if present */}
-          {pipeline.query_result?.records && Array.isArray(pipeline.query_result.records) && pipeline.query_result.records.length > 0 && (
-            <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white">
-              <table className="min-w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-600">
-                  <tr>
-                    <th className="px-3 py-2 font-bold">Name / Item</th>
-                    <th className="px-3 py-2 font-bold">Details</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {pipeline.query_result.records.slice(0, 8).map((rec: any, idx: number) => (
-                    <tr key={idx}>
-                      <td className="px-3 py-2 font-semibold text-slate-900">
-                        {rec.name || rec.item_name || "Record"}
-                      </td>
-                      <td className="px-3 py-2 text-slate-700">
-                        {rec.outstanding_paise != null && `Balance: ${formatINR(rec.outstanding_paise)}`}
-                        {rec.stock_quantity != null && `Stock: ${rec.stock_quantity} ${rec.unit || ""}`}
-                        {rec.revenue_paise != null && `Sold ${rec.quantity} ${rec.unit || ""} (${formatINR(rec.revenue_paise)})`}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <form
+                className="flex-1 w-full space-y-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void submitUtterance(
+                    inputText,
+                    externalDictation ? "external_dictation" : "manual_entry",
+                    null
+                  );
+                }}
+              >
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={interimText || inputText}
+                    onChange={(e) => {
+                      setInterimText("");
+                      setInputText(e.target.value);
+                      setSpeechConfidence(null);
+                    }}
+                    placeholder="Speak or type e.g. 'Ramesh took 850 rupees of groceries on credit.'"
+                    className="flex-1 rounded-xl border border-outline-variant bg-surface-low px-4 py-3 text-sm font-medium text-on-surface focus:border-primary focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isProcessing || !(interimText || inputText).trim()}
+                    className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white hover:bg-primary-container disabled:opacity-50"
+                  >
+                    <Send className="h-4 w-4" />
+                    Send
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={externalDictation}
+                      onChange={(e) => setExternalDictation(e.target.checked)}
+                      className="rounded border-outline-variant text-primary focus:ring-primary"
+                    />
+                    <Keyboard className="h-3.5 w-3.5" />
+                    Using keyboard voice typing
+                  </label>
+                  {!sttSupported && (
+                    <span className="text-tertiary font-semibold">Type or tap a sample command below</span>
+                  )}
+                </div>
+              </form>
+            </div>
+
+            {/* Sample Voice Chips */}
+            <div className="pt-1 border-t border-outline-variant/30">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-on-surface-variant mb-2">
+                <Sparkles className="h-3.5 w-3.5 text-secondary" />
+                Try instant demo commands (English, हिन्दी, తెలుగు):
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {samples.map((s) => (
+                  <button
+                    key={s.label + s.utterance}
+                    type="button"
+                    onClick={() => {
+                      const targetLang = s.language as LanguageLocale;
+                      setLanguage(targetLang);
+                      setInputText(s.utterance);
+                      setSpeechConfidence(null);
+                      void submitUtterance(s.utterance, "manual_entry", null, targetLang);
+                    }}
+                    className="rounded-full border border-outline-variant/60 bg-surface-low px-3 py-1.5 text-xs font-semibold text-on-surface hover:border-primary hover:bg-surface-container text-left transition-colors"
+                  >
+                    <span className="font-extrabold text-primary mr-1">{s.label}:</span>
+                    {s.utterance}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {history.length > 0 && (
+            <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-4 shadow-sm space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+                <MessageSquare className="h-3.5 w-3.5 text-primary" />
+                Recent Voice Desk Turns
+              </div>
+              <div className="space-y-2">
+                {history.map((item, idx) => (
+                  <div key={idx} className="rounded-2xl bg-surface-low px-3.5 py-2.5 text-xs space-y-1">
+                    <div className="font-bold text-on-surface">“{item.utterance}”</div>
+                    <div className="text-on-surface-variant">{item.reply}</div>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>
-      )}
 
-      {!pipeline && !errorMsg && (
-        <div className="hidden lg:flex rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center flex-col items-center justify-center text-slate-500">
-          <Mic className="h-10 w-10 text-indigo-300 mb-3" />
-          <div className="text-sm font-bold text-slate-700">Ready for Your Voice or Text Instruction</div>
-          <p className="mt-1 text-xs max-w-sm">
-            Try speaking a sale, credit, repayment, or business question on the left to review and confirm it here.
-          </p>
+        <div className="lg:col-span-6 space-y-5">
+          {errorMsg && (
+            <div className="flex items-start gap-2.5 rounded-2xl border border-udhaar/40 bg-tertiary-fixed p-4 text-sm text-tertiary">
+              <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          {ttsNotice && (
+            <div className="rounded-xl border border-outline-variant/60 bg-surface-low px-4 py-2.5 text-xs text-on-surface-variant">
+              {ttsNotice}
+            </div>
+          )}
+
+          {pipeline?.state === "awaiting_confirmation" && pipeline.command && (
+            <UnderstandingCard
+              command={pipeline.command}
+              readbackText={pipeline.readback_text}
+              inputSource={lastSource}
+              busy={isProcessing}
+              onConfirm={handleConfirm}
+              onCancel={handleCancel}
+              onReplayReadback={(txt) => void speakAndNote(txt, pipeline.language)}
+            />
+          )}
+
+          {pipeline && pipeline.state !== "awaiting_confirmation" && (
+            <div
+              className={`rounded-3xl border p-5 shadow-sm ${
+                pipeline.state === "committed"
+                  ? "border-secondary/30 bg-secondary-container/40"
+                  : pipeline.state === "cancelled"
+                    ? "border-outline-variant bg-surface-high"
+                    : pipeline.state === "clarifying"
+                      ? "border-udhaar/40 bg-tertiary-fixed/50"
+                      : pipeline.state === "error"
+                        ? "border-udhaar bg-tertiary-fixed"
+                        : "border-outline-variant/60 bg-surface-lowest"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-primary">
+                  {pipeline.state === "committed" && <CheckCircle2 className="h-4 w-4 text-secondary" />}
+                  <span>{pipeline.state.replace(/_/g, " ")}</span>
+                  {pipeline.idempotent_replay && (
+                    <span className="rounded-full bg-surface-container px-2 py-0.5 text-[10px] text-primary">
+                      Already Saved
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void speakAndNote(pipeline.response_text, pipeline.language)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-outline-variant bg-surface-lowest px-2.5 py-1 text-xs font-bold text-primary"
+                >
+                  <Volume2 className="h-3.5 w-3.5" /> Speak
+                </button>
+              </div>
+              <p className="mt-2 text-base font-bold text-on-surface">{pipeline.response_text}</p>
+
+              {pipeline.query_result?.records &&
+                Array.isArray(pipeline.query_result.records) &&
+                pipeline.query_result.records.length > 0 && (
+                  <div className="mt-4 overflow-x-auto rounded-2xl border border-outline-variant/60 bg-surface-lowest">
+                    <table className="min-w-full text-left text-xs">
+                      <thead className="bg-surface-low text-on-surface-variant">
+                        <tr>
+                          <th className="px-3.5 py-2.5 font-extrabold">Name / Item</th>
+                          <th className="px-3.5 py-2.5 font-extrabold">Details</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-outline-variant/30">
+                        {pipeline.query_result.records.slice(0, 8).map((rec: any, idx: number) => (
+                          <tr key={idx}>
+                            <td className="px-3.5 py-2.5 font-bold text-on-surface">
+                              {rec.name || rec.item_name || "Record"}
+                            </td>
+                            <td className="px-3.5 py-2.5 text-on-surface-variant tabular-nums">
+                              {rec.outstanding_paise != null && `Balance: ${formatINR(rec.outstanding_paise)}`}
+                              {rec.stock_quantity != null && `Stock: ${rec.stock_quantity} ${rec.unit || ""}`}
+                              {rec.revenue_paise != null &&
+                                `Sold ${rec.quantity} ${rec.unit || ""} (${formatINR(rec.revenue_paise)})`}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+            </div>
+          )}
+
+          {!pipeline && !errorMsg && (
+            <div className="hidden lg:flex rounded-3xl border border-dashed border-outline-variant bg-surface-lowest p-10 text-center flex-col items-center justify-center text-on-surface-variant">
+              <Mic className="h-10 w-10 text-secondary mb-3" />
+              <div className="text-sm font-bold text-on-surface">
+                Ready for Your Voice or Text Instruction
+              </div>
+              <p className="mt-1 text-xs max-w-sm">
+                Try speaking a sale, credit, repayment, or business question on the left to review and confirm it here.
+              </p>
+            </div>
+          )}
         </div>
-      )}
-      </div>
       </div>
 
       <VoiceOnlyOverlay

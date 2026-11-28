@@ -1,9 +1,44 @@
 import React, { useEffect, useState } from "react";
-import { History, Edit3, Check, X } from "lucide-react";
+import {
+  History,
+  Edit3,
+  Check,
+  X,
+  Receipt,
+  ChevronRight,
+  Filter,
+  ArrowUpRight,
+  ArrowDownLeft,
+  TrendingDown,
+  RefreshCw,
+} from "lucide-react";
 import { mandliApi } from "../api/client";
+import { CustomerReceiptModal } from "../components/CustomerReceiptModal";
+import { ItemCategoryBadge } from "../components/StatusBadges";
 import { getLanguagePack } from "../i18n/translations";
 import type { Transaction } from "../types/mandli";
 import { formatDateTime, formatINR, generateUuid, intentLabel } from "../utils/format";
+
+const TYPE_FILTERS = [
+  { key: "all", label: "All" },
+  { key: "sale", label: "Sales" },
+  { key: "credit_sale", label: "Udhaar" },
+  { key: "repayment", label: "Repaid" },
+  { key: "expense", label: "Expenses" },
+  { key: "purchase", label: "Purchases" },
+] as const;
+
+type FilterType = (typeof TYPE_FILTERS)[number]["key"];
+
+function intentIcon(type: string) {
+  if (type === "sale" || type === "repayment") {
+    return <ArrowUpRight className="h-4 w-4 text-secondary" />;
+  }
+  if (type === "credit_sale") {
+    return <TrendingDown className="h-4 w-4 text-udhaar" />;
+  }
+  return <ArrowDownLeft className="h-4 w-4 text-on-surface-variant" />;
+}
 
 export const TransactionsPage: React.FC<{
   refreshTrigger: number;
@@ -13,16 +48,27 @@ export const TransactionsPage: React.FC<{
   const pack = getLanguagePack(uiLanguage);
   const t = pack.strings;
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [filterType, setFilterType] = useState<FilterType>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [revisingTx, setRevisingTx] = useState<Transaction | null>(null);
+  const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
+  const [receiptTx, setReceiptTx] = useState<Transaction | null>(null);
+  const [shopName, setShopName] = useState("Mandli Partner Store");
+  const [upiId, setUpiId] = useState<string | undefined>(undefined);
   const [newQty, setNewQty] = useState("");
   const [newTotalRupees, setNewTotalRupees] = useState("");
   const [reason, setReason] = useState("Manual ledger correction");
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
-    const data = await mandliApi.getTransactions();
+    const [data, shopsRes, payRes] = await Promise.all([
+      mandliApi.getTransactions(),
+      mandliApi.getShops().catch(() => ({ shops: [] })),
+      mandliApi.getPaymentsOverview().catch(() => ({ account: null })),
+    ]);
     setTransactions(data);
+    if (shopsRes.shops?.length) setShopName(shopsRes.shops[0].name);
+    if (payRes.account?.upi_id) setUpiId(payRes.account.upi_id);
   };
 
   useEffect(() => {
@@ -31,7 +77,8 @@ export const TransactionsPage: React.FC<{
 
   const openRevise = (tx: Transaction) => {
     setRevisingTx(tx);
-    setNewQty(tx.items[0] ? tx.items[0].quantity : "");
+    setSelectedTx(tx);
+    setNewQty(tx.items[0] ? String(tx.items[0].quantity) : "");
     setNewTotalRupees(String(tx.total_amount_paise / 100));
     setReason("Corrected quantity or amount");
   };
@@ -41,10 +88,7 @@ export const TransactionsPage: React.FC<{
     if (!revisingTx) return;
     setBusy(true);
     try {
-      const payload: any = {
-        operation_id: generateUuid(),
-        reason,
-      };
+      const payload: any = { operation_id: generateUuid(), reason };
       if (revisingTx.items.length > 0 && newQty.trim()) {
         payload.new_quantity = newQty.trim();
       } else if (newTotalRupees.trim()) {
@@ -59,156 +103,419 @@ export const TransactionsPage: React.FC<{
     }
   };
 
-  const filtered = transactions.filter((t) => (filterStatus === "all" ? true : t.status === filterStatus));
+  const visible = transactions.filter((tx) => {
+    if (filterStatus !== "all" && tx.status !== filterStatus) return false;
+    if (filterType !== "all" && tx.type !== filterType) return false;
+    return true;
+  });
+
+  const activeTxs = transactions.filter((tx) => tx.status === "committed");
+  const totals = {
+    sales: activeTxs
+      .filter((tx) => tx.type === "sale")
+      .reduce((s, tx) => s + tx.total_amount_paise, 0),
+    udhaar: activeTxs
+      .filter((tx) => tx.type === "credit_sale")
+      .reduce((s, tx) => s + tx.total_amount_paise, 0),
+    repaid: activeTxs
+      .filter((tx) => tx.type === "repayment")
+      .reduce((s, tx) => s + tx.total_amount_paise, 0),
+  };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6" dir={pack.direction}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-extrabold text-slate-900">{t.ledgerTitle}</h2>
-          <p className="text-xs text-slate-500">{t.ledgerSubtitle}</p>
+          <h1 className="text-xl md:text-2xl font-display font-extrabold text-on-surface">
+            {t.ledgerTitle}
+          </h1>
+          <p className="text-sm text-on-surface-variant">{t.ledgerSubtitle}</p>
         </div>
 
         <select
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value)}
-          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700"
+          className="rounded-xl border border-outline-variant bg-surface-lowest px-3 py-2 text-xs font-bold text-on-surface shadow-sm"
         >
-          <option value="all">All Entries ({transactions.length})</option>
-          <option value="committed">Saved Only</option>
+          <option value="all">All Statuses ({transactions.length})</option>
+          <option value="committed">Saved Entries</option>
           <option value="reversed">Updated / Corrected</option>
         </select>
       </div>
 
-      {revisingTx && (
-        <form onSubmit={submitRevision} className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-slate-900">
-              Update Entry: {intentLabel(revisingTx.type)} ({formatINR(revisingTx.total_amount_paise)})
-            </h3>
-            <button type="button" onClick={() => setRevisingTx(null)}>
-              <X className="h-5 w-5 text-slate-500" />
+      {/* KPI Strip */}
+      <div className="grid grid-cols-3 gap-3">
+        <div className="rounded-2xl bg-surface-lowest border border-outline-variant/60 p-3.5 text-center shadow-sm">
+          <div className="text-base md:text-lg font-display font-extrabold tabular-nums text-secondary">
+            {formatINR(totals.sales)}
+          </div>
+          <div className="text-xs font-semibold text-on-surface-variant mt-0.5">Cash / UPI Sales</div>
+        </div>
+        <div className="rounded-2xl bg-tertiary-fixed/40 border border-udhaar/25 p-3.5 text-center shadow-sm">
+          <div className="text-base md:text-lg font-display font-extrabold tabular-nums text-udhaar">
+            {formatINR(totals.udhaar)}
+          </div>
+          <div className="text-xs font-semibold text-tertiary mt-0.5">Credit (Udhaar)</div>
+        </div>
+        <div className="rounded-2xl bg-surface-lowest border border-outline-variant/60 p-3.5 text-center shadow-sm">
+          <div className="text-base md:text-lg font-display font-extrabold tabular-nums text-primary">
+            {formatINR(totals.repaid)}
+          </div>
+          <div className="text-xs font-semibold text-on-surface-variant mt-0.5">Repaid</div>
+        </div>
+      </div>
+
+      {/* Layout: list + audit panel */}
+      <div className="flex gap-5 items-start">
+        <div className="flex-1 min-w-0 space-y-4">
+          {/* Type filter chips */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <Filter className="h-4 w-4 text-on-surface-variant shrink-0" />
+            {TYPE_FILTERS.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                onClick={() => setFilterType(f.key)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
+                  filterType === f.key
+                    ? "bg-primary text-white shadow-sm"
+                    : "bg-surface-lowest border border-outline-variant/70 text-on-surface-variant hover:border-primary/50"
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+            <span className="ml-auto text-xs font-semibold text-on-surface-variant tabular-nums">
+              {visible.length} entries
+            </span>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="rounded-xl p-1.5 hover:bg-surface-container text-on-surface-variant"
+              aria-label="Refresh Ledger"
+            >
+              <RefreshCw className="h-4 w-4" />
             </button>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {revisingTx.items.length > 0 ? (
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  New Quantity ({revisingTx.items[0].unit})
-                </label>
-                <input
-                  value={newQty}
-                  onChange={(e) => setNewQty(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
-                />
+
+          {/* Journal List */}
+          <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest overflow-hidden shadow-sm">
+            {visible.length === 0 ? (
+              <div className="py-12 text-center text-sm text-on-surface-variant">
+                No transactions match this filter.
               </div>
             ) : (
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">New Amount (₹)</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  value={newTotalRupees}
-                  onChange={(e) => setNewTotalRupees(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
-                />
+              <div className="divide-y divide-outline-variant/40">
+                {visible.map((tx) => {
+                  const isCredit = tx.type === "credit_sale";
+                  const isReversed = tx.status === "reversed";
+                  const isSelected = selectedTx?.id === tx.id;
+                  const firstItemName = tx.items[0]?.item_name || intentLabel(tx.type);
+                  return (
+                    <div
+                      key={tx.id}
+                      onClick={() => setSelectedTx(isSelected ? null : tx)}
+                      className={`p-3.5 cursor-pointer transition-colors ${
+                        isSelected ? "bg-secondary-container/25" : "hover:bg-surface-low"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="shrink-0">
+                          {tx.items[0] ? (
+                            <ItemCategoryBadge name={firstItemName} size="sm" />
+                          ) : (
+                            <div
+                              className={`h-8 w-8 rounded-lg flex items-center justify-center ${
+                                isCredit ? "bg-tertiary-fixed" : "bg-secondary-container/60"
+                              }`}
+                            >
+                              {intentIcon(tx.type)}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="text-sm font-bold text-on-surface truncate">
+                              {tx.customer_name || intentLabel(tx.type)}
+                            </span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                tx.status === "committed"
+                                  ? "bg-secondary-container/70 text-primary"
+                                  : isReversed
+                                    ? "bg-surface-high text-on-surface-variant"
+                                    : "bg-tertiary-fixed text-tertiary"
+                              }`}
+                            >
+                              {tx.status === "committed" ? "Saved" : isReversed ? "Updated" : tx.status}
+                            </span>
+                            <span className="rounded-full bg-surface-container px-2 py-0.5 text-[10px] font-semibold text-on-surface-variant">
+                              {tx.source_mode === "upi_soundbox"
+                                ? "UPI"
+                                : tx.source_mode.includes("voice")
+                                  ? "Voice"
+                                  : "Ledger"}
+                            </span>
+                          </div>
+                          <div className="text-xs text-on-surface-variant mt-0.5 truncate">
+                            {tx.items.length > 0
+                              ? tx.items
+                                  .map((it) => `${it.quantity} ${it.unit} ${it.item_name}`)
+                                  .join(", ")
+                              : tx.notes || intentLabel(tx.type)}
+                            {" · "}
+                            {formatDateTime(tx.created_at)}
+                          </div>
+                        </div>
+
+                        <div className="text-right shrink-0">
+                          <div
+                            className={`text-sm font-display font-extrabold tabular-nums ${
+                              isReversed
+                                ? "line-through text-on-surface-variant"
+                                : isCredit
+                                  ? "text-udhaar"
+                                  : "text-secondary"
+                            }`}
+                          >
+                            {formatINR(tx.total_amount_paise)}
+                          </div>
+                          <div className="text-[11px] text-on-surface-variant">
+                            {intentLabel(tx.type)}
+                          </div>
+                        </div>
+
+                        <ChevronRight
+                          className={`h-4 w-4 text-on-surface-variant transition-transform shrink-0 ${
+                            isSelected ? "rotate-90 text-primary" : ""
+                          }`}
+                        />
+                      </div>
+
+                      {tx.revisions.length > 0 && (
+                        <div className="mt-2 ml-11 rounded-xl bg-surface-low border border-outline-variant/50 px-3 py-1.5 text-[11px] text-on-surface-variant flex items-center gap-1.5">
+                          <History className="h-3.5 w-3.5 text-primary shrink-0" />
+                          <span>
+                            Updated ({tx.revisions.length}x):{" "}
+                            {formatINR(tx.revisions[tx.revisions.length - 1].previous_values?.total_amount_paise)} →{" "}
+                            <strong className="text-on-surface">
+                              {formatINR(tx.revisions[tx.revisions.length - 1].revised_values?.total_amount_paise)}
+                            </strong>
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Reason for Change</label>
-              <input
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                required
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
-              />
-            </div>
           </div>
-          <button
-            type="submit"
-            disabled={busy}
-            className="inline-flex items-center gap-2 rounded-xl bg-amber-600 px-4 py-2 text-sm font-bold text-white hover:bg-amber-700"
-          >
-            <Check className="h-4 w-4" />
-            {busy ? "Saving Update..." : "Save Updated Entry"}
-          </button>
-        </form>
-      )}
+        </div>
 
-      <div className="space-y-3">
-        {filtered.map((tx) => (
-          <div key={tx.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-extrabold text-slate-900">{intentLabel(tx.type)}</span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
-                      tx.status === "committed"
-                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                        : tx.status === "reversed"
-                          ? "bg-slate-100 text-slate-600 border border-slate-300"
-                          : "bg-amber-50 text-amber-700"
-                    }`}
-                  >
-                    {tx.status === "committed" ? "Saved" : tx.status === "reversed" ? "Updated" : tx.status}
-                  </span>
-                  <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
-                    {tx.source_mode === "upi_soundbox"
-                      ? "UPI"
-                      : tx.source_mode.includes("voice")
-                        ? "Voice"
-                        : "Ledger"}
+        {/* Right: Audit Panel (desktop only) */}
+        {selectedTx && (
+          <div className="hidden md:block w-80 shrink-0">
+            <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 space-y-4 shadow-sm sticky top-24">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-display font-extrabold text-on-surface flex items-center gap-1.5">
+                  <History className="h-4 w-4 text-primary" /> Entry Details
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTx(null)}
+                  className="p-1 rounded-full hover:bg-surface-container"
+                >
+                  <X className="h-4 w-4 text-on-surface-variant" />
+                </button>
+              </div>
+
+              <div className="space-y-2.5 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-on-surface-variant">Amount</span>
+                  <span className="font-display font-extrabold text-on-surface tabular-nums">
+                    {formatINR(selectedTx.total_amount_paise)}
                   </span>
                 </div>
-                <div className="text-xs text-slate-600">
-                  {tx.customer_name && <strong className="mr-2">{tx.customer_name}</strong>}
-                  {tx.items.map((it) => `${it.quantity} ${it.unit} ${it.item_name} @ ${formatINR(it.unit_price_paise)}`).join(", ")}
-                  {tx.notes && <span className="ml-2 text-slate-500">({tx.notes})</span>}
+                <div className="flex justify-between">
+                  <span className="text-on-surface-variant">Type</span>
+                  <span className="font-bold text-on-surface">{intentLabel(selectedTx.type)}</span>
                 </div>
-                {tx.raw_utterance && (
-                  <div className="text-xs italic text-slate-400">“{tx.raw_utterance}”</div>
+                {selectedTx.customer_name && (
+                  <div className="flex justify-between">
+                    <span className="text-on-surface-variant">Customer</span>
+                    <span className="font-bold text-on-surface">{selectedTx.customer_name}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span className="text-on-surface-variant">Time</span>
+                  <span className="text-xs font-medium text-on-surface">
+                    {formatDateTime(selectedTx.created_at)}
+                  </span>
+                </div>
+                {selectedTx.items.length > 0 && (
+                  <div className="rounded-2xl bg-surface-low p-3 space-y-1.5 border border-outline-variant/40">
+                    {selectedTx.items.map((it) => (
+                      <div key={it.id} className="flex justify-between items-center text-xs gap-2">
+                        <span className="font-semibold text-on-surface truncate">{it.item_name}</span>
+                        <span className="tabular-nums text-on-surface-variant shrink-0">
+                          {it.quantity} {it.unit} · {formatINR(it.total_amount_paise)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {selectedTx.raw_utterance && (
+                  <div className="rounded-xl bg-surface-container/60 p-2.5 text-xs italic text-on-surface-variant">
+                    “{selectedTx.raw_utterance}”
+                  </div>
+                )}
+                {selectedTx.notes && (
+                  <div className="text-xs text-on-surface-variant border-t border-outline-variant/40 pt-2">
+                    Note: {selectedTx.notes}
+                  </div>
+                )}
+                {selectedTx.revisions.length > 0 && (
+                  <div className="border-t border-outline-variant/40 pt-2 space-y-1 text-xs">
+                    <div className="font-bold text-on-surface">Edit History</div>
+                    {selectedTx.revisions.map((rev) => (
+                      <div key={rev.id} className="text-on-surface-variant">
+                        #{rev.revision_number}: {formatINR(rev.previous_values?.total_amount_paise)} →{" "}
+                        <strong>{formatINR(rev.revised_values?.total_amount_paise)}</strong> ({rev.reason})
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
 
-              <div className="text-right">
-                <div
-                  className={`text-base font-extrabold ${
-                    tx.status === "reversed" ? "line-through text-slate-400" : "text-slate-900"
-                  }`}
+              <div className="flex flex-col gap-2 pt-2 border-t border-outline-variant/40">
+                <button
+                  type="button"
+                  onClick={() => setReceiptTx(selectedTx)}
+                  className="flex items-center justify-center gap-2 rounded-xl bg-surface-container px-3 py-2.5 text-sm font-bold text-primary hover:bg-surface-high transition-colors"
                 >
-                  {formatINR(tx.total_amount_paise)}
-                </div>
-                <div className="text-xs text-slate-400">{formatDateTime(tx.created_at)}</div>
-                {tx.status === "committed" && tx.type !== "reversal" && (
+                  <Receipt className="h-4 w-4" /> Digital Bill Receipt
+                </button>
+                {selectedTx.status === "committed" && selectedTx.type !== "reversal" && (
                   <button
                     type="button"
-                    onClick={() => openRevise(tx)}
-                    className="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    onClick={() => openRevise(selectedTx)}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-primary text-white px-3 py-2.5 text-sm font-bold hover:bg-primary-container transition-colors"
                   >
-                    <Edit3 className="h-3 w-3" /> Revise
+                    <Edit3 className="h-4 w-4" /> Revise Entry
                   </button>
                 )}
               </div>
             </div>
-
-            {tx.revisions.length > 0 && (
-              <div className="mt-3 rounded-xl bg-slate-50 p-3 border border-slate-200 text-xs space-y-1">
-                <div className="flex items-center gap-1.5 font-bold text-slate-700">
-                  <History className="h-3.5 w-3.5 text-indigo-600" />
-                  Previous Corrections ({tx.revisions.length})
-                </div>
-                {tx.revisions.map((rev) => (
-                  <div key={rev.id} className="text-slate-600">
-                    Rev #{rev.revision_number}: {formatINR(rev.previous_values.total_amount_paise)} →{" "}
-                    <strong>{formatINR(rev.revised_values.total_amount_paise)}</strong> · Reason: {rev.reason}
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
-        ))}
+        )}
       </div>
+
+      {/* Mobile action strip */}
+      {selectedTx && (
+        <div className="md:hidden flex gap-2 sticky bottom-20 z-20 rounded-2xl border border-outline-variant bg-surface-lowest p-2.5 shadow-lg">
+          <button
+            type="button"
+            onClick={() => setReceiptTx(selectedTx)}
+            className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-surface-container px-3 py-2.5 text-sm font-bold text-primary"
+          >
+            <Receipt className="h-4 w-4" /> Bill Receipt
+          </button>
+          {selectedTx.status === "committed" && selectedTx.type !== "reversal" && (
+            <button
+              type="button"
+              onClick={() => openRevise(selectedTx)}
+              className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-primary text-white px-3 py-2.5 text-sm font-bold"
+            >
+              <Edit3 className="h-4 w-4" /> Revise
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Revision Modal */}
+      {revisingTx && (
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-4 bg-primary-deep/70 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-3xl bg-surface-lowest border border-outline-variant p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-display font-extrabold text-on-surface flex items-center gap-2">
+                <Edit3 className="h-5 w-5 text-primary" /> Update Entry
+              </h3>
+              <button
+                type="button"
+                onClick={() => setRevisingTx(null)}
+                className="p-1.5 rounded-full hover:bg-surface-container"
+              >
+                <X className="h-4 w-4 text-on-surface-variant" />
+              </button>
+            </div>
+            <form onSubmit={submitRevision} className="space-y-3">
+              {revisingTx.items.length > 0 ? (
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-on-surface-variant">
+                    New Quantity ({revisingTx.items[0].unit})
+                  </label>
+                  <input
+                    value={newQty}
+                    onChange={(e) => setNewQty(e.target.value)}
+                    className="w-full rounded-xl border border-outline-variant bg-surface-low px-3 py-2.5 text-sm font-bold text-on-surface"
+                    placeholder="e.g. 3"
+                  />
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-on-surface-variant">New Total (₹)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={newTotalRupees}
+                    onChange={(e) => setNewTotalRupees(e.target.value)}
+                    className="w-full rounded-xl border border-outline-variant bg-surface-low px-3 py-2.5 text-sm font-bold text-on-surface"
+                    placeholder="e.g. 250"
+                  />
+                </div>
+              )}
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-on-surface-variant">Reason for Correction</label>
+                <input
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  required
+                  className="w-full rounded-xl border border-outline-variant bg-surface-low px-3 py-2.5 text-sm text-on-surface"
+                />
+              </div>
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setRevisingTx(null)}
+                  className="flex-1 rounded-xl border border-outline-variant px-3 py-2.5 text-sm font-bold text-on-surface-variant"
+                >
+                  {t.cancel}
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2.5 text-sm font-bold text-white disabled:opacity-50"
+                >
+                  <Check className="h-4 w-4" />
+                  {busy ? "Saving…" : t.save}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {receiptTx && (
+        <CustomerReceiptModal
+          open={true}
+          shopName={shopName}
+          upiId={upiId}
+          transaction={receiptTx}
+          uiLanguage={uiLanguage}
+          onClose={() => setReceiptTx(null)}
+        />
+      )}
     </div>
   );
 };

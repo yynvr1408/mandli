@@ -195,6 +195,30 @@ export const mandliApi = {
   getTransactions: (shopId = DEFAULT_SHOP_ID, limit = 150) =>
     apiFetch<Transaction[]>(`/api/v1/transactions?shop_id=${shopId}&limit=${limit}`),
 
+  createTransaction: (payload: {
+    operation_id: string;
+    shop_id?: string;
+    type: "sale" | "purchase" | "credit_sale" | "repayment" | "expense" | "adjustment";
+    customer_id?: string | null;
+    customer_name?: string | null;
+    total_amount_paise: number;
+    payment_method?: string;
+    language?: string;
+    source_mode?: string;
+    notes?: string;
+  }) =>
+    apiFetch<Transaction>("/api/v1/transactions", {
+      method: "POST",
+      body: JSON.stringify({
+        shop_id: DEFAULT_SHOP_ID,
+        payment_method: "cash",
+        language: "en-IN",
+        source_mode: "manual",
+        items: [],
+        ...payload,
+      }),
+    }),
+
   reviseTransaction: (
     txId: string,
     payload: {
@@ -212,6 +236,18 @@ export const mandliApi = {
     }),
 
   getItems: (shopId = DEFAULT_SHOP_ID) => apiFetch<Item[]>(`/api/v1/items?shop_id=${shopId}`),
+  createItem: (payload: {
+    name: string;
+    category: string;
+    unit: string;
+    stock_quantity: string;
+    reorder_level: string;
+    default_price_paise: number;
+  }) =>
+    apiFetch<Item>("/api/v1/items", {
+      method: "POST",
+      body: JSON.stringify({ shop_id: DEFAULT_SHOP_ID, ...payload }),
+    }),
   adjustStock: (itemId: string, quantityDelta: string, reason: string) =>
     apiFetch<Item>(`/api/v1/inventory/${itemId}/adjust`, {
       method: "POST",

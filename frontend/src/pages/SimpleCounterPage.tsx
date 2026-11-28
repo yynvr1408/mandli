@@ -12,11 +12,20 @@ import {
   User,
   Sparkles,
   Send,
+  FileText,
 } from "lucide-react";
 import { mandliApi } from "../api/client";
 import { enqueuePendingOperation, parseOfflineCommand } from "../api/offlineSync";
+import { CustomerReceiptModal } from "../components/CustomerReceiptModal";
+import { ItemCategoryBadge } from "../components/StatusBadges";
 import { getLanguagePack } from "../i18n/translations";
-import type { DailySummary, ExtractedCommand, LanguageLocale, VoicePipelineResponse } from "../types/mandli";
+import type {
+  DailySummary,
+  ExtractedCommand,
+  LanguageLocale,
+  Transaction,
+  VoicePipelineResponse,
+} from "../types/mandli";
 import { formatINR, generateUuid } from "../utils/format";
 import { startCloudAudioRecording, type CloudRecordingSession } from "../voice/AudioRecorder";
 import { playCancelTone, playPromptBeep, playSuccessChime } from "../voice/Earcons";
@@ -54,6 +63,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
     const p = getLanguagePack(uiLanguage);
     setLanguage(p.voiceSupported ? (p.locale as LanguageLocale) : p.voiceLocaleFallback);
   }, [uiLanguage]);
+
   const [autoListenYesNo, setAutoListenYesNo] = useState(true);
   const [isListening, setIsListening] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -62,6 +72,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
   const [pipeline, setPipeline] = useState<VoicePipelineResponse | null>(null);
   const [offlinePendingCmd, setOfflinePendingCmd] = useState<ExtractedCommand | null>(null);
   const [summary, setSummary] = useState<DailySummary | null>(null);
+  const [receiptTx, setReceiptTx] = useState<Transaction | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   const webSpeechRef = useRef(new WebSpeechProvider());
@@ -109,7 +120,6 @@ export const SimpleCounterPage: React.FC<Props> = ({
         return;
       }
 
-      // Default: Browser Web Speech API
       webSpeechRef.current.start(activeLang, {
         onStateChange: (s) => setIsListening(s === "listening"),
         onInterim: (txt) => setTranscript(txt),
@@ -218,7 +228,6 @@ export const SimpleCounterPage: React.FC<Props> = ({
       }
 
       const spokenRes = await speakSmart(res.readback_text, res.language || lang, isOnline, () => {
-        // Hands-free loop: automatically listen for Yes/No confirmation right after readback!
         if (
           res.state === "awaiting_confirmation" &&
           autoListenYesNo &&
@@ -319,43 +328,37 @@ export const SimpleCounterPage: React.FC<Props> = ({
   };
 
   const speakSingleNumber = async (label: string, paise: number) => {
-    const txt =
-      language === "hi-IN"
-        ? `${label}: ${formatINR(paise)}`
-        : language === "te-IN"
-          ? `${label}: ${formatINR(paise)}`
-          : `${label}: ${formatINR(paise)}`;
-    await speakSmart(txt, language, isOnline);
+    await speakSmart(`${label}: ${formatINR(paise)}`, language, isOnline);
   };
 
   const getVisualIntentStyle = (intent: string) => {
     if (intent === "sale" || intent === "repayment") {
       return {
-        bg: "bg-emerald-50 border-emerald-400",
-        badge: "bg-emerald-600 text-white",
+        bg: "bg-secondary-container/35 border-primary",
+        badge: "bg-primary text-white",
         icon: ArrowDownLeft,
         label: intent === "repayment" ? "Cash In (Repayment)" : "Cash / UPI Sale",
       };
     }
     if (intent === "credit_sale") {
       return {
-        bg: "bg-amber-50 border-amber-400",
-        badge: "bg-amber-600 text-white",
+        bg: "bg-tertiary-fixed/50 border-udhaar",
+        badge: "bg-tertiary-container text-white",
         icon: BookOpen,
         label: "Udhaar (Credit)",
       };
     }
     if (intent === "expense") {
       return {
-        bg: "bg-rose-50 border-rose-400",
-        badge: "bg-rose-600 text-white",
+        bg: "bg-tertiary-fixed/60 border-tertiary",
+        badge: "bg-tertiary text-white",
         icon: ArrowUpRight,
         label: "Expense Out",
       };
     }
     return {
-      bg: "bg-indigo-50 border-indigo-400",
-      badge: "bg-indigo-600 text-white",
+      bg: "bg-surface-low border-primary-container",
+      badge: "bg-primary-container text-white",
       icon: Package,
       label: intent.replace(/_/g, " "),
     };
@@ -364,7 +367,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
   return (
     <div className="space-y-6">
       {/* Top Language Pills + Auto-Listen Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 shadow-sm">
         <div className="flex items-center gap-2">
           {LANG_PILLS.map((pill) => (
             <button
@@ -384,8 +387,8 @@ export const SimpleCounterPage: React.FC<Props> = ({
               }}
               className={`rounded-xl px-4 py-2 text-sm font-extrabold transition-colors ${
                 language === pill.locale
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                  ? "bg-primary text-white shadow-sm"
+                  : "bg-surface-low text-on-surface hover:bg-surface-container"
               }`}
             >
               {pill.label}
@@ -393,12 +396,12 @@ export const SimpleCounterPage: React.FC<Props> = ({
           ))}
         </div>
 
-        <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 cursor-pointer">
+        <label className="inline-flex items-center gap-2 text-xs font-bold text-on-surface-variant cursor-pointer">
           <input
             type="checkbox"
             checked={autoListenYesNo}
             onChange={(e) => setAutoListenYesNo(e.target.checked)}
-            className="rounded border-slate-300 text-indigo-600"
+            className="rounded border-outline-variant text-primary focus:ring-primary"
           />
           Auto-listen Yes/No after readback
         </label>
@@ -406,43 +409,43 @@ export const SimpleCounterPage: React.FC<Props> = ({
 
       {/* Desktop 2-Column Web Workspace / Mobile Stacked App Counter */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-12 items-start">
-        {/* Left Column: Mic Desk + Fallback Input */}
+        {/* Left Column: Deep Forest Ambient Mic Console + Quick Phrases */}
         <div className="md:col-span-6 space-y-5">
-          <div className="rounded-3xl bg-gradient-to-b from-slate-900 to-indigo-950 p-6 md:p-8 text-center text-white shadow-xl space-y-5">
+          <div className="rounded-3xl bg-gradient-to-b from-primary-deep to-primary p-6 md:p-8 text-center text-white shadow-xl space-y-5">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-indigo-200">
-                Simple Voice Counter
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-secondary-fixed">
+                Zero-Reading Voice Counter
               </span>
-              <h2 className="mt-2 text-xl md:text-2xl font-extrabold">
+              <h1 className="mt-2 text-xl md:text-2xl font-display font-extrabold">
                 {isListening
                   ? t.listening
                   : isProcessing
                     ? "Understanding..."
                     : t.tapAndSpeak}
-              </h2>
+              </h1>
             </div>
 
-            <div className="flex justify-center">
+            <div className="flex justify-center py-2">
               <button
                 type="button"
                 disabled={isProcessing}
                 onClick={() => (isListening ? stopVoiceCapture() : startVoiceCapture())}
-                className={`flex h-36 w-36 flex-col items-center justify-center rounded-full border-4 shadow-2xl transition-transform active:scale-95 ${
+                className={`flex h-40 w-40 flex-col items-center justify-center rounded-full border-4 shadow-2xl transition-all active:scale-95 ${
                   isListening
-                    ? "border-rose-300 bg-rose-600 animate-pulse"
-                    : "border-indigo-300 bg-indigo-600 hover:bg-indigo-500"
+                    ? "border-tertiary-fixed bg-tertiary-container animate-pulse"
+                    : "border-secondary-fixed bg-gradient-to-br from-secondary to-primary-container hover:brightness-110"
                 }`}
                 aria-label={isListening ? "Stop Speaking" : "Start Speaking"}
               >
                 {isListening ? <MicOff className="h-12 w-12" /> : <Mic className="h-12 w-12" />}
-                <span className="mt-1.5 text-xs font-extrabold uppercase tracking-wider">
+                <span className="mt-2 text-xs font-extrabold uppercase tracking-wider">
                   {isListening ? "Stop" : "Speak"}
                 </span>
               </button>
             </div>
 
             {transcript && (
-              <div className="rounded-2xl bg-white/10 px-4 py-2.5 text-sm font-medium text-indigo-100">
+              <div className="rounded-2xl bg-white/10 px-4 py-2.5 text-sm font-medium text-secondary-fixed">
                 “{transcript}”
               </div>
             )}
@@ -450,16 +453,16 @@ export const SimpleCounterPage: React.FC<Props> = ({
             <button
               type="button"
               onClick={hearTodaysHisaab}
-              className="w-full inline-flex items-center justify-center gap-2.5 rounded-2xl bg-emerald-500 px-5 py-3.5 text-base font-extrabold text-slate-950 shadow-md hover:bg-emerald-400"
+              className="w-full inline-flex items-center justify-center gap-2.5 rounded-2xl bg-secondary-fixed px-5 py-3.5 text-base font-extrabold text-primary shadow-md hover:brightness-95 transition-all"
             >
               <Volume2 className="h-5 w-5" />
               {t.hearHisaab}
             </button>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-sm">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500">
-              <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
+          <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-4 space-y-3 shadow-sm">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-on-surface-variant">
+              <Sparkles className="h-3.5 w-3.5 text-secondary" />
               {language === "te-IN"
                 ? "త్వరిత వాయిస్ ఉదాహరణలు (తెలుగు):"
                 : language === "hi-IN"
@@ -496,7 +499,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
                     setTranscript(chip.text);
                     void runInterpret(chip.text, chip.lang, "manual_entry");
                   }}
-                  className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-indigo-400 hover:bg-indigo-50"
+                  className="rounded-full border border-outline-variant/60 bg-surface-low px-3 py-1.5 text-xs font-semibold text-on-surface hover:border-primary hover:bg-surface-container transition-colors"
                 >
                   {chip.text}
                 </button>
@@ -514,12 +517,12 @@ export const SimpleCounterPage: React.FC<Props> = ({
                 value={quickText}
                 onChange={(e) => setQuickText(e.target.value)}
                 placeholder="Type or dictate via keyboard..."
-                className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                className="flex-1 rounded-xl border border-outline-variant bg-surface-low px-3 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={isProcessing || !quickText.trim()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40 hover:bg-primary-container"
               >
                 <Send className="h-4 w-4" />
                 Go
@@ -528,7 +531,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Right Column: Confirmation Tile + Spoken Response + Tap-to-Hear Tiles */}
+        {/* Right Column: Visual Story Confirmation Card + Spoken Response + Live Summary Tiles */}
         <div className="md:col-span-6 space-y-5">
           {pipeline?.state === "awaiting_confirmation" && pipeline.command && (() => {
             const style = getVisualIntentStyle(pipeline.command.intent);
@@ -536,63 +539,73 @@ export const SimpleCounterPage: React.FC<Props> = ({
             return (
               <div className={`rounded-3xl border-2 p-5 shadow-lg space-y-4 ${style.bg}`}>
                 <div className="flex items-center justify-between gap-2">
-                  <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold uppercase ${style.badge}`}>
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold uppercase ${style.badge}`}
+                  >
                     <Icon className="h-4 w-4" />
                     {style.label}
                   </span>
                   <button
                     type="button"
                     onClick={() => void speakSmart(pipeline.readback_text, pipeline.language, isOnline)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-extrabold text-slate-800 shadow-sm"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-surface-lowest px-3 py-2 text-xs font-extrabold text-primary shadow-sm border border-outline-variant/60"
                   >
-                    <Volume2 className="h-4 w-4 text-indigo-600" />
+                    <Volume2 className="h-4 w-4" />
                     Hear Again
                   </button>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-4 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-surface-lowest p-4 shadow-sm border border-outline-variant/40">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-700">
-                      {pipeline.command.customer ? <User className="h-6 w-6" /> : <Package className="h-6 w-6" />}
-                    </div>
+                    {pipeline.command.item ? (
+                      <ItemCategoryBadge name={pipeline.command.item} />
+                    ) : (
+                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-surface-container text-primary">
+                        <User className="h-6 w-6" />
+                      </div>
+                    )}
                     <div>
-                      <div className="text-lg font-extrabold text-slate-900">
+                      <div className="text-lg font-display font-extrabold text-on-surface">
                         {pipeline.command.customer || pipeline.command.item || style.label}
                       </div>
                       {pipeline.command.quantity != null && (
-                        <div className="text-sm font-bold text-slate-500">
+                        <div className="text-sm font-bold text-on-surface-variant tabular-nums">
                           {pipeline.command.quantity} {pipeline.command.unit || ""} {pipeline.command.item || ""}
                         </div>
                       )}
                     </div>
                   </div>
                   {pipeline.command.total_amount_paise != null && (
-                    <div className="text-3xl font-black text-slate-900">
+                    <div className="text-3xl font-display font-extrabold text-primary tabular-nums">
                       {formatINR(pipeline.command.total_amount_paise)}
                     </div>
                   )}
                 </div>
 
-                <p className="text-sm font-bold text-slate-800 text-center">{pipeline.readback_text}</p>
+                <p className="text-sm font-bold text-on-surface text-center">{pipeline.readback_text}</p>
 
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
                     disabled={isProcessing}
                     onClick={() => void handleDecision("confirm")}
-                    className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-emerald-600 py-4 text-white shadow-md hover:bg-emerald-700 active:scale-95"
+                    className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-primary py-4 text-white shadow-md hover:bg-primary-container active:scale-95 transition-all"
                   >
                     <ThumbsUp className="h-7 w-7" />
-                    <span className="text-base font-extrabold">{activeLangMeta.yesWord} · {t.save}</span>
+                    <span className="text-base font-extrabold">
+                      {activeLangMeta.yesWord} · {t.save}
+                    </span>
                   </button>
                   <button
                     type="button"
                     disabled={isProcessing}
                     onClick={() => void handleDecision("cancel")}
-                    className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-rose-600 py-4 text-white shadow-md hover:bg-rose-700 active:scale-95"
+                    className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-tertiary-container py-4 text-white shadow-md hover:opacity-95 active:scale-95 transition-all"
                   >
                     <ThumbsDown className="h-7 w-7" />
-                    <span className="text-base font-extrabold">{activeLangMeta.noWord} · {t.cancel}</span>
+                    <span className="text-base font-extrabold">
+                      {activeLangMeta.noWord} · {t.cancel}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -601,30 +614,43 @@ export const SimpleCounterPage: React.FC<Props> = ({
 
           {pipeline && pipeline.state !== "awaiting_confirmation" && (
             <div
-              className={`rounded-2xl border p-4 shadow-sm flex items-center justify-between gap-3 ${
+              className={`rounded-2xl border p-4 shadow-sm space-y-3 ${
                 pipeline.state === "committed"
-                  ? "border-emerald-300 bg-emerald-50"
+                  ? "border-secondary/30 bg-secondary-container/40"
                   : pipeline.state === "cancelled"
-                    ? "border-slate-300 bg-slate-100"
-                    : "border-indigo-200 bg-white"
+                    ? "border-outline-variant bg-surface-high"
+                    : "border-outline-variant/60 bg-surface-lowest"
               }`}
             >
-              <p className="text-base font-bold text-slate-900">{pipeline.response_text}</p>
-              <button
-                type="button"
-                onClick={() => void speakSmart(pipeline.response_text, pipeline.language, isOnline)}
-                className="rounded-xl bg-white p-2.5 shadow-sm border border-slate-200 shrink-0"
-                aria-label="Speak response"
-              >
-                <Volume2 className="h-5 w-5 text-indigo-600" />
-              </button>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-base font-bold text-on-surface">{pipeline.response_text}</p>
+                <button
+                  type="button"
+                  onClick={() => void speakSmart(pipeline.response_text, pipeline.language, isOnline)}
+                  className="rounded-xl bg-surface-lowest p-2.5 shadow-sm border border-outline-variant/60 shrink-0 text-primary"
+                  aria-label="Speak response"
+                >
+                  <Volume2 className="h-5 w-5" />
+                </button>
+              </div>
+
+              {pipeline.state === "committed" && pipeline.transaction && (
+                <button
+                  type="button"
+                  onClick={() => setReceiptTx(pipeline.transaction)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-white hover:bg-primary-container"
+                >
+                  <FileText className="h-4 w-4" />
+                  Share Customer Receipt
+                </button>
+              )}
             </div>
           )}
 
           {!pipeline && (
-            <div className="hidden md:flex rounded-3xl border border-dashed border-slate-300 bg-white p-8 text-center flex-col items-center justify-center text-slate-500">
-              <Volume2 className="h-10 w-10 text-indigo-300 mb-3" />
-              <div className="text-sm font-bold text-slate-700">Live Voice Confirmation &amp; Readback</div>
+            <div className="hidden md:flex rounded-3xl border border-dashed border-outline-variant bg-surface-lowest p-8 text-center flex-col items-center justify-center text-on-surface-variant">
+              <Volume2 className="h-10 w-10 text-secondary mb-3" />
+              <div className="text-sm font-bold text-on-surface">Live Voice Confirmation &amp; Readback</div>
               <p className="mt-1 text-xs max-w-sm">
                 Speak a sale, purchase, udhaar credit, or question on the left. Mandli will read it back and ask your confirmation here.
               </p>
@@ -632,7 +658,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
           )}
 
           {statusNotice && (
-            <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-medium text-slate-700">
+            <div className="rounded-xl border border-outline-variant/60 bg-surface-lowest px-4 py-3 text-xs font-semibold text-on-surface-variant">
               {statusNotice}
             </div>
           )}
@@ -642,42 +668,55 @@ export const SimpleCounterPage: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => void speakSingleNumber("Today Sales", summary.total_sales_paise)}
-                className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-left hover:bg-emerald-100"
+                className="rounded-2xl border border-secondary/30 bg-secondary-container/40 p-4 text-left hover:bg-secondary-container/60 transition-colors"
               >
-                <div className="flex items-center justify-between text-[11px] font-bold text-emerald-800">
+                <div className="flex items-center justify-between text-[11px] font-bold text-primary">
                   <span>Sales</span>
                   <Volume2 className="h-3.5 w-3.5" />
                 </div>
-                <div className="mt-1 text-lg font-black text-emerald-950">{formatINR(summary.total_sales_paise)}</div>
+                <div className="mt-1 text-lg font-display font-extrabold text-primary tabular-nums">
+                  {formatINR(summary.total_sales_paise)}
+                </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => void speakSingleNumber("Cash Collected", summary.cash_collected_paise)}
-                className="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 text-left hover:bg-indigo-100"
+                className="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 text-left hover:bg-surface-container transition-colors"
               >
-                <div className="flex items-center justify-between text-[11px] font-bold text-indigo-800">
+                <div className="flex items-center justify-between text-[11px] font-bold text-on-surface-variant">
                   <span>Cash In</span>
-                  <Volume2 className="h-3.5 w-3.5" />
+                  <Volume2 className="h-3.5 w-3.5 text-primary" />
                 </div>
-                <div className="mt-1 text-lg font-black text-indigo-950">{formatINR(summary.cash_collected_paise)}</div>
+                <div className="mt-1 text-lg font-display font-extrabold text-on-surface tabular-nums">
+                  {formatINR(summary.cash_collected_paise)}
+                </div>
               </button>
 
               <button
                 type="button"
                 onClick={() => void speakSingleNumber("Pending Udhaar", summary.outstanding_credit_paise)}
-                className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left hover:bg-amber-100"
+                className="rounded-2xl border border-udhaar/30 bg-tertiary-fixed/50 p-4 text-left hover:bg-tertiary-fixed transition-colors"
               >
-                <div className="flex items-center justify-between text-[11px] font-bold text-amber-800">
+                <div className="flex items-center justify-between text-[11px] font-bold text-tertiary">
                   <span>Udhaar</span>
                   <Volume2 className="h-3.5 w-3.5" />
                 </div>
-                <div className="mt-1 text-lg font-black text-amber-950">{formatINR(summary.outstanding_credit_paise)}</div>
+                <div className="mt-1 text-lg font-display font-extrabold text-tertiary-container tabular-nums">
+                  {formatINR(summary.outstanding_credit_paise)}
+                </div>
               </button>
             </div>
           )}
         </div>
       </div>
+
+      <CustomerReceiptModal
+        open={Boolean(receiptTx)}
+        onClose={() => setReceiptTx(null)}
+        uiLanguage={uiLanguage}
+        transaction={receiptTx}
+      />
     </div>
   );
 };

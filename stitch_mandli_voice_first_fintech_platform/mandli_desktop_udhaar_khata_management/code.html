@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&amp;family=Noto+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"on-tertiary":"#ffffff","on-tertiary-fixed":"#360f00","surface-bright":"#f2fcf2","primary-fixed":"#b5efd2","on-primary-fixed":"#002115","secondary-fixed":"#aaf2c7","on-primary":"#ffffff","on-primary-fixed-variant":"#17503b","on-error-container":"#93000a","on-primary-container":"#98d1b5","on-background":"#151e18","inverse-on-surface":"#e9f3ea","primary-fixed-dim":"#9ad3b7","inverse-primary":"#9ad3b7","on-surface-variant":"#404944","on-error":"#ffffff","primary":"#04432f","secondary-container":"#a7efc5","outline":"#707973","error":"#ba1a1a","tertiary-fixed":"#ffdbcd","tertiary-fixed-dim":"#ffb597","surface-container":"#e6f1e7","surface-container-highest":"#dbe5dc","on-secondary-fixed":"#002112","surface-container-low":"#ecf6ed","on-tertiary-fixed-variant":"#733518","inverse-surface":"#29332c","surface-tint":"#326852","tertiary-container":"#803f21","surface-dim":"#d3ddd3","tertiary":"#63290d","on-surface":"#151e18","surface-container-high":"#e1ebe1","background":"#f2fcf2","primary-container":"#245b45","secondary":"#236b49","outline-variant":"#c0c9c2","surface-variant":"#dbe5dc","secondary-fixed-dim":"#8ed6ac","error-container":"#ffdad6","on-tertiary-container":"#ffb292","on-secondary":"#ffffff","on-secondary-fixed-variant":"#005233","surface":"#f2fcf2","surface-container-lowest":"#ffffff","on-secondary-container":"#286f4d"},borderRadius:{DEFAULT:"0.25rem",lg:"0.5rem",xl:"0.75rem",full:"9999px"},spacing:{"gutter":"1rem","margin":"1.5rem","space-md":"0.75rem","space-sm":"0.5rem","space-xs":"0.25rem","gutter-mobile":"0.75rem","space-xl":"1.5rem","space-lg":"1rem","margin-mobile":"1rem"},fontFamily:{"headline-sm":["Manrope"],"amount-display-mobile":["Manrope"],"headline-lg":["Manrope"],"label-md":["Noto Sans"],"headline-md":["Manrope"],"headline-lg-mobile":["Manrope"],"body-lg":["Noto Sans"],"headline-xl":["Manrope"],"body-md":["Noto Sans"],"body-sm":["Noto Sans"],"label-lg":["Noto Sans"],"label-sm":["Noto Sans"],"amount-display":["Manrope"],"headline-xl-mobile":["Manrope"]},fontSize:{"headline-sm":["16px",{lineHeight:"22px",fontWeight:"600"}],"amount-display-mobile":["24px",{lineHeight:"30px",letterSpacing:"-0.01em",fontWeight:"700"}],"headline-lg":["24px",{lineHeight:"32px",letterSpacing:"-0.01em",fontWeight:"700"}],"label-md":["12px",{lineHeight:"16px",fontWeight:"600"}],"headline-md":["18px",{lineHeight:"24px",fontWeight:"600"}],"headline-lg-mobile":["20px",{lineHeight:"28px",fontWeight:"700"}],"body-lg":["16px",{lineHeight:"24px",fontWeight:"400"}],"headline-xl":["32px",{lineHeight:"40px",letterSpacing:"-0.02em",fontWeight:"700"}],"body-md":["14px",{lineHeight:"20px",fontWeight:"400"}],"body-sm":["12px",{lineHeight:"16px",fontWeight:"400"}],"label-lg":["14px",{lineHeight:"20px",fontWeight:"600"}],"label-sm":["11px",{lineHeight:"14px",letterSpacing:"0.02em",fontWeight:"500"}],"amount-display":["32px",{lineHeight:"36px",letterSpacing:"-0.02em",fontWeight:"700"}],"headline-xl-mobile":["26px",{lineHeight:"34px",letterSpacing:"-0.01em",fontWeight:"700"}]}}}}</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 z-50 bg-surface-container-lowest/95 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-28 w-full px-margin flex flex-col justify-between pt-space-sm pb-space-xs"><div class="flex items-center justify-between gap-space-lg"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><div class="w-9 h-9 rounded-lg bg-primary flex items-center justify-center text-on-primary font-headline-lg text-headline-lg shadow-sm">M</div><div class="flex flex-col"><span class="font-headline-md text-headline-md text-primary tracking-tight leading-none">Mandli</span><span class="font-label-sm text-label-sm text-on-surface-variant leading-tight">Your Business. Your Language. Your Voice.</span></div></div><div class="h-6 w-px bg-surface-container-highest"></div><div class="flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-container-low text-on-surface"><span class="material-symbols-outlined text-[18px] text-secondary">store</span><span class="font-label-md text-label-md truncate max-w-xs">Sri Lakshmi Kirana &amp; General Store (వెంకట్ రావు)</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs px-space-md py-space-xs rounded-full bg-surface-container"><span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span><span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Cloud Synced • Offline Ready</span></div><button class="flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-container hover:bg-surface-container-high transition-colors text-on-surface" type="button"><span class="material-symbols-outlined text-[16px] text-primary">language</span><span class="font-label-md text-label-md font-semibold">తెలుగు / EN</span></button><button class="flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors" type="button"><span class="material-symbols-outlined text-[18px]">volume_up</span><span class="font-label-md text-label-md font-semibold">Hear Hisaab / హిసాబ్ వినండి</span></button><div class="h-6 w-px bg-surface-container-highest"></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div><nav class="flex items-center gap-space-xs overflow-x-auto no-scrollbar py-space-xs" data-active-classes="bg-primary-container text-on-primary font-bold rounded-lg shadow-sm"><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="home" href="#">Home</a><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="voice-counter" href="#">Voice Counter</a><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="voice-desk" href="#">Voice Desk</a><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="upi-soundbox" href="#">UPI Soundbox</a><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="ledger" href="#">Ledger</a><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="stock" href="#">Stock</a><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="udhaar" href="#">Udhaar</a><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="customers" href="#">Customers</a><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="group-buying" href="#">Group Buying</a><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="reports" href="#">Reports</a><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="settings" href="#">Settings</a></nav></div></header><main class="w-full pt-28 bg-surface min-h-screen"><div class="flex flex-col w-full">
+<div class="w-full px-margin py-space-md flex flex-col gap-space-lg">
+<!-- Workspace Top Header Card -->
+<div class="w-full bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-md">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+<div class="flex items-start gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-tertiary/10 flex items-center justify-center text-tertiary shadow-sm flex-shrink-0">
+<span class="material-symbols-outlined text-[28px]" style="font-variation-settings: 'FILL' 1;">menu_book</span>
+</div>
+<div class="flex flex-col">
+<div class="flex flex-wrap items-center gap-space-sm">
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Udhaar Khata (కస్టమర్ల అప్పులు)</h1>
+<span class="inline-flex items-center gap-1 px-space-sm py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span> 19 Active Khata Accounts
+              </span>
+<span class="inline-flex items-center gap-1 px-space-sm py-0.5 rounded-full bg-surface-container-high text-primary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">shield</span> Vernacular Audited
+              </span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Manage customer credit, audio-guided payment followups, and instant UPI settlements</p>
+</div>
+</div>
+<!-- Primary Header Actions -->
+<div class="flex flex-wrap items-center gap-space-sm">
+<button class="inline-flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors font-label-md text-label-md" type="button">
+<span class="material-symbols-outlined text-[18px] text-tertiary">campaign</span>
+<span>Festival Broadcast</span>
+</button>
+<button class="inline-flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors font-label-md text-label-md" type="button">
+<span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>
+<span>Export Khata PDF</span>
+</button>
+<button class="inline-flex items-center gap-space-xs px-space-lg py-space-sm rounded-lg bg-tertiary text-on-tertiary hover:opacity-95 shadow-sm transition-opacity font-label-md text-label-md" type="button">
+<span class="material-symbols-outlined text-[20px]">add_circle</span>
+<span>+ Record New Udhaar (కొత్త అప్పు)</span>
+</button>
+</div>
+</div>
+<!-- Quick Metrics Strip -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-space-md pt-space-xs">
+<div class="bg-surface-container-low rounded-lg p-space-md flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Total Outstanding</span>
+<span class="font-amount-display text-amount-display text-tertiary">₹26,480</span>
+</div>
+<div class="w-10 h-10 rounded-lg bg-tertiary/10 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[22px]">trending_up</span>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-lg p-space-md flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-error uppercase tracking-wider font-semibold">Overdue &gt; 14 Days</span>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-headline-md text-headline-md text-error">₹8,450</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">(6 accounts)</span>
+</div>
+</div>
+<div class="w-10 h-10 rounded-lg bg-error-container flex items-center justify-center text-on-error-container">
+<span class="material-symbols-outlined text-[22px]">notification_important</span>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-lg p-space-md flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-secondary uppercase tracking-wider font-semibold">Collected This Week</span>
+<span class="font-headline-md text-headline-md text-secondary">₹5,800</span>
+</div>
+<div class="w-10 h-10 rounded-lg bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed-variant">
+<span class="material-symbols-outlined text-[22px]">savings</span>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-lg p-space-md flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Avg Settlement</span>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-headline-md text-headline-md text-primary">8.5 Days</span>
+<span class="font-body-sm text-body-sm text-secondary font-medium">↑ Faster by 1.2d</span>
+</div>
+</div>
+<div class="w-10 h-10 rounded-lg bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
+<span class="material-symbols-outlined text-[22px]">history_toggle_off</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Main Operational Two-Column Grid -->
+<div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+<!-- LEFT COLUMN: Customer Credit Roster (~42% -> 5 cols desktop) -->
+<section class="lg:col-span-5 flex flex-col gap-space-md">
+<!-- Filter Tabs -->
+<div class="flex items-center gap-space-xs overflow-x-auto pb-1 no-scrollbar">
+<button class="px-space-md py-1.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md shadow-sm whitespace-nowrap" type="button">
+            All (19)
+          </button>
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-error font-label-md text-label-md whitespace-nowrap shadow-sm" type="button">
+            Overdue High Alert (6)
+          </button>
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md whitespace-nowrap shadow-sm" type="button">
+            Promises Today (3)
+          </button>
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface-variant font-label-md text-label-md whitespace-nowrap shadow-sm" type="button">
+            Regulars (10)
+          </button>
+</div>
+<!-- Search Bar with Dual Voice & Text Input -->
+<div class="relative w-full">
+<div class="absolute inset-y-0 left-0 pl-space-md flex items-center pointer-events-none text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">search</span>
+</div>
+<input class="w-full pl-10 pr-24 py-space-sm bg-surface-container-lowest rounded-xl text-on-surface placeholder:text-on-surface-variant font-body-md text-body-md shadow-sm focus:outline-none focus:ring-2 focus:ring-primary" placeholder="Search customer name, phone, or locality..." type="text" value="రమేష్"/>
+<div class="absolute inset-y-0 right-0 pr-space-sm flex items-center gap-space-xs">
+<span class="text-label-sm font-label-sm px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">TE</span>
+<button class="w-8 h-8 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary flex items-center justify-center transition-colors" title="Voice Search Customer" type="button">
+<span class="material-symbols-outlined text-[18px]">mic</span>
+</button>
+</div>
+</div>
+<!-- Khata Customer Card Feed -->
+<div class="flex flex-col gap-space-sm">
+<!-- Card 1: Selected / Active (Ramesh Kumar) -->
+<div class="group relative bg-surface-container-lowest p-space-md rounded-xl shadow-md cursor-pointer transition-all bg-gradient-to-r from-primary/5 via-surface-container-lowest to-surface-container-lowest">
+<div class="absolute left-0 top-3 bottom-3 w-1.5 bg-primary rounded-r"></div>
+<div class="flex items-start justify-between gap-space-sm">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-11 h-11 rounded-full bg-primary text-on-primary font-headline-sm text-headline-sm flex items-center justify-center shadow-sm flex-shrink-0">
+                  RK
+                </div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">Ramesh Kumar</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">(మేస్త్రి)</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Peddapuram Colony • 98480 23412</span>
+</div>
+</div>
+<div class="flex flex-col items-end flex-shrink-0">
+<span class="font-headline-md text-headline-md text-tertiary">₹2,270</span>
+<span class="font-label-sm text-label-sm text-tertiary-container font-medium">+₹850 added today</span>
+</div>
+</div>
+<div class="mt-space-sm pt-space-xs flex items-center justify-between text-body-sm text-body-sm">
+<div class="flex items-center gap-space-xs">
+<span class="inline-flex items-center gap-1 px-space-sm py-0.5 rounded-md bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[14px]">event_repeat</span> Repayment expected today
+                </span>
+</div>
+<div class="flex items-center gap-space-xs text-on-surface-variant">
+<span class="material-symbols-outlined text-[14px] text-secondary">verified</span>
+<span class="font-label-sm text-label-sm">Trust 98%</span>
+</div>
+</div>
+</div>
+<!-- Card 2: High Alert Overdue (Venkatamma Garu) -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm hover:shadow-md transition-shadow cursor-pointer">
+<div class="flex items-start justify-between gap-space-sm">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-11 h-11 rounded-full bg-surface-container-high text-tertiary font-headline-sm text-headline-sm flex items-center justify-center flex-shrink-0">
+                  VG
+                </div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">Venkatamma Garu</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Main Bazaar Ward 4 • 94401 55670</span>
+</div>
+</div>
+<div class="flex flex-col items-end flex-shrink-0">
+<span class="font-headline-md text-headline-md text-error">₹3,140</span>
+<span class="font-label-sm text-label-sm text-error font-medium">Overdue 12 days</span>
+</div>
+</div>
+<div class="mt-space-sm pt-space-xs flex items-center justify-between text-body-sm text-body-sm">
+<span class="inline-flex items-center gap-1 px-space-sm py-0.5 rounded-md bg-error-container text-on-error-container font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">warning</span> High Collection Priority
+              </span>
+<span class="text-on-surface-variant font-label-sm text-label-sm">Last paid: 12 days ago</span>
+</div>
+</div>
+<!-- Card 3: Suresh Babu (Tea Stall) -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm hover:shadow-md transition-shadow cursor-pointer">
+<div class="flex items-start justify-between gap-space-sm">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-11 h-11 rounded-full bg-secondary-fixed text-on-secondary-fixed font-headline-sm text-headline-sm flex items-center justify-center flex-shrink-0">
+                  SB
+                </div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">Suresh Babu</span>
+<span class="text-label-sm font-label-sm text-on-surface-variant">(టీ స్టాల్)</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Opposite Auto Stand • 91772 10928</span>
+</div>
+</div>
+<div class="flex flex-col items-end flex-shrink-0">
+<span class="font-headline-md text-headline-md text-tertiary">₹480</span>
+<span class="font-label-sm text-label-sm text-secondary font-medium">Daily settlement cycle</span>
+</div>
+</div>
+<div class="mt-space-sm pt-space-xs flex items-center justify-between text-body-sm text-body-sm">
+<span class="inline-flex items-center gap-1 px-space-sm py-0.5 rounded-md bg-surface-container text-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px] text-secondary">check_circle</span> Settled ₹500 Yesterday
+              </span>
+<span class="text-on-surface-variant font-label-sm text-label-sm">Milk &amp; Sugar items</span>
+</div>
+</div>
+<!-- Card 4: K. Lakshmi Bai -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm hover:shadow-md transition-shadow cursor-pointer">
+<div class="flex items-start justify-between gap-space-sm">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-11 h-11 rounded-full bg-surface-container text-on-surface font-headline-sm text-headline-sm flex items-center justify-center flex-shrink-0">
+                  LB
+                </div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">K. Lakshmi Bai</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Teachers Colony • 98492 88201</span>
+</div>
+</div>
+<div class="flex flex-col items-end flex-shrink-0">
+<span class="font-headline-md text-headline-md text-tertiary">₹1,850</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Due in 3 days</span>
+</div>
+</div>
+<div class="mt-space-sm pt-space-xs flex items-center justify-between text-body-sm text-body-sm">
+<span class="inline-flex items-center gap-1 px-space-sm py-0.5 rounded-md bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm">
+                Monthly Ration Cycle
+              </span>
+<span class="text-on-surface-variant font-label-sm text-label-sm">Last paid: 6 days ago</span>
+</div>
+</div>
+<!-- Card 5: Ch. Murali Mohan (Zero Balance / Settled Today) -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm hover:shadow-md transition-shadow opacity-90 cursor-pointer">
+<div class="flex items-start justify-between gap-space-sm">
+<div class="flex items-center gap-space-md min-w-0">
+<div class="w-11 h-11 rounded-full bg-secondary text-on-secondary font-headline-sm text-headline-sm flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]">check</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface truncate">Ch. Murali Mohan</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Old Post Office Rd • 93902 44319</span>
+</div>
+</div>
+<div class="flex flex-col items-end flex-shrink-0">
+<span class="font-headline-md text-headline-md text-secondary">₹0</span>
+<span class="font-label-sm text-label-sm text-secondary font-semibold">Fully Settled</span>
+</div>
+</div>
+<div class="mt-space-sm pt-space-xs flex items-center justify-between text-body-sm text-body-sm">
+<span class="inline-flex items-center gap-1 px-space-sm py-0.5 rounded-md bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">speaker_phone</span> UPI Soundbox Recd ₹350
+              </span>
+<span class="text-on-surface-variant font-label-sm text-label-sm">Today 10:14 AM</span>
+</div>
+</div>
+</div>
+<!-- Sticky Voice Khata Logger Banner for Mobile/Responsive -->
+<div class="bg-primary text-on-primary rounded-xl p-space-md shadow-md flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="w-3 h-3 rounded-full bg-secondary-fixed animate-ping"></span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-primary-fixed">Quick Voice Entry (ఆడియో హిసాబ్)</span>
+<span class="font-body-sm text-body-sm opacity-90">"రమేష్ ఖాతాలో 850 రూపాయలు బియ్యం వేయి"</span>
+</div>
+</div>
+<button class="w-10 h-10 rounded-full bg-primary-container hover:bg-secondary flex items-center justify-center text-on-primary transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">mic</span>
+</button>
+</div>
+</section>
+<!-- RIGHT COLUMN: Selected Customer Deep Dive (~58% -> 7 cols desktop) -->
+<section class="lg:col-span-7 flex flex-col gap-space-md">
+<!-- Profile Identity & Balance Hero Card -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-col md:flex-row md:items-start justify-between gap-space-md">
+<div class="flex items-start gap-space-md">
+<div class="relative">
+<div class="w-16 h-16 rounded-2xl bg-primary-container text-on-primary font-headline-xl text-headline-xl flex items-center justify-center shadow-md">
+                  RK
+                </div>
+<div class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-secondary text-on-secondary flex items-center justify-center shadow">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">verified</span>
+</div>
+</div>
+<div class="flex flex-col">
+<div class="flex flex-wrap items-center gap-space-xs">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Ramesh Kumar (మేస్త్రి రమేష్)</h2>
+<span class="px-space-sm py-0.5 rounded-full bg-surface-container text-primary font-label-sm text-label-sm font-semibold">Tier-1 Kirana Loyalist</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[16px]">pin_drop</span> Peddapuram Colony, Near Water Tank
+                  <span>•</span>
+<span class="material-symbols-outlined text-[16px]">call</span> +91 98480 23412
+                </p>
+<div class="flex items-center gap-space-md mt-space-xs text-label-sm font-label-sm text-on-surface-variant">
+<span>Lifetime Purchases: <strong class="text-on-surface">₹48,200</strong></span>
+<span>•</span>
+<span>Avg Payment Cycle: <strong class="text-on-surface">5 days</strong></span>
+</div>
+</div>
+</div>
+<!-- Total Customer Balance Display -->
+<div class="flex flex-col md:items-end bg-surface-container-low p-space-md rounded-xl">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Current Balance Due</span>
+<div class="flex items-baseline gap-space-xs">
+<span class="font-amount-display text-amount-display text-tertiary">₹2,270</span>
+</div>
+<button class="mt-space-xs inline-flex items-center gap-1 text-primary hover:text-secondary font-label-sm text-label-sm transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">volume_up</span>
+<span>హిసాబ్ వినిపించు (Hear Statement)</span>
+</button>
+</div>
+</div>
+<!-- Rapid Action Buttons for Ramesh -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-space-sm pt-space-xs">
+<button class="w-full flex items-center justify-center gap-space-xs py-space-sm px-space-md rounded-lg bg-secondary text-on-secondary hover:opacity-95 shadow-sm transition-opacity font-label-md text-label-md" type="button">
+<span class="material-symbols-outlined text-[18px]">payments</span>
+<span>Record Payment Received</span>
+</button>
+<button class="w-full flex items-center justify-center gap-space-xs py-space-sm px-space-md rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors font-label-md text-label-md" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary">phone_in_talk</span>
+<span>Direct Voice Call</span>
+</button>
+<button class="w-full flex items-center justify-center gap-space-xs py-space-sm px-space-md rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors font-label-md text-label-md" type="button">
+<span class="material-symbols-outlined text-[18px]">send</span>
+<span>WhatsApp Reminder</span>
+</button>
+</div>
+</div>
+<!-- Mandli Voice/Text Reminder Studio (Core Unique Feature) -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[20px] text-secondary">forum</span>
+<h3 class="font-headline-md text-headline-md text-on-surface">Vernacular WhatsApp &amp; Voice Note Reminder Studio</h3>
+</div>
+<div class="flex items-center gap-1 text-label-sm font-label-sm text-on-surface-variant bg-surface-container px-space-sm py-0.5 rounded-md">
+<span class="material-symbols-outlined text-[14px] text-primary">lock</span> Manual Merchant Approval Required
+            </div>
+</div>
+<!-- Tone Selector Chips -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface-variant">Select Courtesy Tone (మర్యాద శైలి):</label>
+<div class="flex flex-wrap gap-space-xs">
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container-high text-primary font-label-md text-label-md shadow-xs flex items-center gap-space-xs" type="button">
+<span class="material-symbols-outlined text-[16px] text-secondary">sentiment_satisfied</span> Polite &amp; Respectful (మర్యాదపూర్వక)
+              </button>
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface-variant font-label-md text-label-md flex items-center gap-space-xs" type="button">
+<span class="material-symbols-outlined text-[16px]">celebration</span> Festival Greeting + Gentle Note
+              </button>
+<button class="px-space-md py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface-variant font-label-md text-label-md flex items-center gap-space-xs" type="button">
+<span class="material-symbols-outlined text-[16px]">priority_high</span> Firm Repayment Followup
+              </button>
+</div>
+</div>
+<!-- Interactive Bilingual Message Preview Card -->
+<div class="bg-surface-container-low rounded-xl p-space-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between text-label-sm font-label-sm text-on-surface-variant">
+<span class="flex items-center gap-1 font-semibold text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-secondary">chat</span> WhatsApp Message Preview (తెలుగు &amp; English)
+              </span>
+<button class="text-primary hover:underline" type="button">Edit Script</button>
+</div>
+<div class="bg-surface-container-lowest p-space-md rounded-lg shadow-xs flex flex-col gap-space-xs">
+<p class="font-body-md text-body-md text-on-surface leading-relaxed">
+                "నమస్కారం రమేష్ గారు, శ్రీ లక్ష్మి కిరాణా నుండి. మీ దుకాణం అప్పు బకాయి <strong>₹2,270</strong> ఉంది. మీ వీలు చూసుకుని ఈరోజో రేపో ఫోన్‌పే/గూగుల్‌పే ద్వారా లేదా నేరుగా దుకాణంలో చెల్లించగలరు. ధన్యవాదాలు! 🙏"
+              </p>
+<div class="h-px w-full bg-surface-container my-1"></div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                "Greetings Ramesh garu, from Sri Lakshmi Kirana. Your store credit balance is ₹2,270. Kindly settle via UPI or at the counter whenever convenient. Thank you!"
+              </p>
+</div>
+<!-- Audio Spoken Voice Note Waveform Simulator -->
+<div class="bg-primary/5 rounded-lg p-space-md flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs text-primary font-label-md text-label-md">
+<span class="material-symbols-outlined text-[18px]">graphic_eq</span>
+<span>AI Generated Telugu Spoken Voice Note (0:14s)</span>
+</div>
+<span class="text-label-sm font-label-sm text-on-surface-variant">Recorded in friendly coastal tone</span>
+</div>
+<div class="flex items-center gap-space-md mt-space-xs">
+<button class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center hover:bg-primary-container shadow-sm flex-shrink-0" title="Play Voice Preview" type="button">
+<span class="material-symbols-outlined text-[22px]">play_arrow</span>
+</button>
+<!-- Audio Waveform Graphic Inline SVG -->
+<div class="flex-1 flex items-center gap-1 h-8 px-2 bg-surface-container-lowest rounded-md">
+<div class="w-1 bg-secondary h-3 rounded-full"></div>
+<div class="w-1 bg-secondary h-5 rounded-full"></div>
+<div class="w-1 bg-secondary h-7 rounded-full"></div>
+<div class="w-1 bg-secondary h-4 rounded-full"></div>
+<div class="w-1 bg-secondary h-6 rounded-full"></div>
+<div class="w-1 bg-secondary h-8 rounded-full"></div>
+<div class="w-1 bg-secondary h-5 rounded-full"></div>
+<div class="w-1 bg-secondary h-3 rounded-full"></div>
+<div class="w-1 bg-outline-variant h-4 rounded-full"></div>
+<div class="w-1 bg-outline-variant h-6 rounded-full"></div>
+<div class="w-1 bg-outline-variant h-7 rounded-full"></div>
+<div class="w-1 bg-outline-variant h-5 rounded-full"></div>
+<div class="w-1 bg-outline-variant h-3 rounded-full"></div>
+<div class="w-1 bg-outline-variant h-2 rounded-full"></div>
+<div class="w-1 bg-outline-variant h-4 rounded-full"></div>
+<div class="w-1 bg-outline-variant h-5 rounded-full"></div>
+<div class="w-1 bg-outline-variant h-2 rounded-full"></div>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant flex-shrink-0">0:04 / 0:14</span>
+</div>
+</div>
+<!-- Approval Dispatch Bar -->
+<div class="flex flex-col sm:flex-row items-center justify-between gap-space-sm pt-space-xs">
+<div class="flex items-center gap-space-xs text-body-sm text-body-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-secondary">verified_user</span>
+<span>Customer receives both audio note + vernacular text</span>
+</div>
+<div class="flex items-center gap-space-xs w-full sm:w-auto">
+<button class="w-full sm:w-auto px-space-lg py-space-sm rounded-lg bg-secondary text-on-secondary hover:opacity-95 shadow-sm transition-opacity font-label-md text-label-md flex items-center justify-center gap-space-xs" type="button">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+<span>Approve &amp; Send to Ramesh on WhatsApp</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Khata Ledger Itemized Timeline -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[20px] text-primary">receipt_long</span>
+<h3 class="font-headline-md text-headline-md text-on-surface">Recent Khata Transactions (ఇటీవలి లెక్కలు)</h3>
+</div>
+<button class="text-primary hover:underline font-label-sm text-label-sm" type="button">View Complete 2024 Ledger</button>
+</div>
+<div class="flex flex-col gap-space-sm">
+<!-- Timeline Item 1 -->
+<div class="bg-surface-container-low rounded-lg p-space-md flex items-center justify-between">
+<div class="flex items-start gap-space-md">
+<div class="w-9 h-9 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]">add</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface">2 Bags Sona Masoori Rice (25kg each)</span>
+<span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[12px]">mic</span> Voice Logged
+                    </span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Today 11:42 AM • Bill #MN-8842 • Given to Ramesh in person</span>
+</div>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-headline-sm text-headline-sm text-tertiary">+₹850</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Khata Udhaar</span>
+</div>
+</div>
+<!-- Timeline Item 2 -->
+<div class="bg-surface-container-low rounded-lg p-space-md flex items-center justify-between">
+<div class="flex items-start gap-space-md">
+<div class="w-9 h-9 rounded-lg bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]">check</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface">Cash Partial Repayment (నగదు జమైంది)</span>
+<span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+                      Handed at Counter
+                    </span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">3 days ago (14 Nov, 6:15 PM) • Cash in drawer verified</span>
+</div>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-headline-sm text-headline-sm text-secondary">-₹500</span>
+<span class="font-label-sm text-label-sm text-secondary font-medium">Repaid to Shop</span>
+</div>
+</div>
+<!-- Timeline Item 3 -->
+<div class="bg-surface-container-low rounded-lg p-space-md flex items-center justify-between">
+<div class="flex items-start gap-space-md">
+<div class="w-9 h-9 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]">add</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface">Sugar 5kg + Sunflower Oil 2L Pouch</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">10 days ago (7 Nov, 08:30 AM) • Bill #MN-8210</span>
+</div>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-headline-sm text-headline-sm text-tertiary">+₹420</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Khata Udhaar</span>
+</div>
+</div>
+<!-- Timeline Item 4 -->
+<div class="bg-surface-container-low rounded-lg p-space-md flex items-center justify-between">
+<div class="flex items-start gap-space-md">
+<div class="w-9 h-9 rounded-lg bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center flex-shrink-0">
+<span class="material-symbols-outlined text-[20px]">check</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface">UPI Settlement via PhonePe Soundbox</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">15 days ago (2 Nov, 12:40 PM) • UTR #4310928812</span>
+</div>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-headline-sm text-headline-sm text-secondary">-₹1,500</span>
+<span class="font-label-sm text-label-sm text-secondary font-medium">Digital UPI</span>
+</div>
+</div>
+</div>
+<!-- Bottom Audit Security Guarantee Strip -->
+<div class="mt-space-xs p-space-sm bg-surface-container rounded-lg flex items-center justify-between text-label-sm font-label-sm text-on-surface-variant">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[16px] text-primary">verified</span>
+<span>Zero-Interest Kirana Khata • Cryptographically sealed &amp; SMS-mirrored to customer</span>
+</div>
+<span class="text-primary font-medium">Ledger Hash: #4812-70F</span>
+</div>
+</div>
+</section>
+</div>
+<!-- Merchant Bottom Visual Assistive Card -->
+<div class="w-full bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col md:flex-row items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed">
+<span class="material-symbols-outlined text-[22px]">support_agent</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Mandli Grassroots Assistance (సహాయం)</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Need to print physical paper khatas for auditing or dispute resolution? Tap export or call merchant hotline.</span>
+</div>
+</div>
+<div class="flex items-center gap-space-sm">
+<button class="px-space-md py-space-xs rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md transition-colors" type="button">
+          Print Physical Bahi-Khata
+        </button>
+<button class="px-space-md py-space-xs rounded-lg bg-primary-container text-on-primary hover:bg-primary font-label-md text-label-md transition-colors flex items-center gap-space-xs" type="button">
+<span class="material-symbols-outlined text-[16px]">headset_mic</span>
+<span>1800-MANDLI</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+  (function() {
+    const playBtn = document.querySelector('button[title="Play Voice Preview"]');
+    if (playBtn) {
+      let isPlaying = false;
+      playBtn.addEventListener('click', function() {
+        isPlaying = !isPlaying;
+        const icon = playBtn.querySelector('.material-symbols-outlined');
+        if (icon) {
+          icon.textContent = isPlaying ? 'pause' : 'play_arrow';
+        }
+      });
+    }
+  })();
+</script></main><footer class="w-full bg-surface-container-low mt-space-xl"><div class="w-full px-margin py-space-md flex flex-col md:flex-row items-center justify-between gap-space-sm text-on-surface-variant font-label-sm text-label-sm"><div class="flex items-center gap-space-md"><span>Mandli Digital Kirana OS • Secure Vernacular Engine</span><span class="hidden md:inline">•</span><span class="text-secondary font-medium">256-Bit Encrypted Offline-First Ledger</span></div><div class="flex items-center gap-space-lg"><span>Support: 1800-MANDLI-SUPPORT</span><span>Made for Bharat Merchants</span></div></div></footer></body></html>

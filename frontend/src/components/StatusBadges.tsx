@@ -1,21 +1,37 @@
 import React from "react";
-import { Wifi, WifiOff, RefreshCw, CheckCircle2, Clock } from "lucide-react";
+import {
+  Wifi,
+  WifiOff,
+  RefreshCw,
+  CheckCircle2,
+  Clock,
+  ShoppingBasket,
+  Droplets,
+  Wheat,
+  Candy,
+  Shirt,
+  Package,
+} from "lucide-react";
 
-export const OnlineStatusBadge: React.FC<{ isOnline: boolean; pendingCount: number; onSyncClick?: () => void }> = ({
-  isOnline,
-  pendingCount,
-  onSyncClick,
-}) => (
-  <div className="flex items-center gap-2 flex-wrap">
+export const OnlineStatusBadge: React.FC<{
+  isOnline: boolean;
+  pendingCount: number;
+  onSyncClick?: () => void;
+}> = ({ isOnline, pendingCount, onSyncClick }) => (
+  <div className="flex items-center gap-1.5 flex-wrap">
     {isOnline ? (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200">
-        <Wifi className="h-3.5 w-3.5" />
-        Online
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary-container/60 px-2.5 py-1 text-[11px] font-bold text-primary border border-secondary/20">
+        <span className="relative flex h-2 w-2">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-60" />
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-secondary" />
+        </span>
+        <Wifi className="h-3 w-3 hidden sm:inline" />
+        <span>Online</span>
       </span>
     ) : (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 border border-rose-200">
-        <WifiOff className="h-3.5 w-3.5" />
-        Offline · Local Entry
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-tertiary-fixed px-2.5 py-1 text-[11px] font-bold text-tertiary border border-udhaar/30">
+        <WifiOff className="h-3 w-3" />
+        <span>Offline · Local Entry</span>
       </span>
     )}
 
@@ -23,17 +39,65 @@ export const OnlineStatusBadge: React.FC<{ isOnline: boolean; pendingCount: numb
       <button
         type="button"
         onClick={onSyncClick}
-        className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 border border-amber-300 hover:bg-amber-100"
+        className="inline-flex items-center gap-1 rounded-full bg-tertiary-fixed px-2.5 py-1 text-[11px] font-bold text-tertiary border border-udhaar/40 hover:bg-udhaar/20 transition-colors"
       >
-        <Clock className="h-3.5 w-3.5" />
-        {pendingCount} Pending Sync
+        <Clock className="h-3 w-3" />
+        <span>{pendingCount} Pending Sync</span>
         {isOnline && <RefreshCw className="h-3 w-3 ml-0.5" />}
       </button>
     ) : (
-      <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 border border-slate-200">
-        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+      <span className="hidden lg:inline-flex items-center gap-1 rounded-full bg-surface-container px-2.5 py-1 text-[11px] font-semibold text-on-surface-variant border border-outline-variant/50">
+        <CheckCircle2 className="h-3 w-3 text-secondary" />
         Synced
       </span>
     )}
   </div>
 );
+
+export const ItemCategoryBadge: React.FC<{
+  name: string;
+  category?: string;
+  size?: "sm" | "md";
+}> = ({ name, category = "", size = "md" }) => {
+  const lower = `${name} ${category}`.toLowerCase();
+  let Icon = Package;
+  let colors = "bg-surface-container text-primary";
+
+  if (lower.includes("oil") || lower.includes("milk") || lower.includes("ghee")) {
+    Icon = Droplets;
+    colors = "bg-amber-100/80 text-amber-800";
+  } else if (
+    lower.includes("rice") ||
+    lower.includes("atta") ||
+    lower.includes("flour") ||
+    lower.includes("dal") ||
+    lower.includes("wheat")
+  ) {
+    Icon = Wheat;
+    colors = "bg-secondary-container/70 text-primary";
+  } else if (lower.includes("sugar") || lower.includes("tea") || lower.includes("biscuit") || lower.includes("soap")) {
+    Icon = Candy;
+    colors = "bg-surface-high text-secondary";
+  } else if (
+    lower.includes("stitch") ||
+    lower.includes("blouse") ||
+    lower.includes("shirt") ||
+    lower.includes("cloth") ||
+    lower.includes("tailor")
+  ) {
+    Icon = Shirt;
+    colors = "bg-tertiary-fixed text-tertiary";
+  } else if (lower.includes("groc") || lower.includes("kirana")) {
+    Icon = ShoppingBasket;
+    colors = "bg-secondary-container/60 text-primary";
+  }
+
+  const boxSize = size === "sm" ? "h-8 w-8 rounded-lg" : "h-10 w-10 rounded-xl";
+  const iconSize = size === "sm" ? "h-4 w-4" : "h-5 w-5";
+
+  return (
+    <div className={`flex ${boxSize} ${colors} items-center justify-center shrink-0`}>
+      <Icon className={iconSize} />
+    </div>
+  );
+};

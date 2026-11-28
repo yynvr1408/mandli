@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&amp;family=Noto+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"on-tertiary":"#ffffff","on-tertiary-fixed":"#360f00","surface-bright":"#f2fcf2","primary-fixed":"#b5efd2","on-primary-fixed":"#002115","secondary-fixed":"#aaf2c7","on-primary":"#ffffff","on-primary-fixed-variant":"#17503b","on-error-container":"#93000a","on-primary-container":"#98d1b5","on-background":"#151e18","inverse-on-surface":"#e9f3ea","primary-fixed-dim":"#9ad3b7","inverse-primary":"#9ad3b7","on-surface-variant":"#404944","on-error":"#ffffff","primary":"#04432f","secondary-container":"#a7efc5","outline":"#707973","error":"#ba1a1a","tertiary-fixed":"#ffdbcd","tertiary-fixed-dim":"#ffb597","surface-container":"#e6f1e7","surface-container-highest":"#dbe5dc","on-secondary-fixed":"#002112","surface-container-low":"#ecf6ed","on-tertiary-fixed-variant":"#733518","inverse-surface":"#29332c","surface-tint":"#326852","tertiary-container":"#803f21","surface-dim":"#d3ddd3","tertiary":"#63290d","on-surface":"#151e18","surface-container-high":"#e1ebe1","background":"#f2fcf2","primary-container":"#245b45","secondary":"#236b49","outline-variant":"#c0c9c2","surface-variant":"#dbe5dc","secondary-fixed-dim":"#8ed6ac","error-container":"#ffdad6","on-tertiary-container":"#ffb292","on-secondary":"#ffffff","on-secondary-fixed-variant":"#005233","surface":"#f2fcf2","surface-container-lowest":"#ffffff","on-secondary-container":"#286f4d"},borderRadius:{DEFAULT:"0.25rem",lg:"0.5rem",xl:"0.75rem",full:"9999px"},spacing:{"gutter":"1rem","margin":"1.5rem","space-md":"0.75rem","space-sm":"0.5rem","space-xs":"0.25rem","gutter-mobile":"0.75rem","space-xl":"1.5rem","space-lg":"1rem","margin-mobile":"1rem"},fontFamily:{"headline-sm":["Manrope"],"amount-display-mobile":["Manrope"],"headline-lg":["Manrope"],"label-md":["Noto Sans"],"headline-md":["Manrope"],"headline-lg-mobile":["Manrope"],"body-lg":["Noto Sans"],"headline-xl":["Manrope"],"body-md":["Noto Sans"],"body-sm":["Noto Sans"],"label-lg":["Noto Sans"],"label-sm":["Noto Sans"],"amount-display":["Manrope"],"headline-xl-mobile":["Manrope"]},fontSize:{"headline-sm":["16px",{lineHeight:"22px",fontWeight:"600"}],"amount-display-mobile":["24px",{lineHeight:"30px",letterSpacing:"-0.01em",fontWeight:"700"}],"headline-lg":["24px",{lineHeight:"32px",letterSpacing:"-0.01em",fontWeight:"700"}],"label-md":["12px",{lineHeight:"16px",fontWeight:"600"}],"headline-md":["18px",{lineHeight:"24px",fontWeight:"600"}],"headline-lg-mobile":["20px",{lineHeight:"28px",fontWeight:"700"}],"body-lg":["16px",{lineHeight:"24px",fontWeight:"400"}],"headline-xl":["32px",{lineHeight:"40px",letterSpacing:"-0.02em",fontWeight:"700"}],"body-md":["14px",{lineHeight:"20px",fontWeight:"400"}],"body-sm":["12px",{lineHeight:"16px",fontWeight:"400"}],"label-lg":["14px",{lineHeight:"20px",fontWeight:"600"}],"label-sm":["11px",{lineHeight:"14px",letterSpacing:"0.02em",fontWeight:"500"}],"amount-display":["32px",{lineHeight:"36px",letterSpacing:"-0.02em",fontWeight:"700"}],"headline-xl-mobile":["26px",{lineHeight:"34px",letterSpacing:"-0.01em",fontWeight:"700"}]}}}}</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 z-50 bg-surface-container-lowest/95 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-28 w-full px-margin flex flex-col justify-between pt-space-sm pb-space-xs"><div class="flex items-center justify-between gap-space-lg"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><div class="w-9 h-9 rounded-lg bg-primary flex items-center justify-center text-on-primary font-headline-lg text-headline-lg shadow-sm">M</div><div class="flex flex-col"><span class="font-headline-md text-headline-md text-primary tracking-tight leading-none">Mandli</span><span class="font-label-sm text-label-sm text-on-surface-variant leading-tight">Your Business. Your Language. Your Voice.</span></div></div><div class="h-6 w-px bg-surface-container-highest"></div><div class="flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-container-low text-on-surface"><span class="material-symbols-outlined text-[18px] text-secondary">store</span><span class="font-label-md text-label-md truncate max-w-xs">Sri Lakshmi Kirana &amp; General Store (వెంకట్ రావు)</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs px-space-md py-space-xs rounded-full bg-surface-container"><span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span><span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Cloud Synced • Offline Ready</span></div><button class="flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-container hover:bg-surface-container-high transition-colors text-on-surface" type="button"><span class="material-symbols-outlined text-[16px] text-primary">language</span><span class="font-label-md text-label-md font-semibold">తెలుగు / EN</span></button><button class="flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-primary-container text-on-primary hover:bg-primary transition-colors" type="button"><span class="material-symbols-outlined text-[18px]">volume_up</span><span class="font-label-md text-label-md font-semibold">Hear Hisaab / హిసాబ్ వినండి</span></button><div class="h-6 w-px bg-surface-container-highest"></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div><nav class="flex items-center gap-space-xs overflow-x-auto no-scrollbar py-space-xs" data-active-classes="bg-primary-container text-on-primary font-bold rounded-lg shadow-sm"><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="home" href="#">Home</a><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="voice-counter" href="#">Voice Counter</a><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="voice-desk" href="#">Voice Desk</a><a aria-current="page" class="px-space-md py-space-xs transition-colors whitespace-nowrap bg-primary-container text-on-primary font-bold rounded-lg shadow-sm" data-path="upi-soundbox" href="#">UPI Soundbox</a><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="ledger" href="#">Ledger</a><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="stock" href="#">Stock</a><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="udhaar" href="#">Udhaar</a><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="customers" href="#">Customers</a><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="group-buying" href="#">Group Buying</a><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="reports" href="#">Reports</a><a class="px-space-md py-space-xs text-on-surface-variant hover:text-on-surface rounded-lg font-label-md text-label-md transition-colors whitespace-nowrap" data-path="settings" href="#">Settings</a></nav></div></header><main class="w-full pt-28 bg-surface min-h-screen"><div class="flex flex-col w-full">
+<!-- Interactive Toast Notification Element for Audio Simulation -->
+<div class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-space-md p-space-md bg-inverse-surface text-inverse-on-surface rounded-xl shadow-xl max-w-md" id="soundbox-announcer-toast">
+<div class="w-10 h-10 rounded-full bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed shrink-0">
+<span class="material-symbols-outlined text-[22px] animate-bounce">volume_up</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm text-secondary-fixed uppercase tracking-wider font-bold">Soundbox Broadcast (స్పికర్ ప్రకటన)</span>
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-fixed animate-ping"></span>
+</div>
+<p class="font-headline-sm text-headline-sm text-inverse-on-surface truncate" id="soundbox-announcer-text">
+        PhonePe లో ₹500 స్వీకరించబడింది
+      </p>
+<span class="font-body-sm text-body-sm text-surface-variant">Mandli Soundbox V2 • Loud &amp; Clear</span>
+</div>
+</div>
+<div class="w-full px-margin py-space-lg flex flex-col gap-space-xl">
+<!-- 1. Soundbox Hardware & Integration Status Banner -->
+<section class="w-full bg-surface-container-lowest rounded-xl shadow-sm p-space-lg">
+<div class="flex flex-col xl:flex-row xl:items-center justify-between gap-space-lg">
+<!-- Hardware Metadata -->
+<div class="flex items-start md:items-center gap-space-lg flex-wrap sm:flex-nowrap">
+<div class="relative shrink-0">
+<div class="w-16 h-16 rounded-xl bg-primary-container flex items-center justify-center text-on-primary shadow-inner">
+<span class="material-symbols-outlined text-[36px]" style="font-variation-settings: 'FILL' 1;">speaker_phone</span>
+</div>
+<span class="absolute -bottom-1 -right-1 flex h-4 w-4">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary-fixed opacity-75"></span>
+<span class="relative inline-flex rounded-full h-4 w-4 bg-secondary"></span>
+</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-sm flex-wrap">
+<h1 class="font-headline-md text-headline-md text-on-surface">Mandli Smart Soundbox V2</h1>
+<span class="px-space-sm py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-semibold tracking-wide">4G DUAL SIM</span>
+<span class="px-space-sm py-0.5 rounded-full bg-surface-container text-secondary font-label-sm text-label-sm font-bold flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-secondary"></span> ONLINE
+              </span>
+</div>
+<div class="flex items-center gap-space-md mt-space-xs text-on-surface-variant font-body-sm text-body-sm flex-wrap">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-secondary">battery_5_bar</span> 92% Charged
+              </span>
+<span>•</span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-secondary">signal_cellular_alt</span> Jio 4G (Strong)
+              </span>
+<span>•</span>
+<span class="flex items-center gap-1 font-semibold text-primary">
+<span class="material-symbols-outlined text-[16px]">qr_code_2</span> venkatrao.kirana@icici
+              </span>
+<span>•</span>
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">record_voice_over</span> Telugu + English (80% Vol)
+              </span>
+</div>
+</div>
+</div>
+<!-- Quick Hardware Control Buttons -->
+<div class="flex items-center gap-space-sm shrink-0 flex-wrap">
+<button class="px-space-lg py-space-sm rounded-lg bg-surface-container-high hover:bg-surface-container-highest transition-colors text-on-surface font-label-lg text-label-lg flex items-center gap-space-xs active:scale-95 duration-150" onclick="triggerSoundboxSim('PhonePe లో ₹500 స్వీకరించబడింది • Received ₹500 on PhonePe')" type="button">
+<span class="material-symbols-outlined text-[20px] text-primary" style="font-variation-settings: 'FILL' 1;">volume_up</span>
+<span>Test Soundbox Voice (స్పీకర్ టెస్ట్)</span>
+</button>
+<button class="px-space-lg py-space-sm rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg flex items-center gap-space-xs shadow-sm transition-colors active:scale-95 duration-150" onclick="toggleAutoMatchModal()" type="button">
+<span class="material-symbols-outlined text-[20px]">sync</span>
+<span>Auto-Match Sync ON</span>
+</button>
+</div>
+</div>
+</section>
+<!-- 2. Today's Payment Overview Bar -->
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Total Collected Card -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex flex-col justify-between relative overflow-hidden">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Total UPI Collected Today</span>
+<div class="w-8 h-8 rounded-lg bg-secondary-container text-on-secondary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">payments</span>
+</div>
+</div>
+<div class="mt-space-md">
+<div class="font-amount-display text-amount-display text-primary tracking-tight">₹6,150</div>
+<div class="flex items-center gap-space-xs mt-space-xs text-on-surface-variant font-label-sm text-label-sm">
+<span class="font-semibold text-secondary">24 Soundbox Alerts</span>
+<span>•</span>
+<span>All banks settled</span>
+</div>
+</div>
+</div>
+<!-- Udhaar Matched Card -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex flex-col justify-between relative overflow-hidden">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Matched to Udhaar (ఖాతా జమ)</span>
+<div class="w-8 h-8 rounded-lg bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+</div>
+</div>
+<div class="mt-space-md">
+<div class="font-amount-display text-amount-display text-secondary tracking-tight">₹2,400</div>
+<div class="flex items-center gap-space-xs mt-space-xs text-on-surface-variant font-label-sm text-label-sm">
+<span class="font-bold text-on-surface">5 Customers cleared</span>
+<span>•</span>
+<span class="text-secondary font-medium">Auto-credited</span>
+</div>
+</div>
+</div>
+<!-- Awaiting Match Card -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex flex-col justify-between relative overflow-hidden">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-tertiary-container uppercase tracking-wider font-semibold">Awaiting Customer Match</span>
+<div class="w-8 h-8 rounded-lg bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">hourglass_top</span>
+</div>
+</div>
+<div class="mt-space-md">
+<div class="font-amount-display text-amount-display text-tertiary tracking-tight">₹1,250</div>
+<div class="flex items-center gap-space-xs mt-space-xs text-on-surface-variant font-label-sm text-label-sm">
+<span class="font-bold text-tertiary">3 Payments pending</span>
+<span>•</span>
+<span>High Udhaar match confidence</span>
+</div>
+</div>
+</div>
+<!-- Non-Udhaar Counter Sales -->
+<div class="bg-surface-container-lowest p-space-lg rounded-xl shadow-sm flex flex-col justify-between relative overflow-hidden">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Direct Cash / Non-Udhaar</span>
+<div class="w-8 h-8 rounded-lg bg-surface-container text-on-surface-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">point_of_sale</span>
+</div>
+</div>
+<div class="mt-space-md">
+<div class="font-amount-display text-amount-display text-on-surface tracking-tight">₹2,500</div>
+<div class="flex items-center gap-space-xs mt-space-xs text-on-surface-variant font-label-sm text-label-sm">
+<span>16 walk-in grocery purchases</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Split Two-Column Payment Matching Studio -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-start">
+<!-- LEFT COLUMN: Live Incoming & Unmatched Payments Feed (5 Cols) -->
+<div class="lg:col-span-5 flex flex-col gap-space-md">
+<div class="flex items-center justify-between px-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="w-2.5 h-2.5 rounded-full bg-error animate-ping"></span>
+<h2 class="font-headline-md text-headline-md text-on-surface">Live Unmatched Feed</h2>
+<span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm font-bold">3 Need Action</span>
+</div>
+<button class="text-primary hover:text-primary-container font-label-md text-label-md flex items-center gap-1" onclick="triggerSoundboxSim('Voice Assistant: 3 payments awaiting confirmation')" type="button">
+<span class="material-symbols-outlined text-[16px]">record_voice_over</span>
+<span>Voice Guide</span>
+</button>
+</div>
+<!-- PAYMENT FEED CARDS -->
+<!-- Card 1: Ramesh Kumar -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-md transition-all duration-300" id="feed-card-1">
+<div class="flex items-start justify-between gap-space-md">
+<div class="flex items-center gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-primary font-headline-md font-bold">
+                RK
+              </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface">Ramesh Kumar</span>
+<span class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm">XXXX 412</span>
+</div>
+<div class="flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface-variant">
+<span class="font-semibold text-primary">Google Pay</span>
+<span>•</span>
+<span>11:38 AM</span>
+<span>•</span>
+<span class="font-mono text-[11px]">#UPI-98234892</span>
+</div>
+</div>
+</div>
+<div class="text-right">
+<span class="font-amount-display-mobile text-amount-display-mobile text-secondary font-bold">₹500</span>
+<button class="flex items-center justify-end gap-0.5 text-on-surface-variant hover:text-primary text-[11px] font-medium mt-0.5 ml-auto" onclick="triggerSoundboxSim('Google Pay లో ఐదు వందల రూపాయలు స్వీకరించబడ్డాయి')" type="button">
+<span class="material-symbols-outlined text-[14px]">volume_up</span> Play
+              </button>
+</div>
+</div>
+<!-- Smart Match Suggestion Alert Box -->
+<div class="p-space-md rounded-lg bg-surface-container-low flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-xs text-primary font-label-md text-label-md font-semibold">
+<span class="material-symbols-outlined text-[16px] text-secondary">psychology</span>
+<span>Mandli AI Udhaar Match Detected</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface">
+              Match found: <span class="font-bold text-on-surface">Ramesh Kumar</span> owes <span class="font-bold text-tertiary">₹850</span> total balance. 
+              Applying ₹500 will reduce outstanding to <span class="font-bold text-secondary">₹350</span>.
+            </p>
+<div class="flex items-center gap-space-xs text-[11px] text-on-surface-variant">
+<span>Customer voice confirmation: "రమేష్ బాబు పంపాడు"</span>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center gap-space-sm pt-space-xs">
+<button class="flex-1 py-space-sm px-space-md rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center gap-space-xs shadow-sm transition-all duration-150 active:scale-95" onclick="reconcilePayment('feed-card-1', 'Ramesh Kumar', '₹500', 'Google Pay', '#UPI-98234892', '₹350 Udhaar Left')" type="button">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+<span>Apply to Ramesh Udhaar (ఖాతాకు జమ)</span>
+</button>
+<button class="px-space-md py-space-sm rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-label-md text-label-md transition-colors whitespace-nowrap" onclick="dismissAsCash('feed-card-1', 'Ramesh Kumar', '₹500')" type="button">
+              General Sale
+            </button>
+</div>
+</div>
+<!-- Card 2: Anitha K -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-md transition-all duration-300" id="feed-card-2">
+<div class="flex items-start justify-between gap-space-md">
+<div class="flex items-center gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-secondary-container text-on-secondary-container flex items-center justify-center font-headline-md font-bold">
+                AK
+              </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface">Anitha K</span>
+<span class="px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant font-label-sm text-label-sm">XXXX 891</span>
+</div>
+<div class="flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface-variant">
+<span class="font-semibold text-primary">Paytm UPI</span>
+<span>•</span>
+<span>11:10 AM</span>
+<span>•</span>
+<span class="font-mono text-[11px]">#PAY-77182903</span>
+</div>
+</div>
+</div>
+<div class="text-right">
+<span class="font-amount-display-mobile text-amount-display-mobile text-secondary font-bold">₹350</span>
+<button class="flex items-center justify-end gap-0.5 text-on-surface-variant hover:text-primary text-[11px] font-medium mt-0.5 ml-auto" onclick="triggerSoundboxSim('Paytm లో 350 రూపాయలు స్వీకరించబడ్డాయి')" type="button">
+<span class="material-symbols-outlined text-[14px]">volume_up</span> Play
+              </button>
+</div>
+</div>
+<!-- Suggestion: Full Clearance -->
+<div class="p-space-md rounded-lg bg-secondary-container/40 flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-xs text-secondary font-label-md text-label-md font-semibold">
+<span class="material-symbols-outlined text-[16px]">task_alt</span>
+<span>Exact 100% Udhaar Clearance</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface">
+              Exact match: <span class="font-bold text-on-surface">Anitha K</span> owes exactly <span class="font-bold text-primary">₹350</span>. Applying will set balance to <span class="font-bold text-secondary">₹0.00 (హిసాబ్ క్లియర్)</span>.
+            </p>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center gap-space-sm pt-space-xs">
+<button class="flex-1 py-space-sm px-space-md rounded-lg bg-secondary hover:bg-primary-container text-on-secondary font-label-md text-label-md flex items-center justify-center gap-space-xs shadow-sm transition-all duration-150 active:scale-95" onclick="reconcilePayment('feed-card-2', 'Anitha K', '₹350', 'Paytm', '#PAY-77182903', 'Full Udhaar Cleared (₹0)')" type="button">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+<span>Clear Full Udhaar (పూర్తిగా చెల్లించారు)</span>
+</button>
+<button class="px-space-md py-space-sm rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-label-md text-label-md transition-colors whitespace-nowrap" onclick="reconcilePayment('feed-card-2', 'Anitha K (Walkin)', '₹350', 'Paytm', '#PAY-77182903', 'Cash Register')" type="button">
+              Other Customer
+            </button>
+</div>
+</div>
+<!-- Card 3: Unknown Payer -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-md transition-all duration-300" id="feed-card-3">
+<div class="flex items-start justify-between gap-space-md">
+<div class="flex items-center gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-surface-container-highest text-on-surface-variant flex items-center justify-center font-headline-md font-bold">
+<span class="material-symbols-outlined text-[24px]">person_outline</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface">G. Srinivas</span>
+<span class="px-space-xs py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">Unmapped VPA</span>
+</div>
+<div class="flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface-variant">
+<span class="font-semibold text-primary">BHIM UPI</span>
+<span>•</span>
+<span>10:45 AM</span>
+<span>•</span>
+<span class="font-mono text-[11px]">#BHIM-20914811</span>
+</div>
+</div>
+</div>
+<div class="text-right">
+<span class="font-amount-display-mobile text-amount-display-mobile text-on-surface font-bold">₹400</span>
+<button class="flex items-center justify-end gap-0.5 text-on-surface-variant hover:text-primary text-[11px] font-medium mt-0.5 ml-auto" onclick="triggerSoundboxSim('BHIM UPI లో ₹400 స్వీకరించబడింది')" type="button">
+<span class="material-symbols-outlined text-[14px]">volume_up</span> Play
+              </button>
+</div>
+</div>
+<div class="p-space-md rounded-lg bg-surface-container-low flex flex-col gap-space-xs">
+<span class="font-label-md text-label-md text-on-surface-variant font-semibold">Multiple Potential Kirana Matches</span>
+<div class="flex flex-wrap gap-space-xs mt-space-xs">
+<button class="px-space-sm py-1 rounded bg-surface-container-lowest text-on-surface hover:bg-surface-container-high text-label-sm font-medium transition-colors" onclick="quickAssignCustomer('G. Srinivas', 'Srinivasa Rao (Electrician - Owes ₹600)', 'feed-card-3')" type="button">
+                Link to Srinivasa Rao (₹600 Udhaar)
+              </button>
+<button class="px-space-sm py-1 rounded bg-surface-container-lowest text-on-surface hover:bg-surface-container-high text-label-sm font-medium transition-colors" onclick="quickAssignCustomer('G. Srinivas', 'Srinivas G (Tailor - Owes ₹400)', 'feed-card-3')" type="button">
+                Link to Srinivas G Tailor (₹400)
+              </button>
+</div>
+</div>
+<!-- Action Buttons -->
+<div class="flex items-center gap-space-sm pt-space-xs">
+<button class="flex-1 py-space-sm px-space-md rounded-lg bg-primary hover:bg-primary-container text-on-primary font-label-md text-label-md flex items-center justify-center gap-space-xs shadow-sm transition-all duration-150 active:scale-95" onclick="reconcilePayment('feed-card-3', 'Srinivas G (Tailor)', '₹400', 'BHIM UPI', '#BHIM-20914811', 'Udhaar Settled ₹400')" type="button">
+<span class="material-symbols-outlined text-[18px]">person_search</span>
+<span>Select Customer to Apply</span>
+</button>
+<button class="px-space-md py-space-sm rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-label-md text-label-md transition-colors whitespace-nowrap" onclick="dismissAsCash('feed-card-3', 'G. Srinivas', '₹400')" type="button">
+              General Sale
+            </button>
+</div>
+</div>
+</div>
+<!-- RIGHT COLUMN: Payment Reconciliation & Soundbox Audit Log (7 Cols) -->
+<div class="lg:col-span-7 flex flex-col gap-space-md">
+<div class="flex items-center justify-between px-space-xs">
+<div class="flex items-center gap-space-sm">
+<h2 class="font-headline-md text-headline-md text-on-surface">Reconciled Soundbox Audit Log</h2>
+<span class="px-space-sm py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm font-semibold">Today's Transactions</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<button class="px-space-sm py-1 rounded-lg bg-surface-container-lowest text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm flex items-center gap-1 shadow-sm" onclick="exportAuditCSV()" type="button">
+<span class="material-symbols-outlined text-[16px]">download</span> Export Report
+            </button>
+</div>
+</div>
+<!-- Audit Table Container -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
+<th class="py-space-md px-space-lg">Payer &amp; Time</th>
+<th class="py-space-md px-space-md">Method / Ref</th>
+<th class="py-space-md px-space-md">Amount</th>
+<th class="py-space-md px-space-md">Udhaar Ledger Impact</th>
+<th class="py-space-md px-space-md text-right">Voice Audio</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container-low text-on-surface font-body-sm text-body-sm" id="reconciled-table-body">
+<!-- Existing Historical Row 1 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-space-md px-space-lg">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Venkatesh Rao (Mandal)</span>
+<span class="text-on-surface-variant text-[11px]">10:22 AM • Verified Payer</span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex flex-col">
+<span class="font-semibold text-primary">PhonePe</span>
+<span class="font-mono text-[11px] text-on-surface-variant">#PH-66120938</span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<span class="font-headline-sm text-headline-sm text-secondary font-bold">₹1,200</span>
+</td>
+<td class="py-space-md px-space-md">
+<span class="inline-flex items-center gap-1 px-space-sm py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[14px]">check</span> Bal Cleared (₹0)
+                    </span>
+</td>
+<td class="py-space-md px-space-md text-right">
+<button class="w-8 h-8 rounded-full bg-surface-container hover:bg-surface-container-high text-primary inline-flex items-center justify-center transition-colors" onclick="triggerSoundboxSim('ఫోన్‌పే ద్వారా ₹1,200 స్వీకరించబడింది • వెంకటేష్ ఖాతా క్లియర్')" title="Replay Voice Alert" type="button">
+<span class="material-symbols-outlined text-[16px]">play_arrow</span>
+</button>
+</td>
+</tr>
+<!-- Existing Historical Row 2 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-space-md px-space-lg">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">K. Lakshmi Bai</span>
+<span class="text-on-surface-variant text-[11px]">09:54 AM • Milk &amp; Oil Bill</span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex flex-col">
+<span class="font-semibold text-primary">Google Pay</span>
+<span class="font-mono text-[11px] text-on-surface-variant">#GP-11094827</span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<span class="font-headline-sm text-headline-sm text-secondary font-bold">₹850</span>
+</td>
+<td class="py-space-md px-space-md">
+<span class="inline-flex items-center gap-1 px-space-sm py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[14px]">check</span> Credit Applied
+                    </span>
+</td>
+<td class="py-space-md px-space-md text-right">
+<button class="w-8 h-8 rounded-full bg-surface-container hover:bg-surface-container-high text-primary inline-flex items-center justify-center transition-colors" onclick="triggerSoundboxSim('గూగుల్ పే లో ₹850 స్వీకరించబడింది')" title="Replay Voice Alert" type="button">
+<span class="material-symbols-outlined text-[16px]">play_arrow</span>
+</button>
+</td>
+</tr>
+<!-- Existing Historical Row 3 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-space-md px-space-lg">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Daily Walk-in Payer</span>
+<span class="text-on-surface-variant text-[11px]">09:12 AM • Counter Sale</span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex flex-col">
+<span class="font-semibold text-primary">Paytm</span>
+<span class="font-mono text-[11px] text-on-surface-variant">#PAY-88271039</span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">₹150</span>
+</td>
+<td class="py-space-md px-space-md">
+<span class="inline-flex items-center gap-1 px-space-sm py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm">
+                      Cash Counter Entry
+                    </span>
+</td>
+<td class="py-space-md px-space-md text-right">
+<button class="w-8 h-8 rounded-full bg-surface-container hover:bg-surface-container-high text-primary inline-flex items-center justify-center transition-colors" onclick="triggerSoundboxSim('Paytm ద్వారా ₹150 స్వీకరించబడింది')" title="Replay Voice Alert" type="button">
+<span class="material-symbols-outlined text-[16px]">play_arrow</span>
+</button>
+</td>
+</tr>
+<!-- Existing Historical Row 4 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-space-md px-space-lg">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Ch. Murali Mohan</span>
+<span class="text-on-surface-variant text-[11px]">08:40 AM • Fertilizer bag balance</span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<div class="flex flex-col">
+<span class="font-semibold text-primary">PhonePe</span>
+<span class="font-mono text-[11px] text-on-surface-variant">#PH-99238472</span>
+</div>
+</td>
+<td class="py-space-md px-space-md">
+<span class="font-headline-sm text-headline-sm text-secondary font-bold">₹350</span>
+</td>
+<td class="py-space-md px-space-md">
+<span class="inline-flex items-center gap-1 px-space-sm py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[14px]">check</span> Bal Cleared (₹0)
+                    </span>
+</td>
+<td class="py-space-md px-space-md text-right">
+<button class="w-8 h-8 rounded-full bg-surface-container hover:bg-surface-container-high text-primary inline-flex items-center justify-center transition-colors" onclick="triggerSoundboxSim('PhonePe లో ₹350 స్వీకరించబడింది • మురళీ మోహన్ ఖాతా పూర్తయింది')" title="Replay Voice Alert" type="button">
+<span class="material-symbols-outlined text-[16px]">play_arrow</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Bottom Reconciliation Status & Tip -->
+<div class="p-space-md bg-surface-container-low flex flex-col sm:flex-row items-center justify-between gap-space-sm text-on-surface-variant font-body-sm text-body-sm">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[18px] text-primary">shield</span>
+<span>All matched credits automatically write to local SQLite and sync with Cloud Bahi-Khata.</span>
+</div>
+<a class="font-semibold text-primary hover:underline flex items-center gap-1 shrink-0" href="#">
+              View Detailed Day Ledger →
+            </a>
+</div>
+</div>
+<!-- Kirana Merchant Voice Guidance Card -->
+<div class="bg-primary text-on-primary rounded-xl p-space-lg flex flex-col md:flex-row items-center justify-between gap-space-md shadow-sm">
+<div class="flex items-center gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-primary-container flex items-center justify-center text-primary-fixed shrink-0">
+<span class="material-symbols-outlined text-[28px]">mic_double</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm">Speak to Settle Payment (మాట్లాడి ఖాతా క్లియర్ చేయండి)</span>
+<p class="font-body-sm text-body-sm text-primary-fixed-dim">
+                Say: "రమేష్ ఇచ్చిన 500 జమ చేసుకో" (Apply Ramesh's 500 to his Udhaar). Mandli matches voice with Soundbox payment instantly.
+              </p>
+</div>
+</div>
+<button class="px-space-lg py-space-sm rounded-lg bg-surface-container-lowest text-primary font-headline-sm text-headline-sm hover:bg-surface-container transition-colors shrink-0 shadow-sm" onclick="triggerSoundboxSim('వాయిస్ రికగ్నిషన్ ప్రారంభించబడింది: వింటున్నాము...')" type="button">
+            Start Voice Matching
+          </button>
+</div>
+</div>
+</section>
+</div>
+</div>
+<script>
+  let toastTimer = null;
+
+  function triggerSoundboxSim(announcementText) {
+    const toast = document.getElementById('soundbox-announcer-toast');
+    const toastText = document.getElementById('soundbox-announcer-text');
+    if (!toast || !toastText) return;
+
+    toastText.innerText = announcementText;
+    
+    // Clear existing timer if triggered rapidly
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+    }
+
+    toast.classList.remove('opacity-0', 'translate-y-24', 'pointer-events-none');
+    toast.classList.add('opacity-100', 'translate-y-0');
+
+    toastTimer = setTimeout(() => {
+      toast.classList.remove('opacity-100', 'translate-y-0');
+      toast.classList.add('opacity-0', 'translate-y-24', 'pointer-events-none');
+    }, 4000);
+  }
+
+  function reconcilePayment(cardId, customerName, amount, provider, refId, impactStatus) {
+    // Fade out and remove feed card
+    const card = document.getElementById(cardId);
+    if (card) {
+      card.style.transform = 'scale(0.95)';
+      card.style.opacity = '0';
+      setTimeout(() => {
+        card.style.display = 'none';
+      }, 250);
+    }
+
+    // Add entry into reconciliation table
+    const tableBody = document.getElementById('reconciled-table-body');
+    if (tableBody) {
+      const newRow = document.createElement('tr');
+      newRow.className = "hover:bg-surface-container-low/60 transition-colors animate-pulse";
+      newRow.innerHTML = `
+        <td class="py-space-md px-space-lg">
+          <div class="flex flex-col">
+            <span class="font-headline-sm text-headline-sm text-on-surface">${customerName}</span>
+            <span class="text-on-surface-variant text-[11px]">Just now • Matched &amp; Synced</span>
+          </div>
+        </td>
+        <td class="py-space-md px-space-md">
+          <div class="flex flex-col">
+            <span class="font-semibold text-primary">${provider}</span>
+            <span class="font-mono text-[11px] text-on-surface-variant">${refId}</span>
+          </div>
+        </td>
+        <td class="py-space-md px-space-md">
+          <span class="font-headline-sm text-headline-sm text-secondary font-bold">${amount}</span>
+        </td>
+        <td class="py-space-md px-space-md">
+          <span class="inline-flex items-center gap-1 px-space-sm py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm font-semibold">
+            <span class="material-symbols-outlined text-[14px]">check</span> ${impactStatus}
+          </span>
+        </td>
+        <td class="py-space-md px-space-md text-right">
+          <button 
+            type="button" 
+            onclick="triggerSoundboxSim('${customerName} కు ${amount} విజయవంతంగా జమ అయింది')"
+            title="Replay Voice Alert"
+            class="w-8 h-8 rounded-full bg-surface-container hover:bg-surface-container-high text-primary inline-flex items-center justify-center transition-colors">
+            <span class="material-symbols-outlined text-[16px]">play_arrow</span>
+          </button>
+        </td>
+      `;
+      tableBody.prepend(newRow);
+      setTimeout(() => {
+        newRow.classList.remove('animate-pulse');
+      }, 1000);
+    }
+
+    triggerSoundboxSim(`Ledger Updated: ${amount} credited to ${customerName}'s account (${impactStatus})`);
+  }
+
+  function dismissAsCash(cardId, customerName, amount) {
+    const card = document.getElementById(cardId);
+    if (card) {
+      card.style.transform = 'translateX(20px)';
+      card.style.opacity = '0';
+      setTimeout(() => {
+        card.style.display = 'none';
+      }, 250);
+    }
+    triggerSoundboxSim(`${amount} logged as Direct Counter Cash Sale.`);
+  }
+
+  function quickAssignCustomer(fromVpa, chosenCustomer, cardId) {
+    reconcilePayment(cardId, chosenCustomer, '₹400', 'BHIM UPI', '#BHIM-20914811', 'Balance Reduced by ₹400');
+  }
+
+  function toggleAutoMatchModal() {
+    triggerSoundboxSim('Mandli Auto-Match Engine: Activated. Real-time phone number & amount verification running.');
+  }
+
+  function exportAuditCSV() {
+    triggerSoundboxSim('Generating Excel & PDF Daily Settlement Report for CA / GST...');
+  }
+</script></main><footer class="w-full bg-surface-container-low mt-space-xl"><div class="w-full px-margin py-space-md flex flex-col md:flex-row items-center justify-between gap-space-sm text-on-surface-variant font-label-sm text-label-sm"><div class="flex items-center gap-space-md"><span>Mandli Digital Kirana OS • Secure Vernacular Engine</span><span class="hidden md:inline">•</span><span class="text-secondary font-medium">256-Bit Encrypted Offline-First Ledger</span></div><div class="flex items-center gap-space-lg"><span>Support: 1800-MANDLI-SUPPORT</span><span>Made for Bharat Merchants</span></div></div></footer></body></html>

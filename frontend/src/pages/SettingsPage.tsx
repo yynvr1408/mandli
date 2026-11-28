@@ -1,6 +1,18 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { RotateCcw, Store, Sparkles, Trash2, Plus, Globe, QrCode, ArrowRight, Mic } from "lucide-react";
+import {
+  RotateCcw,
+  Store,
+  Trash2,
+  Plus,
+  Globe,
+  Mic,
+  QrCode,
+  ArrowRight,
+  AlertTriangle,
+  CheckCircle2,
+  Sparkles,
+} from "lucide-react";
 import { DEFAULT_SHOP_ID, mandliApi } from "../api/client";
 import { getLanguagePack, SCHEDULED_LANGUAGES } from "../i18n/translations";
 import type { DialectAlias } from "../types/mandli";
@@ -59,7 +71,7 @@ export const SettingsPage: React.FC<Props> = ({
       await mandliApi.updateShopConfig(DEFAULT_SHOP_ID, businessType, lang);
       onConfigChanged();
     } catch {
-      // keep local UI preference even if offline
+      // keep local
     }
   };
 
@@ -101,101 +113,114 @@ export const SettingsPage: React.FC<Props> = ({
     <div className="space-y-6" dir={pack.direction}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl md:text-2xl font-extrabold text-slate-900">{t.settingsTitle}</h2>
-          <p className="text-sm text-slate-500">{t.settingsSubtitle}</p>
+          <h1 className="text-xl md:text-2xl font-display font-extrabold text-on-surface">
+            {t.settingsTitle}
+          </h1>
+          <p className="text-sm text-on-surface-variant">{t.settingsSubtitle}</p>
         </div>
 
         <button
           type="button"
           disabled={busy}
-          onClick={resetDemo}
-          className="inline-flex items-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+          onClick={() => void resetDemo()}
+          className="inline-flex items-center gap-2 rounded-xl border border-udhaar/40 bg-tertiary-fixed/60 px-4 py-2.5 text-sm font-bold text-tertiary hover:bg-tertiary-fixed disabled:opacity-50 transition-colors"
         >
           <RotateCcw className="h-4 w-4" />
-          {busy ? "Resetting..." : "Reset Sample Data"}
+          {busy ? "Resetting…" : "Reset Sample Data"}
         </button>
       </div>
 
       {resetMsg && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+        <div className="rounded-2xl border border-secondary/30 bg-secondary-container/40 px-4 py-3 text-sm font-bold text-primary flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4 text-secondary" />
           {resetMsg}
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Store Type */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+        {/* Store Profile — ONLY place shopName appears */}
+        <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <Store className="h-5 w-5 text-indigo-600" />
+            <div className="flex items-center gap-2 text-base font-display font-extrabold text-on-surface">
+              <Store className="h-5 w-5 text-primary" />
               Store Profile &amp; Category
             </div>
-            <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 border border-indigo-200 truncate max-w-[240px]">
-              {shopName}
+            <span className="rounded-full bg-secondary-container/60 px-3 py-1 text-xs font-bold text-primary border border-secondary/20 truncate max-w-[240px]">
+              {shopName || "Your Store"}
             </span>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-on-surface-variant">
             Choose your shop category so Mandli adapts units and common items automatically.
           </p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {availableTypes.map((cfg) => (
-              <button
-                key={cfg.business_type}
-                type="button"
-                onClick={() => void switchBusinessType(cfg.business_type)}
-                className={`rounded-xl border p-4 text-left transition-all ${
-                  businessType === cfg.business_type
-                    ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-100"
-                    : "border-slate-200 hover:border-slate-300"
-                }`}
-              >
-                <div className="text-sm font-extrabold text-slate-900">{cfg.display_name}</div>
-                <div className="mt-1 text-xs text-slate-500">
-                  Units: {(cfg.units || []).slice(0, 5).join(", ")}
-                </div>
-              </button>
-            ))}
-          </div>
+
+          {availableTypes.length > 0 && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {availableTypes.map((cfg) => (
+                <button
+                  key={cfg.business_type}
+                  type="button"
+                  onClick={() => void switchBusinessType(cfg.business_type)}
+                  className={`rounded-2xl border p-4 text-left transition-all ${
+                    businessType === cfg.business_type
+                      ? "border-primary bg-secondary-container/35 ring-2 ring-primary/15"
+                      : "border-outline-variant/70 bg-surface-low hover:border-primary/40"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-extrabold text-on-surface">
+                      {cfg.display_name || cfg.business_type}
+                    </span>
+                    {businessType === cfg.business_type && (
+                      <CheckCircle2 className="h-4 w-4 text-secondary shrink-0" />
+                    )}
+                  </div>
+                  <div className="mt-1 text-xs text-on-surface-variant">
+                    Units: {(cfg.units || []).slice(0, 5).join(", ")}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* UPI Soundbox Link */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between gap-4">
+        {/* UPI Sound Outbox Shortcut */}
+        <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm flex flex-col justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <QrCode className="h-5 w-5 text-indigo-600" />
+            <div className="flex items-center gap-2 text-base font-display font-extrabold text-on-surface">
+              <QrCode className="h-5 w-5 text-primary" />
               {t.paymentsTitle}
             </div>
-            <p className="mt-1 text-xs text-slate-500">
-              Enter your UPI ID so Mandli speaks incoming PhonePe, Google Pay, or Paytm payments aloud and applies them to Udhaar.
+            <p className="mt-1.5 text-xs text-on-surface-variant leading-relaxed">
+              Enter your UPI ID so Mandli speaks incoming PhonePe, Google Pay, or Paytm payments aloud and logs them to your ledger.
             </p>
           </div>
           <Link
             to="/payments"
-            className="flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm font-extrabold text-indigo-800 hover:bg-indigo-100"
+            className="flex items-center justify-between rounded-2xl border border-primary/25 bg-surface-container px-4 py-3.5 text-sm font-extrabold text-primary hover:bg-surface-high transition-colors"
           >
-            <span>Open UPI Soundbox Settings</span>
+            <span>Open UPI Sound Outbox Settings</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       </div>
 
-      {/* 23-Language User Picker */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+      {/* 23-Language Picker */}
+      <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-4">
         <div className="flex items-center gap-2">
-          <Globe className="h-5 w-5 text-indigo-600" />
+          <Globe className="h-5 w-5 text-primary" />
           <div>
-            <h3 className="text-base font-bold text-slate-900">
+            <h2 className="text-base font-display font-extrabold text-on-surface">
               App &amp; Voice Language
-            </h3>
-            <p className="text-xs text-slate-500">
+            </h2>
+            <p className="text-xs text-on-surface-variant">
               Switch your screen into any of India&apos;s 23 languages. Voice speaking operates in Telugu, Hindi, and English.
             </p>
           </div>
         </div>
 
         <div className="space-y-2">
-          <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 uppercase tracking-wider">
-            <Mic className="h-3.5 w-3.5" /> Voice + Interface Active
+          <div className="flex items-center gap-1.5 text-xs font-extrabold text-secondary uppercase tracking-wider">
+            <Mic className="h-3.5 w-3.5" /> Voice + Screen Active
           </div>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             {voiceLangs.map((lang) => (
@@ -203,14 +228,18 @@ export const SettingsPage: React.FC<Props> = ({
                 key={lang.locale}
                 type="button"
                 onClick={() => void switchLanguage(lang.locale)}
-                className={`rounded-xl border p-3.5 text-left transition-all ${
+                className={`rounded-2xl border p-3.5 text-left transition-all ${
                   uiLanguage === lang.locale
-                    ? "border-indigo-600 bg-indigo-600 text-white shadow-sm"
-                    : "border-emerald-200 bg-emerald-50/40 text-slate-900 hover:border-indigo-400"
+                    ? "border-primary bg-primary text-white shadow-sm"
+                    : "border-secondary/25 bg-secondary-container/25 text-on-surface hover:border-primary"
                 }`}
               >
                 <div className="text-base font-extrabold">{lang.nativeName}</div>
-                <div className={`text-xs ${uiLanguage === lang.locale ? "text-indigo-100" : "text-slate-500"}`}>
+                <div
+                  className={`text-xs ${
+                    uiLanguage === lang.locale ? "text-secondary-fixed" : "text-on-surface-variant"
+                  }`}
+                >
                   {lang.name} · Voice Ready
                 </div>
               </button>
@@ -219,7 +248,7 @@ export const SettingsPage: React.FC<Props> = ({
         </div>
 
         <div className="space-y-2">
-          <div className="text-xs font-extrabold text-slate-500 uppercase tracking-wider">
+          <div className="text-xs font-extrabold text-on-surface-variant uppercase tracking-wider">
             Other Screen Languages
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
@@ -229,14 +258,18 @@ export const SettingsPage: React.FC<Props> = ({
                 type="button"
                 dir={lang.direction}
                 onClick={() => void switchLanguage(lang.locale)}
-                className={`rounded-xl border p-3 text-left transition-all ${
+                className={`rounded-2xl border p-3 text-left transition-all ${
                   uiLanguage === lang.locale
-                    ? "border-indigo-600 bg-indigo-600 text-white shadow-sm"
-                    : "border-slate-200 bg-slate-50 text-slate-900 hover:border-indigo-300"
+                    ? "border-primary bg-primary text-white shadow-sm"
+                    : "border-outline-variant/60 bg-surface-low text-on-surface hover:border-primary/50"
                 }`}
               >
                 <div className="truncate text-sm font-extrabold">{lang.nativeName}</div>
-                <div className={`truncate text-[11px] ${uiLanguage === lang.locale ? "text-indigo-100" : "text-slate-500"}`}>
+                <div
+                  className={`truncate text-[11px] ${
+                    uiLanguage === lang.locale ? "text-secondary-fixed" : "text-on-surface-variant"
+                  }`}
+                >
                   {lang.name}
                 </div>
               </button>
@@ -246,15 +279,15 @@ export const SettingsPage: React.FC<Props> = ({
       </div>
 
       {/* Self-Learning Per-Shop Dialect Vocabulary */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+      <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-4">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-indigo-600" />
+          <Sparkles className="h-5 w-5 text-primary" />
           <div>
-            <h3 className="text-base font-bold text-slate-900">
+            <h2 className="text-base font-display font-extrabold text-on-surface">
               My Learned Shop Words ({aliases.length})
-            </h3>
-            <p className="text-xs text-slate-500">
-              Mandli remembers local names and dialects automatically when you correct an item or teach a phrase by voice.
+            </h2>
+            <p className="text-xs text-on-surface-variant">
+              Mandli remembers local names and dialects when you teach a phrase or correct an item.
             </p>
           </div>
         </div>
@@ -264,12 +297,12 @@ export const SettingsPage: React.FC<Props> = ({
             value={newAliasPhrase}
             onChange={(e) => setNewAliasPhrase(e.target.value)}
             placeholder="Local word (e.g. sanna biyyam)"
-            className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            className="rounded-xl border border-outline-variant bg-surface-low px-3 py-2.5 text-sm text-on-surface"
           />
           <select
             value={newAliasType}
             onChange={(e) => setNewAliasType(e.target.value as "item" | "customer")}
-            className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"
+            className="rounded-xl border border-outline-variant bg-surface-low px-3 py-2.5 text-sm font-bold text-on-surface"
           >
             <option value="item">Product Name</option>
             <option value="customer">Customer Name</option>
@@ -278,32 +311,32 @@ export const SettingsPage: React.FC<Props> = ({
             value={newCanonical}
             onChange={(e) => setNewCanonical(e.target.value)}
             placeholder="Standard name (e.g. Sona Masoori Rice)"
-            className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+            className="rounded-xl border border-outline-variant bg-surface-low px-3 py-2.5 text-sm text-on-surface"
           />
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white hover:bg-primary-container transition-colors"
           >
             <Plus className="h-4 w-4" /> Save Word
           </button>
         </form>
 
         {aliases.length > 0 ? (
-          <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+          <div className="divide-y divide-outline-variant/40 rounded-2xl border border-outline-variant/60 overflow-hidden">
             {aliases.map((al) => (
-              <div key={al.id} className="flex items-center justify-between px-4 py-3 text-xs">
+              <div key={al.id} className="flex items-center justify-between px-4 py-3 text-xs bg-surface-low">
                 <div>
-                  <span className="font-extrabold text-indigo-700">&ldquo;{al.alias_phrase}&rdquo;</span>
-                  <span className="mx-2 text-slate-400">→</span>
-                  <span className="font-bold text-slate-900">{al.canonical_value}</span>
-                  <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600">
+                  <span className="font-extrabold text-primary">&ldquo;{al.alias_phrase}&rdquo;</span>
+                  <span className="mx-2 text-on-surface-variant">→</span>
+                  <span className="font-bold text-on-surface">{al.canonical_value}</span>
+                  <span className="ml-2 rounded-full bg-surface-container px-2 py-0.5 text-[10px] font-semibold text-on-surface-variant">
                     {al.target_type} · used {al.usage_count}x
                   </span>
                 </div>
                 <button
                   type="button"
                   onClick={() => void removeAlias(al.id)}
-                  className="text-rose-600 hover:text-rose-800 p-1"
+                  className="text-udhaar hover:text-tertiary p-1 rounded-full hover:bg-tertiary-fixed/40"
                   aria-label="Delete learned word"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -312,9 +345,10 @@ export const SettingsPage: React.FC<Props> = ({
             ))}
           </div>
         ) : (
-          <p className="text-xs text-slate-400">
-            No custom words saved yet. Speak &ldquo;Remember sanna biyyam means Sona Masoori Rice&rdquo; or add one above.
-          </p>
+          <div className="flex items-center gap-2 rounded-2xl bg-surface-low px-4 py-3 text-xs text-on-surface-variant">
+            <AlertTriangle className="h-4 w-4 text-udhaar shrink-0" />
+            No custom words saved yet. Speak “Remember sanna biyyam means Sona Masoori Rice” or add one above.
+          </div>
         )}
       </div>
     </div>

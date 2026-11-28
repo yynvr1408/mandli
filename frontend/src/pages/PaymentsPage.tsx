@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Volume2,
   CheckCircle2,
@@ -35,6 +35,7 @@ export const PaymentsPage: React.FC<{
 
   const [account, setAccount] = useState<any>(null);
   const [events, setEvents] = useState<any[]>([]);
+  const [statusFilter, setStatusFilter] = useState<"all" | "pending_review" | "matched">("all");
   const [savingAccount, setSavingAccount] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [ttsNotice, setTtsNotice] = useState<string | null>(null);
@@ -134,24 +135,76 @@ export const PaymentsPage: React.FC<{
     onDataChanged();
   };
 
+  const stats = useMemo(() => {
+    let volumePaise = 0;
+    let udhaarMatched = 0;
+    let pendingCount = 0;
+    for (const ev of events) {
+      if (ev.status !== "dismissed") volumePaise += Number(ev.amount_paise || 0);
+      if (ev.status === "recorded_repayment") udhaarMatched += 1;
+      if (ev.status === "pending_review") pendingCount += 1;
+    }
+    return { total: events.length, volumePaise, udhaarMatched, pendingCount };
+  }, [events]);
+
+  const visibleEvents = useMemo(() => {
+    if (statusFilter === "pending_review") {
+      return events.filter((ev) => ev.status === "pending_review");
+    }
+    if (statusFilter === "matched") {
+      return events.filter((ev) => ev.status === "recorded_repayment" || ev.status === "recorded_sale");
+    }
+    return events;
+  }, [events, statusFilter]);
+
   return (
     <div className="space-y-6" dir={pack.direction}>
       <div>
-        <h2 className="text-xl md:text-2xl font-extrabold text-slate-900">{t.paymentsTitle}</h2>
-        <p className="text-sm text-slate-500">{t.paymentsSubtitle}</p>
+        <h1 className="text-xl md:text-2xl font-display font-extrabold text-on-surface">
+          {t.paymentsTitle}
+        </h1>
+        <p className="text-sm text-on-surface-variant">{t.paymentsSubtitle}</p>
+      </div>
+
+      {/* Live Stats Strip */}
+      <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
+        <div className="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 shadow-sm">
+          <div className="text-xs font-bold text-on-surface-variant">Total Payment Alerts</div>
+          <div className="mt-1 text-2xl font-display font-extrabold text-on-surface tabular-nums">
+            {stats.total}
+          </div>
+        </div>
+        <div className="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 shadow-sm">
+          <div className="text-xs font-bold text-on-surface-variant">Verified Volume</div>
+          <div className="mt-1 text-2xl font-display font-extrabold text-primary tabular-nums">
+            {formatINR(stats.volumePaise)}
+          </div>
+        </div>
+        <div className="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 shadow-sm">
+          <div className="text-xs font-bold text-on-surface-variant">Applied to Udhaar</div>
+          <div className="mt-1 text-2xl font-display font-extrabold text-secondary tabular-nums">
+            {stats.udhaarMatched}
+          </div>
+        </div>
+        <div className="rounded-2xl border border-udhaar/30 bg-tertiary-fixed/40 p-4 shadow-sm">
+          <div className="text-xs font-bold text-tertiary">Awaiting Match</div>
+          <div className="mt-1 text-2xl font-display font-extrabold text-tertiary-container tabular-nums">
+            {stats.pendingCount}
+          </div>
+        </div>
       </div>
 
       {latestAnnouncement && (
-        <div className="rounded-2xl border-2 border-emerald-400 bg-emerald-50 p-4 flex items-center justify-between gap-3 shadow-sm">
+        <div className="rounded-2xl border-2 border-secondary bg-secondary-container/45 p-4 flex items-center justify-between gap-3 shadow-sm">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shrink-0">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white shrink-0">
               <BellRing className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-primary">
                 Payment Received
               </div>
-              <div className="text-base font-bold text-slate-900">{latestAnnouncement}</div>
+              <div className="text-base font-bold text-on-surface">{latestAnnouncement}</div>
             </div>
           </div>
           <button
@@ -162,7 +215,7 @@ export const PaymentsPage: React.FC<{
                 account?.soundbox_language || fallbackVoiceLang
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-emerald-800 border border-emerald-200 shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-surface-lowest px-3.5 py-2 text-xs font-bold text-primary border border-outline-variant shrink-0"
           >
             <Volume2 className="h-4 w-4" /> Replay
           </button>
@@ -170,55 +223,57 @@ export const PaymentsPage: React.FC<{
       )}
 
       {ttsNotice && (
-        <div className="rounded-xl border border-slate-200 bg-slate-100 px-4 py-2 text-xs text-slate-600">
+        <div className="rounded-xl border border-outline-variant/60 bg-surface-low px-4 py-2 text-xs text-on-surface-variant">
           {ttsNotice}
         </div>
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Simple Shop UPI ID Config */}
+        {/* Simple Shop UPI ID Config (Zero bank detail clutter) */}
         {account && (
           <form
             onSubmit={handleSaveAccount}
-            className="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4 self-start"
+            className="lg:col-span-5 rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-4 self-start"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex items-center justify-between border-b border-outline-variant/40 pb-3">
               <div className="flex items-center gap-2">
-                <QrCode className="h-5 w-5 text-indigo-600" />
-                <h3 className="text-base font-bold text-slate-900">{t.yourShopUpiId}</h3>
+                <QrCode className="h-5 w-5 text-primary" />
+                <h2 className="text-base font-display font-extrabold text-on-surface">
+                  {t.yourShopUpiId}
+                </h2>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 border border-emerald-200">
+              <span className="inline-flex items-center gap-1 rounded-full bg-secondary-container px-2.5 py-0.5 text-xs font-bold text-primary">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Active
               </span>
             </div>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">
+                <label className="block text-xs font-bold text-on-surface-variant mb-1">
                   {t.shopUpiLabel}
                 </label>
-                <div className="flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50">
-                  <QrCode className="h-4 w-4 text-indigo-600 shrink-0" />
+                <div className="flex items-center gap-2 rounded-xl border border-outline-variant px-3 py-2.5 bg-surface-low">
+                  <QrCode className="h-4 w-4 text-primary shrink-0" />
                   <input
                     value={account.upi_id}
                     onChange={(e) => setAccount({ ...account, upi_id: e.target.value })}
                     placeholder="yourshop@ybl"
-                    className="w-full bg-transparent text-base font-bold text-slate-900 focus:outline-none"
+                    className="w-full bg-transparent text-base font-bold text-on-surface focus:outline-none"
                   />
                 </div>
-                <p className="mt-1 text-[11px] text-slate-400">
+                <p className="mt-1 text-[11px] text-on-surface-variant">
                   Works with PhonePe, Google Pay, Paytm, BHIM, and all UPI apps
                 </p>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">
+                <label className="block text-xs font-bold text-on-surface-variant mb-1">
                   {t.speakerVoiceLanguage}
                 </label>
                 <select
                   value={account.soundbox_language}
                   onChange={(e) => void handleSoundboxLanguageSwitch(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold"
+                  className="w-full rounded-xl border border-outline-variant bg-surface-low px-3 py-2.5 text-sm font-bold text-on-surface"
                 >
                   <option value="en-IN">English</option>
                   <option value="hi-IN">हिन्दी (Hindi)</option>
@@ -227,25 +282,25 @@ export const PaymentsPage: React.FC<{
               </div>
             </div>
 
-            <label className="flex items-center justify-between rounded-xl bg-indigo-50 px-3.5 py-3 text-sm font-bold text-indigo-950 cursor-pointer">
+            <label className="flex items-center justify-between rounded-2xl bg-surface-container px-3.5 py-3 text-sm font-bold text-primary cursor-pointer">
               <span className="flex items-center gap-2">
-                <Volume2 className="h-4 w-4 text-indigo-600" />
+                <Volume2 className="h-4 w-4 text-primary" />
                 {t.speakIncomingAloud}
               </span>
               <input
                 type="checkbox"
                 checked={account.soundbox_enabled}
                 onChange={(e) => setAccount({ ...account, soundbox_enabled: e.target.checked })}
-                className="h-4 w-4 rounded text-indigo-600"
+                className="h-4 w-4 rounded text-primary focus:ring-primary"
               />
             </label>
 
-            {savedNotice && <div className="text-xs font-bold text-emerald-700">{savedNotice}</div>}
+            {savedNotice && <div className="text-xs font-bold text-secondary">{savedNotice}</div>}
 
             <button
               type="submit"
               disabled={savingAccount}
-              className="w-full rounded-xl bg-slate-900 py-2.5 text-sm font-bold text-white hover:bg-slate-800"
+              className="w-full rounded-xl bg-primary py-3 text-sm font-bold text-white hover:bg-primary-container transition-colors"
             >
               {savingAccount ? "Saving..." : t.saveUpiSoundbox}
             </button>
@@ -254,33 +309,63 @@ export const PaymentsPage: React.FC<{
 
         {/* Incoming UPI Payments & Quick Voice Alert Check */}
         <div className="lg:col-span-7 space-y-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
-            <h3 className="text-base font-bold text-slate-900">
-              {t.incomingPayments} ({events.length})
-            </h3>
+          <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-display font-extrabold text-on-surface">
+                {t.incomingPayments} ({visibleEvents.length})
+              </h2>
+              <div className="flex items-center gap-1.5">
+                {[
+                  { key: "all", label: "All" },
+                  { key: "pending_review", label: "Awaiting Match" },
+                  { key: "matched", label: "Reconciled" },
+                ].map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setStatusFilter(tab.key as any)}
+                    className={`rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                      statusFilter === tab.key
+                        ? "bg-primary text-white"
+                        : "bg-surface-low text-on-surface-variant hover:bg-surface-container"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="space-y-3">
-              {events.map((ev) => (
-                <div key={ev.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+              {visibleEvents.map((ev) => (
+                <div
+                  key={ev.id}
+                  className="rounded-2xl border border-outline-variant/60 bg-surface-low p-4 space-y-2.5"
+                >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-extrabold text-slate-900">{ev.payer_name}</span>
-                        <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-bold text-indigo-800">
+                        <span className="text-sm font-extrabold text-on-surface">{ev.payer_name}</span>
+                        <span className="rounded-full bg-surface-container px-2.5 py-0.5 text-[11px] font-bold text-primary">
                           {ev.provider}
                         </span>
                       </div>
-                      <div className="text-xs text-slate-500 mt-0.5">{formatDateTime(ev.received_at)}</div>
+                      <div className="text-xs text-on-surface-variant mt-0.5">
+                        {formatDateTime(ev.received_at)}
+                      </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-lg font-black text-emerald-700">+{formatINR(ev.amount_paise)}</div>
-                      <div className="text-[11px] font-bold uppercase text-slate-500">
+                      <div className="text-lg font-display font-extrabold text-primary tabular-nums">
+                        +{formatINR(ev.amount_paise)}
+                      </div>
+                      <div className="text-[11px] font-bold uppercase text-on-surface-variant">
                         {STATUS_LABELS[ev.status] || ev.status.replace(/_/g, " ")}
                       </div>
                     </div>
                   </div>
 
                   {ev.matched_customer_name && ev.matched_customer_outstanding_paise > 0 && (
-                    <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-semibold text-amber-900">
+                    <div className="rounded-xl bg-tertiary-fixed/70 border border-udhaar/30 px-3 py-1.5 text-xs font-semibold text-tertiary">
                       Matches customer <strong>{ev.matched_customer_name}</strong> (Udhaar balance:{" "}
                       {formatINR(ev.matched_customer_outstanding_paise)})
                     </div>
@@ -292,7 +377,7 @@ export const PaymentsPage: React.FC<{
                         <button
                           type="button"
                           onClick={() => void handleApply(ev.id, "repayment", ev.matched_customer_id)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-secondary px-3.5 py-2 text-xs font-bold text-white hover:opacity-95"
                         >
                           <UserCheck className="h-3.5 w-3.5" />
                           Apply to {ev.matched_customer_name}&apos;s Udhaar
@@ -301,7 +386,7 @@ export const PaymentsPage: React.FC<{
                       <button
                         type="button"
                         onClick={() => void handleApply(ev.id, "sale")}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-white hover:bg-primary-container"
                       >
                         <ShoppingBag className="h-3.5 w-3.5" />
                         Record as UPI Sale
@@ -309,7 +394,7 @@ export const PaymentsPage: React.FC<{
                       <button
                         type="button"
                         onClick={() => void handleApply(ev.id, "dismiss")}
-                        className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-600"
+                        className="inline-flex items-center gap-1 rounded-xl border border-outline-variant bg-surface-lowest px-3 py-2 text-xs font-semibold text-on-surface-variant"
                       >
                         <X className="h-3.5 w-3.5" /> Dismiss
                       </button>
@@ -317,13 +402,18 @@ export const PaymentsPage: React.FC<{
                   )}
                 </div>
               ))}
+              {visibleEvents.length === 0 && (
+                <div className="py-6 text-center text-xs text-on-surface-variant">
+                  No UPI payment alerts in this view yet.
+                </div>
+              )}
             </div>
           </div>
 
           {/* Soundbox Speaker Check */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              <Volume2 className="h-4 w-4 text-indigo-600" />
+          <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-3">
+            <div className="flex items-center gap-2 text-sm font-display font-extrabold text-on-surface">
+              <Volume2 className="h-4 w-4 text-primary" />
               {t.testSoundboxAlert}
             </div>
 
@@ -337,7 +427,7 @@ export const PaymentsPage: React.FC<{
                   key={`${chip.p}-${chip.name}`}
                   type="button"
                   onClick={() => void triggerIncomingPayment(chip.p, chip.name, chip.amt)}
-                  className="rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100"
+                  className="rounded-full border border-outline-variant/70 bg-surface-container px-3.5 py-1.5 text-xs font-bold text-primary hover:bg-surface-high transition-colors"
                 >
                   {chip.p}: ₹{chip.amt} ({chip.name})
                 </button>
@@ -357,7 +447,7 @@ export const PaymentsPage: React.FC<{
               <select
                 value={alertApp}
                 onChange={(e) => setAlertApp(e.target.value)}
-                className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold"
+                className="rounded-xl border border-outline-variant bg-surface-low px-3 py-2 text-sm font-bold text-on-surface"
               >
                 <option value="PhonePe">PhonePe</option>
                 <option value="Google Pay">Google Pay</option>
@@ -368,7 +458,7 @@ export const PaymentsPage: React.FC<{
                 value={payerName}
                 onChange={(e) => setPayerName(e.target.value)}
                 placeholder="Customer name"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                className="rounded-xl border border-outline-variant bg-surface-low px-3 py-2 text-sm text-on-surface"
               />
               <input
                 type="number"
@@ -376,11 +466,11 @@ export const PaymentsPage: React.FC<{
                 value={amountRupees}
                 onChange={(e) => setAmountRupees(e.target.value)}
                 placeholder="Amount ₹"
-                className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold"
+                className="rounded-xl border border-outline-variant bg-surface-low px-3 py-2 text-sm font-bold text-on-surface tabular-nums"
               />
               <button
                 type="submit"
-                className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700"
+                className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-white hover:bg-primary-container"
               >
                 Check Alert
               </button>

@@ -1,10 +1,31 @@
 import React, { useEffect, useState } from "react";
-import { MessageSquarePlus, Check, X, Copy, Volume2, Download } from "lucide-react";
+import {
+  MessageSquarePlus,
+  Check,
+  X,
+  Copy,
+  Volume2,
+  Download,
+  IndianRupee,
+  Users,
+  AlertCircle,
+  ChevronRight,
+  RefreshCw,
+  Receipt,
+  Share2,
+} from "lucide-react";
 import { mandliApi } from "../api/client";
+import { CustomerReceiptModal } from "../components/CustomerReceiptModal";
 import { getLanguagePack } from "../i18n/translations";
-import type { CustomerBalance, LanguageLocale, Reminder } from "../types/mandli";
-import { formatDateTime, formatINR } from "../utils/format";
+import type { CustomerBalance, LanguageLocale, Reminder, Transaction } from "../types/mandli";
+import { formatDateTime, formatINR, generateUuid, intentLabel } from "../utils/format";
 import { speakSmart } from "../voice/TtsService";
+
+const VOICE_LANGS: { code: LanguageLocale; native: string }[] = [
+  { code: "te-IN", native: "తెలుగు" },
+  { code: "hi-IN", native: "हिन्दी" },
+  { code: "en-IN", native: "English" },
+];
 
 export const UdhaarPage: React.FC<{
   refreshTrigger: number;
@@ -23,20 +44,89 @@ export const UdhaarPage: React.FC<{
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [ttsNotice, setTtsNotice] = useState<string | null>(null);
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
+  const [selectedDebtor, setSelectedDebtor] = useState<CustomerBalance | null>(null);
+  const [debtorHistory, setDebtorHistory] = useState<Transaction[]>([]);
+  const [receiptTarget, setReceiptTarget] = useState<{
+    tx?: Transaction | null;
+    customer?: CustomerBalance | null;
+    history?: Transaction[];
+  } | null>(null);
+  const [shopName, setShopName] = useState("Mandli Partner Store");
+  const [upiId, setUpiId] = useState<string | undefined>(undefined);
+
+  // Quick collect repayment modal state
+  const [payingDebtor, setPayingDebtor] = useState<CustomerBalance | null>(null);
+  const [payRupees, setPayRupees] = useState("");
+  const [payMethod, setPayMethod] = useState<"cash" | "upi">("cash");
+  const [payBusy, setPayBusy] = useState(false);
 
   useEffect(() => {
     setRemLang(fallbackVoice);
   }, [fallbackVoice]);
 
   const load = async () => {
-    const [d, r] = await Promise.all([mandliApi.getDebtors(), mandliApi.getReminders()]);
+    const [d, r, shopsRes, payRes] = await Promise.all([
+      mandliApi.getDebtors(),
+      mandliApi.getReminders(),
+      mandliApi.getShops().catch(() => ({ shops: [] })),
+      mandliApi.getPaymentsOverview().catch(() => ({ account: null })),
+    ]);
     setDebtors(d);
     setReminders(r);
+    if (shopsRes.shops?.length) setShopName(shopsRes.shops[0].name);
+    if (payRes.account?.upi_id) setUpiId(payRes.account.upi_id);
   };
 
   useEffect(() => {
     void load();
   }, [refreshTrigger]);
+
+  const selectDebtor = async (debtor: CustomerBalance) => {
+    if (selectedDebtor?.id === debtor.id) {
+      setSelectedDebtor(null);
+      return;
+    }
+    setSelectedDebtor(debtor);
+    const txs = await mandliApi.getCustomerTransactions(debtor.id);
+    setDebtorHistory(txs);
+  };
+
+  const openStatementReceipt = async (debtor: CustomerBalance) => {
+    const txs = await mandliApi.getCustomerTransactions(debtor.id);
+    setReceiptTarget({ customer: debtor, history: txs });
+  };
+
+  const openCollectModal = (debtor: CustomerBalance) => {
+    setPayingDebtor(debtor);
+    setPayRupees(String(Math.round(debtor.outstanding_paise / 100)));
+    setPayMethod("cash");
+  };
+
+  const submitRepayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!payingDebtor) return;
+    const rupees = parseFloat(payRupees);
+    if (!Number.isFinite(rupees) || rupees <= 0) return;
+    setPayBusy(true);
+    try {
+      await mandliApi.createTransaction({
+        operation_id: generateUuid(),
+        type: "repayment",
+        customer_id: payingDebtor.id,
+        customer_name: payingDebtor.name,
+        total_amount_paise: Math.round(rupees * 100),
+        payment_method: payMethod,
+        language: remLang,
+        source_mode: "manual",
+        notes: `Udhaar collected (${payMethod.toUpperCase()})`,
+      });
+      setPayingDebtor(null);
+      await load();
+      onDataChanged();
+    } finally {
+      setPayBusy(false);
+    }
+  };
 
   const createDraft = async (customerId: string) => {
     await mandliApi.createReminder(customerId, remLang);
@@ -75,170 +165,414 @@ export const UdhaarPage: React.FC<{
         [rem.id]: `data:audio/mpeg;base64,${res.audioBase64}`,
       }));
     } else if (!res.spoken) {
-      setTtsNotice("Voice audio unavailable on this browser — reminder text is ready to copy below.");
+      setTtsNotice("Voice audio unavailable on this browser — reminder text is ready to copy or share.");
     }
   };
 
-  const totalUdhaar = debtors.reduce((acc, d) => acc + d.outstanding_paise, 0);
+  const totalOutstanding = debtors.reduce((s, d) => s + d.outstanding_paise, 0);
+  const sortedDebtors = [...debtors].sort((a, b) => b.outstanding_paise - a.outstanding_paise);
 
   return (
     <div className="space-y-6" dir={pack.direction}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-extrabold text-slate-900">{t.udhaarTitle}</h2>
-          <p className="text-xs text-slate-500">{t.udhaarSubtitle}</p>
+          <h1 className="text-xl md:text-2xl font-display font-extrabold text-on-surface">
+            {t.udhaarTitle}
+          </h1>
+          <p className="text-sm text-on-surface-variant">{t.udhaarSubtitle}</p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500">Draft Language:</span>
-          <select
-            value={remLang}
-            onChange={(e) => setRemLang(e.target.value as LanguageLocale)}
-            className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
-          >
-            <option value="en-IN">English</option>
-            <option value="hi-IN">हिन्दी</option>
-            <option value="te-IN">తెలుగు</option>
-          </select>
+        <div className="flex items-center gap-1.5 rounded-2xl bg-surface-lowest border border-outline-variant/60 p-1.5 shadow-sm">
+          <Volume2 className="h-4 w-4 text-primary ml-1.5 shrink-0" />
+          {VOICE_LANGS.map((l) => (
+            <button
+              key={l.code}
+              type="button"
+              onClick={() => setRemLang(l.code)}
+              className={`rounded-xl px-2.5 py-1 text-xs font-bold transition-colors ${
+                remLang === l.code
+                  ? "bg-primary text-white"
+                  : "text-on-surface-variant hover:bg-surface-container"
+              }`}
+            >
+              {l.native}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 gap-3.5">
+        <div className="rounded-3xl bg-tertiary-fixed/50 border border-udhaar/25 p-5 shadow-sm">
+          <div className="flex items-center gap-2 mb-1">
+            <IndianRupee className="h-4 w-4 text-udhaar" />
+            <span className="text-xs font-bold text-tertiary uppercase tracking-wider">
+              {t.pendingUdhaar}
+            </span>
+          </div>
+          <div className="text-2xl md:text-3xl font-display font-extrabold text-tertiary tabular-nums">
+            {formatINR(totalOutstanding)}
+          </div>
+          <div className="text-xs font-medium text-tertiary/80 mt-1">
+            Across {debtors.length} customers
+          </div>
+        </div>
+        <div className="rounded-3xl bg-surface-lowest border border-outline-variant/60 p-5 shadow-sm">
+          <div className="flex items-center gap-2 mb-1">
+            <AlertCircle className="h-4 w-4 text-secondary" />
+            <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">
+              Reminder Drafts
+            </span>
+          </div>
+          <div className="text-2xl md:text-3xl font-display font-extrabold text-on-surface tabular-nums">
+            {reminders.length}
+          </div>
+          <div className="text-xs font-medium text-on-surface-variant mt-1">
+            {reminders.filter((r) => r.status === "draft").length} waiting approval
+          </div>
         </div>
       </div>
 
       {ttsNotice && (
-        <div className="rounded-xl border border-slate-200 bg-slate-100 px-4 py-2 text-xs text-slate-600">
+        <div className="rounded-xl border border-outline-variant bg-surface-container px-4 py-2.5 text-xs font-semibold text-on-surface-variant">
           {ttsNotice}
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Ranked Debtors */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 className="text-base font-bold text-slate-900">Pending Balances</h3>
-            <span className="text-sm font-extrabold text-amber-700">Total: {formatINR(totalUdhaar)}</span>
-          </div>
+      <div className="flex gap-5 items-start">
+        {/* Main column: Ranked Debtors + Reminder Queue */}
+        <div className="flex-1 min-w-0 space-y-6">
+          {/* Debtors */}
+          <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest overflow-hidden shadow-sm">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-outline-variant/40">
+              <h2 className="text-base font-display font-extrabold text-on-surface flex items-center gap-2">
+                <Users className="h-4 w-4 text-primary" /> Pending Balances
+              </h2>
+              <button
+                type="button"
+                onClick={() => void load()}
+                className="p-1.5 rounded-xl hover:bg-surface-container text-on-surface-variant"
+                aria-label="Refresh debtors"
+              >
+                <RefreshCw className="h-4 w-4" />
+              </button>
+            </div>
 
-          <div className="mt-3 divide-y divide-slate-100">
-            {debtors.map((d, index) => (
-              <div key={d.id} className="flex items-center justify-between gap-3 py-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-white">
-                      {index + 1}
-                    </span>
-                    <span className="text-sm font-extrabold text-slate-900">{d.name}</span>
-                  </div>
-                  <div className="mt-1 text-xs text-slate-500">
-                    Oldest unpaid: {formatDateTime(d.oldest_unpaid_at)}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3 shrink-0">
-                  <div className="text-right">
-                    <div className="text-base font-extrabold text-amber-700">{formatINR(d.outstanding_paise)}</div>
-                    <div className="text-[11px] text-slate-400">Paid: {formatINR(d.total_repaid_paise)}</div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => createDraft(d.id)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
-                  >
-                    <MessageSquarePlus className="h-3.5 w-3.5" /> {t.draftReminder}
-                  </button>
-                </div>
+            {sortedDebtors.length === 0 ? (
+              <div className="py-12 text-center text-sm text-on-surface-variant">
+                No outstanding customer dues right now.
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Reminders Queue */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="border-b border-slate-100 pb-3">
-            <h3 className="text-base font-bold text-slate-900">Prepared Reminder Drafts ({reminders.length})</h3>
-          </div>
-
-          <div className="mt-3 space-y-3">
-            {reminders.map((rem) => (
-              <div key={rem.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-slate-900">{rem.customer_name}</span>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
-                        rem.status === "approved"
-                          ? "bg-emerald-100 text-emerald-800"
-                          : rem.status === "cancelled"
-                            ? "bg-slate-200 text-slate-600"
-                            : "bg-amber-100 text-amber-800"
+            ) : (
+              <div className="divide-y divide-outline-variant/40">
+                {sortedDebtors.map((debtor, rank) => {
+                  const isSelected = selectedDebtor?.id === debtor.id;
+                  return (
+                    <div
+                      key={debtor.id}
+                      className={`p-4 transition-colors ${
+                        isSelected ? "bg-secondary-container/25" : "hover:bg-surface-low"
                       }`}
                     >
-                      {rem.status === "approved" ? "Ready to Share" : rem.status}
-                    </span>
-                  </div>
-                  <span className="text-xs font-bold text-slate-600">{formatINR(rem.outstanding_paise)}</span>
-                </div>
+                      <div
+                        className="flex items-center gap-3 cursor-pointer"
+                        onClick={() => void selectDebtor(debtor)}
+                      >
+                        <div className="h-8 w-8 rounded-full bg-primary text-white flex items-center justify-center shrink-0 text-xs font-extrabold">
+                          #{rank + 1}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-bold text-on-surface">{debtor.name}</div>
+                          <div className="text-xs text-on-surface-variant">
+                            Oldest unpaid: {formatDateTime(debtor.oldest_unpaid_at)} · Paid:{" "}
+                            {formatINR(debtor.total_repaid_paise)}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="text-base font-display font-extrabold tabular-nums text-udhaar">
+                            {formatINR(debtor.outstanding_paise)}
+                          </div>
+                        </div>
+                        <ChevronRight
+                          className={`h-4 w-4 text-on-surface-variant shrink-0 transition-transform ${
+                            isSelected ? "rotate-90 text-primary" : ""
+                          }`}
+                        />
+                      </div>
 
-                <p className="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-800">
-                  {rem.draft_text}
-                </p>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-                  <span>{rem.status === "approved" ? "Tap Copy or Play Voice to share with customer." : "Review message before approving."}</span>
-                  <div className="flex items-center gap-2">
-                    {rem.status === "draft" && (
-                      <>
+                      <div className="flex flex-wrap gap-2 mt-3 pl-11">
                         <button
                           type="button"
-                          onClick={() => approve(rem.id)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
+                          onClick={() => openCollectModal(debtor)}
+                          className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-primary-container transition-colors"
                         >
-                          <Check className="h-3.5 w-3.5" /> {t.approve}
+                          <IndianRupee className="h-3.5 w-3.5" /> Record Payment
                         </button>
                         <button
                           type="button"
-                          onClick={() => cancel(rem.id)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                          onClick={() => void createDraft(debtor.id)}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-surface-container px-3 py-1.5 text-xs font-bold text-primary hover:bg-surface-high transition-colors"
                         >
-                          <X className="h-3.5 w-3.5" /> {t.cancel}
+                          <MessageSquarePlus className="h-3.5 w-3.5" /> {t.draftReminder}
                         </button>
-                      </>
-                    )}
-                    {rem.status === "approved" && (
-                      <>
                         <button
                           type="button"
-                          onClick={() => void playVoiceReminder(rem)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
+                          onClick={() => void openStatementReceipt(debtor)}
+                          className="inline-flex items-center gap-1 rounded-xl border border-outline-variant bg-surface-lowest px-2.5 py-1.5 text-xs font-bold text-on-surface hover:bg-surface-low transition-colors"
                         >
-                          <Volume2 className="h-3.5 w-3.5" />
-                          {t.playVoiceNote}
+                          <Receipt className="h-3.5 w-3.5 text-primary" /> Statement
                         </button>
-                        {audioUrls[rem.id] && (
-                          <a
-                            href={audioUrls[rem.id]}
-                            download={`mandli-reminder-${rem.customer_name}.mp3`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700"
-                          >
-                            <Download className="h-3.5 w-3.5" />
-                            Audio
-                          </a>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => copyDraft(rem.id, rem.draft_text)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
-                        >
-                          <Copy className="h-3.5 w-3.5" />
-                          {copiedId === rem.id ? "Copied!" : "Copy Text Manually"}
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            ))}
+            )}
+          </div>
+
+          {/* Prepared Reminder Drafts Queue */}
+          <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-4">
+            <h2 className="text-base font-display font-extrabold text-on-surface">
+              Prepared Reminder Drafts ({reminders.length})
+            </h2>
+
+            {reminders.length === 0 ? (
+              <p className="text-xs text-on-surface-variant">
+                Tap “{t.draftReminder}” next to any customer to prepare a polite message and voice note.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {reminders.map((rem) => (
+                  <div
+                    key={rem.id}
+                    className="rounded-2xl border border-outline-variant/60 bg-surface-low p-4 space-y-3"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-bold text-on-surface">{rem.customer_name}</span>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                            rem.status === "approved"
+                              ? "bg-secondary-container text-primary"
+                              : rem.status === "cancelled"
+                                ? "bg-surface-high text-on-surface-variant"
+                                : "bg-tertiary-fixed text-tertiary"
+                          }`}
+                        >
+                          {rem.status === "approved" ? "Ready to Share" : rem.status}
+                        </span>
+                      </div>
+                      <span className="text-xs font-extrabold text-udhaar tabular-nums">
+                        {formatINR(rem.outstanding_paise)}
+                      </span>
+                    </div>
+
+                    <p className="rounded-xl border border-outline-variant/50 bg-surface-lowest p-3 text-xs text-on-surface leading-relaxed">
+                      {rem.draft_text}
+                    </p>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void playVoiceReminder(rem)}
+                        className="inline-flex items-center gap-1 rounded-xl border border-outline-variant bg-surface-lowest px-3 py-1.5 text-xs font-bold text-primary hover:bg-surface-container"
+                      >
+                        <Volume2 className="h-3.5 w-3.5" /> {t.playVoiceNote}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void copyDraft(rem.id, rem.draft_text)}
+                        className="inline-flex items-center gap-1 rounded-xl border border-outline-variant bg-surface-lowest px-3 py-1.5 text-xs font-bold text-on-surface hover:bg-surface-container"
+                      >
+                        <Copy className="h-3.5 w-3.5" /> {copiedId === rem.id ? "Copied" : "Copy"}
+                      </button>
+                      <a
+                        href={`https://wa.me/?text=${encodeURIComponent(rem.draft_text)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-xl bg-secondary px-3 py-1.5 text-xs font-bold text-white hover:bg-primary"
+                      >
+                        <Share2 className="h-3.5 w-3.5" /> WhatsApp
+                      </a>
+                      {audioUrls[rem.id] && (
+                        <a
+                          href={audioUrls[rem.id]}
+                          download={`reminder-${rem.customer_name}.mp3`}
+                          className="inline-flex items-center gap-1 rounded-xl border border-secondary/30 bg-secondary-container/40 px-3 py-1.5 text-xs font-bold text-primary"
+                        >
+                          <Download className="h-3.5 w-3.5" /> Audio
+                        </a>
+                      )}
+                      {rem.status === "draft" && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => void approve(rem.id)}
+                            className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-bold text-white hover:bg-primary-container"
+                          >
+                            <Check className="h-3.5 w-3.5" /> {t.approve}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void cancel(rem.id)}
+                            className="inline-flex items-center gap-1 rounded-xl border border-udhaar/40 bg-tertiary-fixed/40 px-2.5 py-1.5 text-xs font-bold text-tertiary"
+                          >
+                            <X className="h-3.5 w-3.5" /> {t.cancel}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
+
+        {/* Right: Debtor ledger panel (desktop) */}
+        {selectedDebtor && (
+          <div className="hidden lg:block w-80 shrink-0">
+            <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 space-y-3 shadow-sm sticky top-24">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-sm font-display font-extrabold text-on-surface">
+                    {selectedDebtor.name}
+                  </div>
+                  {selectedDebtor.phone && (
+                    <div className="text-xs text-on-surface-variant">{selectedDebtor.phone}</div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDebtor(null)}
+                  className="p-1.5 rounded-full hover:bg-surface-container"
+                >
+                  <X className="h-4 w-4 text-on-surface-variant" />
+                </button>
+              </div>
+              <div className="flex items-center justify-between p-3 rounded-2xl bg-tertiary-fixed/50">
+                <span className="text-xs font-bold text-tertiary">Outstanding</span>
+                <span className="text-base font-display font-extrabold tabular-nums text-tertiary">
+                  {formatINR(selectedDebtor.outstanding_paise)}
+                </span>
+              </div>
+              {debtorHistory.length === 0 ? (
+                <div className="text-xs text-on-surface-variant text-center py-4">No entries yet</div>
+              ) : (
+                <div className="space-y-1 max-h-72 overflow-y-auto no-scrollbar">
+                  {debtorHistory.map((tx) => (
+                    <div
+                      key={tx.id}
+                      className="flex items-center justify-between py-2 text-xs border-b border-outline-variant/40 last:border-0"
+                    >
+                      <div>
+                        <span
+                          className={`font-bold ${
+                            tx.type === "credit_sale" ? "text-udhaar" : "text-secondary"
+                          }`}
+                        >
+                          {intentLabel(tx.type)}
+                        </span>
+                        <div className="text-on-surface-variant">{formatDateTime(tx.created_at)}</div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-bold tabular-nums">{formatINR(tx.total_amount_paise)}</span>
+                        <button
+                          type="button"
+                          onClick={() => setReceiptTarget({ tx })}
+                          className="p-1 rounded hover:bg-surface-container"
+                        >
+                          <Receipt className="h-3.5 w-3.5 text-primary" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* Collect Repayment Modal */}
+      {payingDebtor && (
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-4 bg-primary-deep/70 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-3xl bg-surface-lowest border border-outline-variant p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-display font-extrabold text-on-surface">
+                Collect Payment — {payingDebtor.name}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPayingDebtor(null)}
+                className="p-1.5 rounded-full hover:bg-surface-container"
+              >
+                <X className="h-4 w-4 text-on-surface-variant" />
+              </button>
+            </div>
+            <form onSubmit={submitRepayment} className="space-y-3">
+              <div className="rounded-xl bg-tertiary-fixed/40 px-3 py-2 text-xs text-tertiary font-semibold">
+                Pending Balance: <strong>{formatINR(payingDebtor.outstanding_paise)}</strong>
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-on-surface-variant">Amount Received (₹)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  required
+                  value={payRupees}
+                  onChange={(e) => setPayRupees(e.target.value)}
+                  className="w-full rounded-xl border border-outline-variant bg-surface-low px-3 py-2.5 text-base font-extrabold text-on-surface"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {(["cash", "upi"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setPayMethod(m)}
+                    className={`rounded-xl py-2 text-xs font-bold uppercase border ${
+                      payMethod === m
+                        ? "bg-primary text-white border-primary"
+                        : "bg-surface-low text-on-surface-variant border-outline-variant"
+                    }`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setPayingDebtor(null)}
+                  className="flex-1 rounded-xl border border-outline-variant py-2.5 text-sm font-bold text-on-surface-variant"
+                >
+                  {t.cancel}
+                </button>
+                <button
+                  type="submit"
+                  disabled={payBusy}
+                  className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-bold text-white disabled:opacity-50"
+                >
+                  {payBusy ? "Saving…" : t.save}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {receiptTarget && (
+        <CustomerReceiptModal
+          open={true}
+          shopName={shopName}
+          upiId={upiId}
+          transaction={receiptTarget.tx}
+          customer={receiptTarget.customer}
+          customerTransactions={receiptTarget.history}
+          uiLanguage={uiLanguage}
+          onClose={() => setReceiptTarget(null)}
+        />
+      )}
     </div>
   );
 };
