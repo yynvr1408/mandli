@@ -1,0 +1,132 @@
+from __future__ import annotations
+
+import os
+from functools import lru_cache
+from pathlib import Path
+from typing import List
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _default_config_dir() -> str:
+    """Resolve the repository config/business_types directory robustly."""
+    here = Path(__file__).resolve()
+    candidates = [
+        here.parents[3] / "config" / "business_types",
+        here.parents[2] / "config" / "business_types",
+        Path("/app/config/business_types"),
+    ]
+    for path in candidates:
+        if path.exists():
+            return str(path)
+    return str(candidates[0])
+
+
+def _is_real_secret(val: str) -> bool:
+    clean = (val or "").strip()
+    if not clean:
+        return False
+    placeholders = {"your_api_key_here", "changeme", "placeholder", "none", "null"}
+    return clean.lower() not in placeholders
+
+
+class Settings(BaseSettings):
+    """Application settings loaded safely without requiring a .env file."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env" if Path(".env").exists() else None,
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    app_name: str = "Mandli Voice Business OS"
+    app_version: str = "0.9.5"
+    api_prefix: str = "/api/v1"
+
+    database_url: str = Field(default="sqlite:///./data/mandli.db")
+    business_config_dir: str = Field(default_factory=_default_config_dir)
+
+    llm_provider: str = Field(default="none")
+    llm_api_key: str = Field(default="")
+    llm_model: str = Field(default="")
+
+    groq_api_key: str = Field(default="")
+    groq_stt_model: str = Field(default="whisper-large-v3-turbo")
+    groq_llm_model: str = Field(default="llama-3.3-70b-versatile")
+    gemini_api_key: str = Field(default="")
+
+    elevenlabs_api_key: str = Field(default="")
+    elevenlabs_voice_id: str = Field(default="21m00Tcm4TlvDq8ikWAM")
+    elevenlabs_tts_model: str = Field(default="eleven_flash_v2_5")
+    elevenlabs_telugu_model: str = Field(default="")
+
+    voice_api_rate_limit_per_min: int = Field(default=30)
+
+    auto_seed_demo: bool = Field(default=True)
+    cors_origins: str = Field(
+        default="http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000"
+    )
+
+    @property
+    def cors_origin_list(self) -> List[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def resolved_llm_config(self) -> tuple[str, str, str]:
+        """Return (provider, api_key, model) or ('none', '', '') if no key is configured."""
+        provider = (self.llm_provider or "none").strip().lower()
+        if provider not in ("", "none", "local", "deterministic") and _is_real_secret(self.llm_api_key):
+            return provider, self.llm_api_key.strip(), self.llm_model.strip()
+        if _is_real_secret(self.groq_api_key):
+            return "groq", self.groq_api_key.strip(), self.groq_llm_model.strip()
+        if _is_real_secret(self.gemini_api_key):
+            return "gemini", self.gemini_api_key.strip(), self.llm_model.strip()
+        return "none", "", ""
+
+    @property
+    def has_valid_llm_key(self) -> bool:
+        provider, key, _ = self.resolved_llm_config
+        return provider != "none" and bool(key)
+
+    @property
+    def has_elevenlabs_key(self) -> bool:
+        return _is_real_secret(self.elevenlabs_api_key)
+
+    @property
+    def has_cloud_stt_key(self) -> bool:
+        return self.has_elevenlabs_key or _is_real_secret(self.groq_api_key)
+
+    @property
+    def active_extractor_mode(self) -> str:
+        provider, _, _ = self.resolved_llm_config
+        if provider != "none":
+            return f"hybrid:{provider}+deterministic"
+        return "deterministic_rule_parser"
+
+    @property
+    def llm_status_message(self) -> str:
+        provider, _, _ = self.resolved_llm_config
+        parts = []
+        if provider != "none":
+            parts.append(f"Connected to {provider} LLM + deterministic validation")
+        else:
+            parts.append("API key not set — running local deterministic multilingual parser")
+        if self.has_elevenlabs_key:
+            parts.append("ElevenLabs Voice active")
+        return " · ".join(parts) + "."
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Return cached settings instance."""
+    settings = Settings()
+    if settings.database_url.startswith("sqlite:///"):
+        raw_path = settings.database_url.replace("sqlite:///", "", 1)
+        if not raw_path.startswith(":") and not raw_path.startswith("/"):
+            os.makedirs(os.path.dirname(os.path.abspath(raw_path)), exist_ok=True)
+        elif raw_path.startswith("/") and not raw_path.startswith("//"):
+            parent = os.path.dirname(raw_path)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+    return settings

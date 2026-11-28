@@ -1,0 +1,165 @@
+business_type: kirana
+display_name: Kirana & General Store
+default_language: en-IN
+credit_supported: true
+inventory_behavior: movement_based
+supported_transactions:
+  - sale
+  - purchase
+  - credit_sale
+  - repayment
+  - expense
+  - adjustment
+  - reversal
+supported_workflows:
+  - voice_ledger
+  - udhaar_tracking
+  - movement_inventory
+  - group_buying_simulation
+  - daily_summary_export
+units:
+  - kg
+  - g
+  - l
+  - ml
+  - pcs
+  - packet
+  - bag
+  - box
+  - bottle
+unit_aliases:
+  kg: kg
+  kgs: kg
+  kilo: kg
+  kilos: kg
+  kilogram: kg
+  kilograms: kg
+  g: g
+  gm: g
+  gram: g
+  grams: g
+  l: l
+  ltr: l
+  litre: l
+  litres: l
+  liter: l
+  liters: l
+  ml: ml
+  pcs: pcs
+  pc: pcs
+  piece: pcs
+  pieces: pcs
+  packet: packet
+  packets: packet
+  pack: packet
+  packs: packet
+  bag: bag
+  bags: bag
+  box: box
+  boxes: box
+  bottle: bottle
+  bottles: bottle
+  కిలో: kg
+  కిలోలు: kg
+  కిలోగ్రామ్: kg
+  బస్తా: bag
+  బస్తాలు: bag
+  ప్యాకెట్: packet
+  ప్యాకెట్లు: packet
+  లీటర్: l
+  లీటర్లు: l
+  బాటిల్: bottle
+  బాటిళ్లు: bottle
+  किलो: kg
+  किलोग्राम: kg
+  बोरी: bag
+  बोरियां: bag
+  पैकेट: packet
+  लीटर: l
+  बोतल: bottle
+  नग: pcs
+product_categories:
+  - Grains & Staples
+  - Pulses & Dal
+  - Oils & Ghee
+  - Dairy & Beverages
+  - Snacks & Biscuits
+  - Spices & Masala
+  - Personal & Home Care
+item_aliases:
+  rice: Sona Masoori Rice
+  sona masoori: Sona Masoori Rice
+  chawal: Sona Masoori Rice
+  biyyam: Sona Masoori Rice
+  బియ్యం: Sona Masoori Rice
+  चावल: Sona Masoori Rice
+  sugar: Refined Sugar
+  cheeni: Refined Sugar
+  shakkar: Refined Sugar
+  chakkera: Refined Sugar
+  చక్కెర: Refined Sugar
+  चीनी: Refined Sugar
+  oil: Sunflower Cooking Oil
+  cooking oil: Sunflower Cooking Oil
+  sunflower oil: Sunflower Cooking Oil
+  nune: Sunflower Cooking Oil
+  నూనె: Sunflower Cooking Oil
+  तेल: Sunflower Cooking Oil
+  biscuit: Parle-G Biscuits
+  biscuits: Parle-G Biscuits
+  బిస్కెట్: Parle-G Biscuits
+  బిస్కెట్లు: Parle-G Biscuits
+  बिस्कुट: Parle-G Biscuits
+  atta: Wheat Flour (Atta)
+  flour: Wheat Flour (Atta)
+  wheat flour: Wheat Flour (Atta)
+  ఆటా: Wheat Flour (Atta)
+  పిండి: Wheat Flour (Atta)
+  आटा: Wheat Flour (Atta)
+  dal: Toor Dal
+  toor dal: Toor Dal
+  pappu: Toor Dal
+  పప్పు: Toor Dal
+  दाल: Toor Dal
+  milk: Fresh Milk
+  paalu: Fresh Milk
+  పాలు: Fresh Milk
+  doodh: Fresh Milk
+  दूध: Fresh Milk
+  tea: Tea Powder
+  chai: Tea Powder
+  టీ పొడి: Tea Powder
+  चाय: Tea Powder
+  salt: Iodized Salt
+  uppu: Iodized Salt
+  ఉప్పు: Iodized Salt
+  namak: Iodized Salt
+  नमक: Iodized Salt
+  soap: Bath Soap
+  sabbu: Bath Soap
+  సబ్బు: Bath Soap
+  साबुन: Bath Soap
+  groceries: Assorted Groceries
+  samaan: Assorted Groceries
+  సరుకులు: Assorted Groceries
+  सामान: Assorted Groceries
+required_fields:
+  sale:
+    - total_amount_paise
+  purchase:
+    - item
+    - quantity
+    - total_amount_paise
+  credit_sale:
+    - customer
+    - total_amount_paise
+  repayment:
+    - customer
+    - total_amount_paise
+  expense:
+    - total_amount_paise
+terminology:
+  credit_label: Udhaar / Credit
+  customer_label: Customer
+  inventory_label: Shop Stock
+  pending_orders_supported: false

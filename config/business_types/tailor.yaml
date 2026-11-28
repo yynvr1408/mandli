@@ -1,0 +1,86 @@
+business_type: tailor
+display_name: Tailoring & Boutique Shop
+default_language: hi-IN
+credit_supported: true
+inventory_behavior: material_tracking
+supported_transactions:
+  - sale
+  - purchase
+  - credit_sale
+  - repayment
+  - expense
+  - adjustment
+  - reversal
+supported_workflows:
+  - voice_ledger
+  - pending_orders
+  - stitching_charges
+  - fabric_tracking
+  - udhaar_tracking
+units:
+  - pcs
+  - meter
+  - set
+  - roll
+unit_aliases:
+  pc: pcs
+  pcs: pcs
+  piece: pcs
+  pieces: pcs
+  meter: meter
+  meters: meter
+  mtr: meter
+  set: set
+  sets: set
+  roll: roll
+  rolls: roll
+  మీటర్: meter
+  మీటర్లు: meter
+  मीटर: meter
+  पीस: pcs
+product_categories:
+  - Stitching Services
+  - Alterations
+  - Fabrics & Lining
+  - Thread & Trims
+item_aliases:
+  blouse: Blouse Stitching
+  బ్లౌజ్: Blouse Stitching
+  ब्लाउज: Blouse Stitching
+  shirt: Shirt Stitching
+  షర్ట్: Shirt Stitching
+  शर्ट: Shirt Stitching
+  pant: Trouser Stitching
+  trouser: Trouser Stitching
+  ప్యాంట్: Trouser Stitching
+  पैंट: Trouser Stitching
+  kurta: Kurta Stitching
+  కుర్తా: Kurta Stitching
+  कुर्ता: Kurta Stitching
+  alteration: Garment Alteration
+  ఆల్టరేషన్: Garment Alteration
+  मरम्मत: Garment Alteration
+  cloth: Cotton Fabric
+  fabric: Cotton Fabric
+  lining: Cotton Lining
+  thread: Sewing Thread Spool
+required_fields:
+  sale:
+    - total_amount_paise
+  purchase:
+    - item
+    - quantity
+    - total_amount_paise
+  credit_sale:
+    - customer
+    - total_amount_paise
+  repayment:
+    - customer
+    - total_amount_paise
+  expense:
+    - total_amount_paise
+terminology:
+  credit_label: Pending Bill / Udhaar
+  customer_label: Client
+  inventory_label: Fabric & Materials
+  pending_orders_supported: true
