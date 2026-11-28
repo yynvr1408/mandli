@@ -137,7 +137,6 @@ export const App: React.FC = () => {
   return (
     <BrowserRouter>
       <Layout
-        shopName={shopName}
         businessType={businessType}
         uiLanguage={uiLanguage}
         onSelectUiLanguage={handleSelectUiLanguage}
@@ -242,6 +241,7 @@ export const App: React.FC = () => {
             path="/settings"
             element={
               <SettingsPage
+                shopName={shopName}
                 businessType={businessType}
                 uiLanguage={uiLanguage}
                 onSelectUiLanguage={handleSelectUiLanguage}

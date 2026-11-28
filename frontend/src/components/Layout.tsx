@@ -24,7 +24,6 @@ import { OnlineStatusBadge } from "./StatusBadges";
 
 interface Props {
   children: React.ReactNode;
-  shopName: string;
   businessType: string;
   uiLanguage: string;
   onSelectUiLanguage: (locale: string) => void;
@@ -36,7 +35,6 @@ interface Props {
 
 export const Layout: React.FC<Props> = ({
   children,
-  shopName,
   businessType,
   uiLanguage,
   onSelectUiLanguage,
@@ -72,20 +70,13 @@ export const Layout: React.FC<Props> = ({
       <header className="hidden md:block sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto max-w-7xl px-6">
           <div className="flex h-16 items-center justify-between gap-4 border-b border-slate-100">
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-3 shrink-0">
               <NavLink to="/" className="flex items-center gap-2.5 shrink-0">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-base font-black text-white shadow-sm">
                   M
                 </div>
                 <span className="text-xl font-black tracking-tight text-slate-900">Mandli</span>
               </NavLink>
-              <span className="text-slate-300">|</span>
-              <div className="min-w-0">
-                <div className="truncate text-sm font-bold text-slate-800">{shopName}</div>
-                <div className="text-[11px] capitalize text-slate-500">
-                  {businessType} Store · Voice Business Assistant
-                </div>
-              </div>
             </div>
 
             <div className="flex items-center gap-2.5 shrink-0">
@@ -159,15 +150,12 @@ export const Layout: React.FC<Props> = ({
       {/* MOBILE APP HEADER (< md) */}
       <header className="md:hidden sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur px-4">
         <div className="flex h-14 items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+          <NavLink to="/" className="flex items-center gap-2 shrink-0">
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-sm font-black text-white shrink-0">
               M
             </div>
-            <div className="min-w-0">
-              <div className="truncate text-sm font-extrabold text-slate-900">Mandli</div>
-              <div className="truncate text-[11px] text-slate-500">{shopName}</div>
-            </div>
-          </div>
+            <span className="text-base font-black tracking-tight text-slate-900">Mandli</span>
+          </NavLink>
 
           <div className="flex items-center gap-1.5 shrink-0">
             <button

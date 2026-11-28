@@ -44,7 +44,7 @@ flowchart TD
 ## 3. Navigation Structure: Desktop Website vs. Mobile App
 
 - **Desktop Website (`>= 768px`):**
-  - Clean sticky top bar with Brand + Shop Name + `"Guided Setup"` + `"🌐 Language (23)"` + `"Online"` + `"Speak Now"`.
+  - Clean sticky top bar with `Mandli` logo (store name moves cleanly into Settings so navigation and action pills have generous room) + `"Guided Setup"` + `"🌐 Language"` + `"Online"` + `"Speak Now"`.
   - Horizontal 11-item navigation strip (`Home`, `Voice Counter`, `Voice Desk`, `UPI Soundbox`, `Ledger`, `Stock`, `Udhaar`, `Customers`, `Group Buy`, `Reports`, `Settings`).
   - **Mobile bottom bar is strictly hidden (`md:hidden`)** on desktop.
 - **Mobile App (`< 768px`):**

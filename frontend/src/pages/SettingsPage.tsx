@@ -6,6 +6,7 @@ import { getLanguagePack, SCHEDULED_LANGUAGES } from "../i18n/translations";
 import type { DialectAlias } from "../types/mandli";
 
 interface Props {
+  shopName: string;
   businessType: string;
   uiLanguage: string;
   onSelectUiLanguage: (locale: string) => void;
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export const SettingsPage: React.FC<Props> = ({
+  shopName,
   businessType,
   uiLanguage,
   onSelectUiLanguage,
@@ -123,9 +125,14 @@ export const SettingsPage: React.FC<Props> = ({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Store Type */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
-          <div className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <Store className="h-5 w-5 text-indigo-600" />
-            Business Category
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-base font-bold text-slate-900">
+              <Store className="h-5 w-5 text-indigo-600" />
+              Store Profile &amp; Category
+            </div>
+            <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 border border-indigo-200 truncate max-w-[240px]">
+              {shopName}
+            </span>
           </div>
           <p className="text-xs text-slate-500">
             Choose your shop category so Mandli adapts units and common items automatically.
