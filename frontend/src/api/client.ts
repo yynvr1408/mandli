@@ -93,8 +93,10 @@ export const mandliApi = {
     apiFetch<{ shop_id: string; language: string; briefing_text: string; summary: DailySummary }>(
       `/api/v1/reports/spoken-briefing?shop_id=${shopId}&language=${encodeURIComponent(language)}`
     ),
-  getPaymentsOverview: (shopId = DEFAULT_SHOP_ID) =>
-    apiFetch<{ account: any; events: any[] }>(`/api/v1/payments/overview?shop_id=${shopId}`),
+  getPaymentsOverview: (shopId = DEFAULT_SHOP_ID, language?: string) =>
+    apiFetch<{ account: any; events: any[] }>(
+      `/api/v1/payments/overview?shop_id=${shopId}${language ? `&language=${encodeURIComponent(language)}` : ""}`
+    ),
   updatePaymentAccount: (payload: {
     provider: string;
     bank_name: string;
@@ -112,6 +114,7 @@ export const mandliApi = {
     payer_name: string;
     payer_vpa?: string;
     amount_paise: number;
+    language?: string;
   }) =>
     apiFetch<{ event: any; idempotent_replay: boolean }>("/api/v1/payments/upi-webhook", {
       method: "POST",
@@ -141,12 +144,29 @@ export const mandliApi = {
       body: JSON.stringify({ business_type: businessType, default_language: defaultLanguage }),
     }),
   resetDemoData: () => apiFetch<{ status: string }>("/api/v1/shops/reset-demo", { method: "POST" }),
+  requestPhoneOtp: (phone: string, shopId = DEFAULT_SHOP_ID) =>
+    apiFetch<{ challenge_id: string; phone_e164: string; expires_in_seconds: number; demo_otp_preview: string }>(
+      "/api/v1/auth/request-otp",
+      {
+        method: "POST",
+        body: JSON.stringify({ shop_id: shopId, phone }),
+      }
+    ),
+  verifyPhoneOtp: (challengeId: string, otpCode: string, shopId = DEFAULT_SHOP_ID) =>
+    apiFetch<{ authenticated: boolean; shop_id: string; phone_e164: string; session_token: string }>(
+      "/api/v1/auth/verify-otp",
+      {
+        method: "POST",
+        body: JSON.stringify({ shop_id: shopId, challenge_id: challengeId, otp_code: otpCode }),
+      }
+    ),
 
   interpretVoice: (payload: {
     shop_id?: string;
     session_id?: string;
     utterance: string;
     language: string;
+    output_language?: string;
     processing_mode: string;
     input_source: string;
     speech_confidence?: number | null;

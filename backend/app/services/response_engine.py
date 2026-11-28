@@ -225,9 +225,14 @@ def build_clarification_question(missing_fields: list[str], intent: str, languag
     )
 
 
-def _t(language: str, *, en: str, hi: str, te: str) -> str:
+def pick_lang(language: str, *, en: str, hi: str, te: str) -> str:
+    """Return the localized string for English, Hindi, or Telugu."""
     if language.startswith("hi"):
         return hi
     if language.startswith("te"):
         return te
     return en
+
+
+def _t(language: str, *, en: str, hi: str, te: str) -> str:
+    return pick_lang(language, en=en, hi=hi, te=te)

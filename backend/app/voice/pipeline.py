@@ -104,7 +104,8 @@ def interpret_utterance(db: Session, req: VoiceInterpretRequest) -> VoicePipelin
     context = _build_context(db, req.shop_id, session, req)
 
     cmd = extract(utterance, config, context)
-    lang = cmd.language or req.language
+    lang = (req.output_language or cmd.language or req.language or "en-IN").strip()
+    cmd.language = lang
 
     # Handle spoken cancellation ("No.")
     if cmd.intent == "reject":
@@ -365,7 +366,12 @@ def confirm_pending_command(db: Session, req: VoiceConfirmRequest) -> VoicePipel
     if cmd.intent == "create_reminder":
         cust = ledger_repo.find_customer_by_name(db, req.shop_id, cmd.customer or "")
         if cust is None:
-            msg = f"Customer '{cmd.customer}' was not found."
+            msg = response_engine.pick_lang(
+                lang,
+                en=f"Customer '{cmd.customer}' was not found.",
+                hi=f"ग्राहक '{cmd.customer}' खाते में नहीं मिला।",
+                te=f"'{cmd.customer}' అనే కస్టమర్ మీ ఖాతాలో కనబడలేదు.",
+            )
             return VoicePipelineResponse(
                 state="error",
                 language=lang,
@@ -380,7 +386,12 @@ def confirm_pending_command(db: Session, req: VoiceConfirmRequest) -> VoicePipel
         session.pending_command_json = None
         session.pending_command_hash = None
         db.commit()
-        msg = f"Draft reminder created for {cust.name}. Approve it in Udhaar to copy/share manually."
+        msg = response_engine.pick_lang(
+            lang,
+            en=f"Draft reminder created for {cust.name}. Approve it in Udhaar to copy or play voice.",
+            hi=f"{cust.name} के लिए रिमाइंडर ड्राफ्ट बन गया है। उधार पेज से इसे मंज़ूरी दें।",
+            te=f"{cust.name} కోసం రిమైండర్ డ్రాఫ్ట్ తయారైంది. బాకీ పేజీలో ఆమోదించండి.",
+        )
         return VoicePipelineResponse(
             state="committed",
             language=lang,
@@ -396,7 +407,12 @@ def confirm_pending_command(db: Session, req: VoiceConfirmRequest) -> VoicePipel
     if cmd.intent == "correction":
         target_tx = _find_target_tx_for_correction(db, req.shop_id, session)
         if target_tx is None:
-            msg = "No recent committed transaction found to revise."
+            msg = response_engine.pick_lang(
+                lang,
+                en="No recent committed transaction found to revise.",
+                hi="सुधार करने के लिए कोई पिछला लेनदेन नहीं मिला।",
+                te="సవరించడానికి ఇటీవలి లావాదేవీ ఏదీ కనబడలేదు.",
+            )
             return VoicePipelineResponse(
                 state="error",
                 language=lang,

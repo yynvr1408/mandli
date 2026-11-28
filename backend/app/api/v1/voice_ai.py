@@ -77,7 +77,7 @@ def get_voice_capabilities():
         "server_offline_stt_available": False,
         "cloud_stt_available": settings.has_cloud_stt_key,
         "elevenlabs_tts_available": settings.has_elevenlabs_key,
-        "elevenlabs_telugu_tts_available": settings.has_elevenlabs_key and bool(settings.elevenlabs_telugu_model.strip()),
+        "elevenlabs_telugu_tts_available": settings.has_elevenlabs_telugu,
         "browser_web_speech_note": "Online speech recognition uses ElevenLabs Scribe / Groq Whisper when configured, or browser Web Speech API otherwise.",
         "offline_disclosure": (
             "Offline speech recognition is not available on this device. "

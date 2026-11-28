@@ -25,6 +25,37 @@ export type UiStrings = {
   save: string;
   cancel: string;
   chooseLanguage: string;
+  paymentsTitle: string;
+  paymentsSubtitle: string;
+  yourShopUpiId: string;
+  shopUpiLabel: string;
+  speakerVoiceLanguage: string;
+  speakIncomingAloud: string;
+  saveUpiSoundbox: string;
+  incomingPayments: string;
+  testSoundboxAlert: string;
+  voiceDeskTitle: string;
+  voiceDeskSubtitle: string;
+  ledgerTitle: string;
+  ledgerSubtitle: string;
+  stockTitle: string;
+  stockSubtitle: string;
+  udhaarTitle: string;
+  udhaarSubtitle: string;
+  customersTitle: string;
+  customersSubtitle: string;
+  groupBuyTitle: string;
+  groupBuySubtitle: string;
+  reportsTitle: string;
+  reportsSubtitle: string;
+  settingsTitle: string;
+  settingsSubtitle: string;
+  draftReminder: string;
+  approve: string;
+  playVoiceNote: string;
+  joinGroupOrder: string;
+  joinedGroupOrder: string;
+  generateSummary: string;
 };
 
 export interface ScheduledLanguagePack {
@@ -64,6 +95,37 @@ const EN_STRINGS: UiStrings = {
   save: "Save",
   cancel: "Cancel",
   chooseLanguage: "Language",
+  paymentsTitle: "UPI Sound Outbox",
+  paymentsSubtitle: "Enter your UPI ID from any payment app (PhonePe, Google Pay, Paytm, BHIM). Mandli announces incoming payments aloud and logs them to your ledger.",
+  yourShopUpiId: "Your Shop UPI ID",
+  shopUpiLabel: "Shop UPI ID (Any Payment App)",
+  speakerVoiceLanguage: "Speaker Voice Language",
+  speakIncomingAloud: "Speak incoming payments aloud",
+  saveUpiSoundbox: "Save UPI Soundbox",
+  incomingPayments: "Incoming UPI Payments",
+  testSoundboxAlert: "Test Soundbox Speaker Alert",
+  voiceDeskTitle: "Voice Assistant",
+  voiceDeskSubtitle: "Speak or type naturally — Mandli extracts, reads back, and saves only after your confirmation.",
+  ledgerTitle: "Shop Ledger",
+  ledgerSubtitle: "All recorded sales, purchases, Udhaar, and payments with full edit history.",
+  stockTitle: "Shop Stock",
+  stockSubtitle: "Track available quantities and spot low-stock items quickly.",
+  udhaarTitle: "Customer Udhaar & Reminders",
+  udhaarSubtitle: "Customers with pending credit balances, sorted highest due first.",
+  customersTitle: "Customers",
+  customersSubtitle: "Click any customer to inspect their complete credit & repayment history.",
+  groupBuyTitle: "Cooperative Group Buying",
+  groupBuySubtitle: "Pool orders across nearby kirana shops and local wholesalers to unlock bulk rates.",
+  reportsTitle: "Shop Reports & Summary",
+  reportsSubtitle: "Daily totals, balance check, and printable business summary.",
+  settingsTitle: "Shop Settings",
+  settingsSubtitle: "Choose your shop category, language, and custom shop words.",
+  draftReminder: "Draft Reminder",
+  approve: "Approve",
+  playVoiceNote: "Play Voice Note",
+  joinGroupOrder: "Join Group Order",
+  joinedGroupOrder: "Joined Group Order ✓",
+  generateSummary: "Generate Business Summary",
 };
 
 export const SCHEDULED_LANGUAGES: ScheduledLanguagePack[] = [
@@ -110,6 +172,37 @@ export const SCHEDULED_LANGUAGES: ScheduledLanguagePack[] = [
       save: "సేవ్ చేయి",
       cancel: "వద్దు",
       chooseLanguage: "భాష",
+      paymentsTitle: "UPI సౌండ్ అవుట్‌బాక్స్",
+      paymentsSubtitle: "మీరు వాడే ఏ పేమెంట్ యాప్ (PhonePe, Google Pay, Paytm, BHIM) నుండి అయినా UPI ID ఇవ్వండి. డబ్బు రాగానే మండ్లీ గట్టిగా వినిపించి ఖాతాలో జమ చేస్తుంది.",
+      yourShopUpiId: "మీ దుకాణం UPI ID",
+      shopUpiLabel: "దుకాణం UPI ID (ఏ యాప్ అయినా)",
+      speakerVoiceLanguage: "వాయిస్ అలర్ట్ భాష",
+      speakIncomingAloud: "వచ్చిన పేమెంట్‌ను గట్టిగా చదివి వినిపించు",
+      saveUpiSoundbox: "UPI సౌండ్‌బాక్స్ సేవ్ చేయి",
+      incomingPayments: "వచ్చిన UPI పేమెంట్లు",
+      testSoundboxAlert: "సౌండ్‌బాక్స్ స్పీకర్ పరీక్ష",
+      voiceDeskTitle: "వాయిస్ అసిస్టెంట్",
+      voiceDeskSubtitle: "సహజంగా మాట్లాడండి లేదా టైప్ చేయండి — మండ్లీ చదివి వినిపించి మీ అనుమతి తర్వాతే సేవ్ చేస్తుంది.",
+      ledgerTitle: "దుకాణం ఖాతా (లెడ్జర్)",
+      ledgerSubtitle: "అన్ని అమ్మకాలు, కొనుగోళ్లు, బాకీలు మరియు మార్పుల పూర్తి చరిత్ర.",
+      stockTitle: "దుకాణం స్టాక్",
+      stockSubtitle: "సరుకుల నిల్వలను చూడండి మరియు తక్కువ స్టాక్ వస్తువులను వెంటనే గుర్తించండి.",
+      udhaarTitle: "కస్టమర్ బాకీ & రిమైండర్లు",
+      udhaarSubtitle: "ఎక్కువ బాకీ ఉన్న కస్టమర్లు ముందుగా కనిపిస్తారు.",
+      customersTitle: "కస్టమర్లు",
+      customersSubtitle: "పూర్తి అప్పు మరియు చెల్లింపు వివరాల కోసం కస్టమర్‌పై నొక్కండి.",
+      groupBuyTitle: "సహకార గ్రూప్ కొనుగోలు",
+      groupBuySubtitle: "చుట్టుపక్కల దుకాణాలతో కలిసి ఆర్డర్ చేసి హోల్‌సేల్ తగ్గింపు పొందండి.",
+      reportsTitle: "దుకాణం నివేదికలు & సారాంశం",
+      reportsSubtitle: "రోజువారీ లెక్కలు, ఖాతా సరిపోలిక మరియు ప్రింట్ సారాంశం.",
+      settingsTitle: "దుకాణం సెట్టింగ్స్",
+      settingsSubtitle: "మీ దుకాణం రకం, భాష మరియు స్థానిక పదాలను మార్చుకోండి.",
+      draftReminder: "రిమైండర్ తయారు చేయి",
+      approve: "ఆమోదించు",
+      playVoiceNote: "వాయిస్ విను",
+      joinGroupOrder: "గ్రూప్ ఆర్డర్‌లో చేరండి",
+      joinedGroupOrder: "గ్రూప్ ఆర్డర్‌లో చేరారు ✓",
+      generateSummary: "వ్యాపార సారాంశం తయారు చేయి",
     },
   },
   {
@@ -146,6 +239,37 @@ export const SCHEDULED_LANGUAGES: ScheduledLanguagePack[] = [
       save: "सेव करें",
       cancel: "रद्द करें",
       chooseLanguage: "भाषा",
+      paymentsTitle: "UPI साउंड आउटबॉक्स",
+      paymentsSubtitle: "अपने किसी भी पेमेंट ऐप (PhonePe, Google Pay, Paytm, BHIM) की UPI ID डालें। पेमेंट आते ही मंडीली बोलकर बताएगा और खाते में दर्ज करेगा।",
+      yourShopUpiId: "आपकी दुकान की UPI ID",
+      shopUpiLabel: "दुकान UPI ID (कोई भी पेमेंट ऐप)",
+      speakerVoiceLanguage: "स्पीकर वॉइस भाषा",
+      speakIncomingAloud: "आने वाले पेमेंट बोलकर सुनाएं",
+      saveUpiSoundbox: "UPI साउंडबॉक्स सेव करें",
+      incomingPayments: "आने वाले UPI पेमेंट",
+      testSoundboxAlert: "साउंडबॉक्स स्पीकर जांच",
+      voiceDeskTitle: "वॉइस असिस्टेंट",
+      voiceDeskSubtitle: "बोलें या टाइप करें — मंडीली पढ़कर सुनाएगा और आपकी पुष्टि के बाद ही सेव करेगा।",
+      ledgerTitle: "दुकान खाता (बही)",
+      ledgerSubtitle: "सभी बिक्री, खरीद, उधार और सुधार का पूरा रिकॉर्ड।",
+      stockTitle: "दुकान का स्टॉक",
+      stockSubtitle: "उपलब्ध स्टॉक देखें और कम सामान तुरंत पहचानें।",
+      udhaarTitle: "ग्राहक उधार व रिमाइंडर",
+      udhaarSubtitle: "बकाया राशि वाले ग्राहक, सबसे ज़्यादा बकाया सबसे ऊपर।",
+      customersTitle: "ग्राहक",
+      customersSubtitle: "पूरा उधार और भुगतान इतिहास देखने के लिए ग्राहक चुनें।",
+      groupBuyTitle: "सामूहिक थोक खरीद",
+      groupBuySubtitle: "आस-पास की दुकानों के साथ मिलकर थोक दाम पर सस्ता सामान मंगाएं।",
+      reportsTitle: "दुकान रिपोर्ट व सारांश",
+      reportsSubtitle: "रोज़ का हिसाब, खाता मिलान और प्रिंट रिपोर्ट।",
+      settingsTitle: "दुकान सेटिंग्स",
+      settingsSubtitle: "अपनी दुकान का प्रकार, भाषा और स्थानीय शब्द चुनें।",
+      draftReminder: "रिमाइंडर बनाएं",
+      approve: "मंज़ूर करें",
+      playVoiceNote: "आवाज़ सुनें",
+      joinGroupOrder: "ग्रुप ऑर्डर में जुड़ें",
+      joinedGroupOrder: "ग्रुप ऑर्डर जुड़ा ✓",
+      generateSummary: "बिज़नेस सारांश बनाएं",
     },
   },
   {

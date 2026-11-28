@@ -9,6 +9,8 @@ import {
   BellRing,
 } from "lucide-react";
 import { mandliApi } from "../api/client";
+import { getLanguagePack } from "../i18n/translations";
+import type { LanguageLocale } from "../types/mandli";
 import { formatDateTime, formatINR } from "../utils/format";
 import { playSuccessChime } from "../voice/Earcons";
 import { speakSmart } from "../voice/TtsService";
@@ -20,29 +22,60 @@ const STATUS_LABELS: Record<string, string> = {
   dismissed: "Dismissed",
 };
 
-export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () => void }> = ({
-  refreshTrigger,
-  onDataChanged,
-}) => {
+export const PaymentsPage: React.FC<{
+  refreshTrigger: number;
+  uiLanguage: string;
+  onDataChanged: () => void;
+}> = ({ refreshTrigger, uiLanguage, onDataChanged }) => {
+  const pack = getLanguagePack(uiLanguage);
+  const t = pack.strings;
+  const fallbackVoiceLang: LanguageLocale = pack.voiceSupported
+    ? (pack.locale as LanguageLocale)
+    : pack.voiceLocaleFallback;
+
   const [account, setAccount] = useState<any>(null);
   const [events, setEvents] = useState<any[]>([]);
   const [savingAccount, setSavingAccount] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [ttsNotice, setTtsNotice] = useState<string | null>(null);
 
   const [alertApp, setAlertApp] = useState("PhonePe");
   const [payerName, setPayerName] = useState("Ramesh");
   const [amountRupees, setAmountRupees] = useState("350");
   const [latestAnnouncement, setLatestAnnouncement] = useState<string | null>(null);
 
-  const load = async () => {
-    const res = await mandliApi.getPaymentsOverview();
+  const load = async (langOverride?: string) => {
+    const res = await mandliApi.getPaymentsOverview(undefined, langOverride);
     setAccount(res.account);
     setEvents(res.events);
+    if (latestAnnouncement && res.events.length > 0) {
+      setLatestAnnouncement(res.events[0].announcement_text);
+    }
   };
 
   useEffect(() => {
     void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshTrigger]);
+
+  const handleSoundboxLanguageSwitch = async (nextLang: string) => {
+    if (!account) return;
+    setAccount({ ...account, soundbox_language: nextLang });
+    setTtsNotice(null);
+    try {
+      await mandliApi.updatePaymentAccount({
+        provider: "All UPI Apps",
+        bank_name: "",
+        account_masked: "",
+        upi_id: account.upi_id,
+        soundbox_enabled: account.soundbox_enabled,
+        soundbox_language: nextLang,
+      });
+      await load(nextLang);
+    } catch {
+      // keep local selection even if offline
+    }
+  };
 
   const handleSaveAccount = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,41 +92,53 @@ export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () 
         soundbox_language: account.soundbox_language,
       });
       setAccount(updated);
+      await load(updated.soundbox_language);
       setSavedNotice("UPI Sound Outbox settings saved.");
     } finally {
       setSavingAccount(false);
     }
   };
 
+  const speakAnnouncement = async (text: string, lang: string) => {
+    const res = await speakSmart(text, lang, navigator.onLine);
+    setTtsNotice(
+      res.spoken ? null : "Voice audio unavailable in this browser — showing text alert above."
+    );
+  };
+
   const triggerIncomingPayment = async (provider: string, payer: string, rupees: number) => {
+    const activeLang = account?.soundbox_language || fallbackVoiceLang;
     const res = await mandliApi.simulateUpiWebhook({
       provider,
       payer_name: payer,
       payer_vpa: `${payer.toLowerCase().replace(/\s+/g, "")}@upi`,
       amount_paise: Math.round(rupees * 100),
+      language: activeLang,
     });
     const ev = res.event;
     setLatestAnnouncement(ev.announcement_text);
     if (account?.soundbox_enabled) {
       playSuccessChime();
-      await speakSmart(ev.announcement_text, account.soundbox_language || "en-IN", navigator.onLine);
+      await speakAnnouncement(ev.announcement_text, activeLang);
     }
-    await load();
+    await load(activeLang);
   };
 
-  const handleApply = async (eventId: string, applyAs: "sale" | "repayment" | "dismiss", customerId?: string) => {
+  const handleApply = async (
+    eventId: string,
+    applyAs: "sale" | "repayment" | "dismiss",
+    customerId?: string
+  ) => {
     await mandliApi.applyPaymentEvent(eventId, applyAs, customerId);
-    await load();
+    await load(account?.soundbox_language);
     onDataChanged();
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir={pack.direction}>
       <div>
-        <h2 className="text-xl md:text-2xl font-extrabold text-slate-900">UPI Sound Outbox</h2>
-        <p className="text-sm text-slate-500">
-          Enter your UPI ID from any payment app (PhonePe, Google Pay, Paytm, BHIM). Mandli announces incoming payments aloud and logs them to your ledger.
-        </p>
+        <h2 className="text-xl md:text-2xl font-extrabold text-slate-900">{t.paymentsTitle}</h2>
+        <p className="text-sm text-slate-500">{t.paymentsSubtitle}</p>
       </div>
 
       {latestAnnouncement && (
@@ -112,12 +157,21 @@ export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () 
           <button
             type="button"
             onClick={() =>
-              void speakSmart(latestAnnouncement, account?.soundbox_language || "en-IN", navigator.onLine)
+              void speakAnnouncement(
+                latestAnnouncement,
+                account?.soundbox_language || fallbackVoiceLang
+              )
             }
             className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-emerald-800 border border-emerald-200 shrink-0"
           >
             <Volume2 className="h-4 w-4" /> Replay
           </button>
+        </div>
+      )}
+
+      {ttsNotice && (
+        <div className="rounded-xl border border-slate-200 bg-slate-100 px-4 py-2 text-xs text-slate-600">
+          {ttsNotice}
         </div>
       )}
 
@@ -131,7 +185,7 @@ export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () 
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <QrCode className="h-5 w-5 text-indigo-600" />
-                <h3 className="text-base font-bold text-slate-900">Your Shop UPI ID</h3>
+                <h3 className="text-base font-bold text-slate-900">{t.yourShopUpiId}</h3>
               </div>
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 border border-emerald-200">
                 <CheckCircle2 className="h-3.5 w-3.5" /> Active
@@ -141,7 +195,7 @@ export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () 
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-500 mb-1">
-                  Shop UPI ID (Any Payment App)
+                  {t.shopUpiLabel}
                 </label>
                 <div className="flex items-center gap-2 rounded-xl border border-slate-300 px-3 py-2.5 bg-slate-50">
                   <QrCode className="h-4 w-4 text-indigo-600 shrink-0" />
@@ -158,10 +212,12 @@ export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () 
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-500 mb-1">Speaker Voice Language</label>
+                <label className="block text-xs font-semibold text-slate-500 mb-1">
+                  {t.speakerVoiceLanguage}
+                </label>
                 <select
                   value={account.soundbox_language}
-                  onChange={(e) => setAccount({ ...account, soundbox_language: e.target.value })}
+                  onChange={(e) => void handleSoundboxLanguageSwitch(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold"
                 >
                   <option value="en-IN">English</option>
@@ -174,7 +230,7 @@ export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () 
             <label className="flex items-center justify-between rounded-xl bg-indigo-50 px-3.5 py-3 text-sm font-bold text-indigo-950 cursor-pointer">
               <span className="flex items-center gap-2">
                 <Volume2 className="h-4 w-4 text-indigo-600" />
-                Speak incoming payments aloud
+                {t.speakIncomingAloud}
               </span>
               <input
                 type="checkbox"
@@ -191,7 +247,7 @@ export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () 
               disabled={savingAccount}
               className="w-full rounded-xl bg-slate-900 py-2.5 text-sm font-bold text-white hover:bg-slate-800"
             >
-              {savingAccount ? "Saving..." : "Save UPI Soundbox"}
+              {savingAccount ? "Saving..." : t.saveUpiSoundbox}
             </button>
           </form>
         )}
@@ -199,7 +255,9 @@ export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () 
         {/* Incoming UPI Payments & Quick Voice Alert Check */}
         <div className="lg:col-span-7 space-y-5">
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
-            <h3 className="text-base font-bold text-slate-900">Incoming UPI Payments ({events.length})</h3>
+            <h3 className="text-base font-bold text-slate-900">
+              {t.incomingPayments} ({events.length})
+            </h3>
             <div className="space-y-3">
               {events.map((ev) => (
                 <div key={ev.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
@@ -266,7 +324,7 @@ export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () 
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
             <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
               <Volume2 className="h-4 w-4 text-indigo-600" />
-              Test Soundbox Speaker Alert
+              {t.testSoundboxAlert}
             </div>
 
             <div className="flex flex-wrap gap-2">

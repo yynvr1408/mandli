@@ -57,9 +57,9 @@ Low-literacy shopkeepers rarely remember email addresses or complex passwords. O
 - Spoken prompt: *"Enter your 10-digit mobile number to protect your shop ledger."*
 
 ### Step 2: Automated OTP Verification
-- Backend generates short-lived, rate-limited 6-digit OTP (hashed via Argon2id / HMAC with expiry and max-attempt lockout).
+- Backend generates short-lived, rate-limited 6-digit OTP (`POST /api/v1/auth/request-otp`) hashed via salted HMAC-SHA256 with 5-minute TTL and 5-attempt lockout (`POST /api/v1/auth/verify-otp`)—accessible cleanly inside Guided Setup while leaving the main dashboard unlocked on web startup.
 - On Android, **SMS Retriever API** reads the OTP silently without requesting broad `READ_SMS` permissions; on iOS, `textContentType="oneTimeCode"` suggests the OTP with 1 tap.
-- Issues short-lived JWT access token + rotating refresh token stored exclusively in **Android Keystore** / **iOS Keychain** (never plaintext `localStorage`).
+- Issues opaque rotating session token stored in **Android Keystore** / **iOS Keychain** (hashed via SHA-256 in backend `ShopAuthSession`).
 
 ### Step 3: Store Setup (2 Taps + Simple UPI ID Sound Outbox Link)
 - **Shop Name:** Speak or type shop name (e.g., *"Sri Lakshmi Kirana"*).
@@ -120,5 +120,5 @@ flowchart LR
   - Because Wispr Flow currently operates as an end-user dictation product without a public developer API or embeddable mobile SDK, Mandli proposes an official **commercial licensing / subscription partnership with Wispr Flow**:
     1. **Online Mode (Wispr Flow Cloud API):** High-accuracy multilingual Indian dictation & code-mixed speech routed through Mandli's backend API gateway when the merchant has network connectivity.
     2. **Offline Mode (Wispr Flow Lightweight Mobile Package):** A small per-language quantized on-device Wispr model package bundled inside the Android/iOS app for rural low-network reliability, seamlessly falling back to on-device execution when offline.
-    3. **Independent Production Continuity:** While negotiating licensing with Wispr Flow, Mandli remains zero-lock-in via background-managed online engines (ElevenLabs Scribe / Sarvam `Saaras` / Groq `whisper-large-v3-turbo`, ElevenLabs TTS `eleven_flash_v2_5` / `eleven_v3`, Gemini Flash / Groq Llama fallback only when the `<5ms` local parser hits messy speech) and compact open-weight regional offline packs (`sherpa-onnx`, `Vosk`, `whisper.cpp`) behind `SpeechRecognitionProvider`.
+    3. **Independent Production Continuity:** While negotiating licensing with Wispr Flow, Mandli remains zero-lock-in via a **single `ELEVENLABS_API_KEY`** powering ElevenLabs Scribe STT, `eleven_flash_v2_5` (Hindi/English TTS), and `eleven_v3` (Telugu TTS) automatically—paired with optional Sarvam `Saaras` / Groq `whisper-large-v3-turbo` STT, Gemini 2.5 Flash / Groq Llama extraction only when the `<5ms` local parser hits messy speech, shared cloud `AudioRecorder` + offline IndexedDB fallback across both Voice Counter and Voice Desk, and compact open-weight regional offline packs (`sherpa-onnx`, `Vosk`, `whisper.cpp`) behind `SpeechRecognitionProvider`.
 - **Day-1 Dialect Self-Learning:** Any item/customer edit or spoken teach phrase (*"Remember sanna biyyam means Sona Masoori Rice"*) persists immediately in `ShopDialectAlias` locally (and syncs via `/api/v1/dialect-aliases`), adapting to the merchant's village dialect from Day 1.

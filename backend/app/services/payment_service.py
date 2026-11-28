@@ -84,10 +84,12 @@ def receive_upi_webhook(
     payer_vpa: Optional[str],
     amount_paise: int,
     utr_reference: Optional[str] = None,
+    language_override: Optional[str] = None,
     is_simulated: bool = True,
 ) -> Dict[str, Any]:
     """Process an incoming UPI credit webhook and generate a Smart Soundbox announcement."""
     acct = get_or_create_payment_account(db, shop_id)
+    active_lang = (language_override or acct.soundbox_language or "en-IN").strip()
     utr = (utr_reference or "").strip() or f"UTR-{uuid.uuid4().hex[:10].upper()}"
 
     existing = db.scalar(
@@ -98,7 +100,7 @@ def receive_upi_webhook(
     )
     if existing is not None:
         return {
-            "event": _serialize_event(existing, db, acct.soundbox_language),
+            "event": _serialize_event(existing, db, active_lang),
             "idempotent_replay": True,
         }
 
@@ -118,7 +120,7 @@ def receive_upi_webhook(
     db.commit()
     db.refresh(ev)
     return {
-        "event": _serialize_event(ev, db, acct.soundbox_language),
+        "event": _serialize_event(ev, db, active_lang),
         "idempotent_replay": False,
     }
 
@@ -189,8 +191,14 @@ def apply_payment_event(
     }
 
 
-def list_payment_overview(db: Session, shop_id: str) -> Dict[str, Any]:
+def list_payment_overview(
+    db: Session,
+    shop_id: str,
+    *,
+    language_override: Optional[str] = None,
+) -> Dict[str, Any]:
     acct = get_or_create_payment_account(db, shop_id)
+    active_lang = (language_override or acct.soundbox_language or "en-IN").strip()
     events = list(
         db.scalars(
             select(IncomingPaymentEvent)
@@ -211,7 +219,7 @@ def list_payment_overview(db: Session, shop_id: str) -> Dict[str, Any]:
             "soundbox_language": acct.soundbox_language,
             "is_simulated": acct.is_simulated,
         },
-        "events": [_serialize_event(ev, db, acct.soundbox_language) for ev in events],
+        "events": [_serialize_event(ev, db, active_lang) for ev in events],
     }
 
 

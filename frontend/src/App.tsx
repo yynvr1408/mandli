@@ -4,6 +4,7 @@ import { mandliApi } from "./api/client";
 import { listPendingOperations } from "./api/offlineSync";
 import { Layout } from "./components/Layout";
 import { detectBrowserLanguageHint } from "./i18n/locationLanguage";
+import { getLanguagePack } from "./i18n/translations";
 import type { AiStatus } from "./types/mandli";
 import { configureCloudTtsCapabilities, warmUpBrowserVoices } from "./voice/TtsService";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -39,14 +40,36 @@ export const App: React.FC = () => {
   });
   const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
 
-  const handleSelectUiLanguage = useCallback((locale: string) => {
-    setUiLanguage(locale);
-    try {
-      localStorage.setItem(UI_LANG_STORAGE_KEY, locale);
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
+  const handleSelectUiLanguage = useCallback(
+    (locale: string) => {
+      setUiLanguage(locale);
+      try {
+        localStorage.setItem(UI_LANG_STORAGE_KEY, locale);
+      } catch {
+        // ignore storage errors
+      }
+      if (typeof navigator === "undefined" || navigator.onLine) {
+        const p = getLanguagePack(locale);
+        const vLang = p.voiceSupported ? p.locale : p.voiceLocaleFallback;
+        void mandliApi.updateShopConfig("demo-kirana-001", businessType, locale).catch(() => {});
+        void mandliApi
+          .getPaymentsOverview()
+          .then((ov) =>
+            mandliApi.updatePaymentAccount({
+              provider: "All UPI Apps",
+              bank_name: "",
+              account_masked: "",
+              upi_id: ov.account?.upi_id || "srilakshmi.kirana@ybl",
+              soundbox_enabled: ov.account?.soundbox_enabled ?? true,
+              soundbox_language: vLang,
+            })
+          )
+          .then(() => setRefreshTrigger((t) => t + 1))
+          .catch(() => {});
+      }
+    },
+    [businessType]
+  );
 
   const refreshPending = useCallback(async () => {
     const ops = await listPendingOperations();
@@ -148,32 +171,73 @@ export const App: React.FC = () => {
           />
           <Route
             path="/voice"
-            element={<VoiceAssistantPage isOnline={isOnline} onDataChanged={handleDataChanged} />}
+            element={
+              <VoiceAssistantPage
+                isOnline={isOnline}
+                cloudSttAvailable={aiStatus?.cloud_stt_configured ?? false}
+                uiLanguage={uiLanguage}
+                onDataChanged={handleDataChanged}
+              />
+            }
           />
           <Route
             path="/payments"
-            element={<PaymentsPage refreshTrigger={refreshTrigger} onDataChanged={handleDataChanged} />}
+            element={
+              <PaymentsPage
+                refreshTrigger={refreshTrigger}
+                uiLanguage={uiLanguage}
+                onDataChanged={handleDataChanged}
+              />
+            }
           />
           <Route
             path="/transactions"
             element={
-              <TransactionsPage refreshTrigger={refreshTrigger} onDataChanged={handleDataChanged} />
+              <TransactionsPage
+                refreshTrigger={refreshTrigger}
+                uiLanguage={uiLanguage}
+                onDataChanged={handleDataChanged}
+              />
             }
           />
           <Route
             path="/inventory"
-            element={<InventoryPage refreshTrigger={refreshTrigger} onDataChanged={handleDataChanged} />}
+            element={
+              <InventoryPage
+                refreshTrigger={refreshTrigger}
+                uiLanguage={uiLanguage}
+                onDataChanged={handleDataChanged}
+              />
+            }
           />
           <Route
             path="/customers"
-            element={<CustomersPage refreshTrigger={refreshTrigger} onDataChanged={handleDataChanged} />}
+            element={
+              <CustomersPage
+                refreshTrigger={refreshTrigger}
+                uiLanguage={uiLanguage}
+                onDataChanged={handleDataChanged}
+              />
+            }
           />
           <Route
             path="/udhaar"
-            element={<UdhaarPage refreshTrigger={refreshTrigger} onDataChanged={handleDataChanged} />}
+            element={
+              <UdhaarPage
+                refreshTrigger={refreshTrigger}
+                uiLanguage={uiLanguage}
+                onDataChanged={handleDataChanged}
+              />
+            }
           />
-          <Route path="/group-buying" element={<GroupBuyingPage refreshTrigger={refreshTrigger} />} />
-          <Route path="/reports" element={<ReportsPage refreshTrigger={refreshTrigger} />} />
+          <Route
+            path="/group-buying"
+            element={<GroupBuyingPage refreshTrigger={refreshTrigger} uiLanguage={uiLanguage} />}
+          />
+          <Route
+            path="/reports"
+            element={<ReportsPage refreshTrigger={refreshTrigger} uiLanguage={uiLanguage} />}
+          />
           <Route
             path="/settings"
             element={

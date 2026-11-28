@@ -901,5 +901,94 @@ def test_24_multilingual_parity_hindi_telugu_repayment_and_queries(client: TestC
         assert res.json()["language"] == lang
 
 
+def test_25_single_elevenlabs_key_output_lang_and_phone_otp(client: TestClient, monkeypatch) -> None:
+    from app.core.config import get_settings
+
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "sk_test_single_key")
+    get_settings.cache_clear()
+    try:
+        caps = client.get("/api/v1/voice/capabilities").json()
+        assert caps["elevenlabs_tts_available"] is True
+        assert caps["elevenlabs_telugu_tts_available"] is True
+        assert caps["cloud_stt_available"] is True
+    finally:
+        monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+        get_settings.cache_clear()
+
+    # Output language override: Telugu input read back in English, English input read back in Hindi
+    ov_en = client.post(
+        "/api/v1/voice/interpret",
+        json={
+            "shop_id": DEFAULT_SHOP_ID,
+            "session_id": "lang-ov-1",
+            "utterance": "రమేష్ 500 రూపాయలు కట్టాడు.",
+            "language": "te-IN",
+            "output_language": "en-IN",
+        },
+    )
+    assert ov_en.status_code == 200
+    assert ov_en.json()["language"] == "en-IN"
+    assert "repayment" in ov_en.json()["readback_text"].lower()
+
+    ov_hi = client.post(
+        "/api/v1/voice/interpret",
+        json={
+            "shop_id": DEFAULT_SHOP_ID,
+            "session_id": "lang-ov-2",
+            "utterance": "Ramesh paid 500 rupees.",
+            "language": "en-IN",
+            "output_language": "hi-IN",
+        },
+    )
+    assert ov_hi.status_code == 200
+    assert ov_hi.json()["language"] == "hi-IN"
+    assert "भुगतान" in ov_hi.json()["readback_text"]
+
+    # UPI overview & webhook immediate output language translation
+    wh_te = client.post(
+        "/api/v1/payments/upi-webhook",
+        json={
+            "shop_id": DEFAULT_SHOP_ID,
+            "provider": "PhonePe",
+            "payer_name": "Ramesh",
+            "amount_paise": 20000,
+            "language": "te-IN",
+        },
+    )
+    assert wh_te.status_code == 200
+    assert "అందాయి" in wh_te.json()["event"]["announcement_text"]
+
+    ov_te = client.get(f"/api/v1/payments/overview?shop_id={DEFAULT_SHOP_ID}&language=te-IN")
+    assert ov_te.status_code == 200
+    assert "అందాయి" in ov_te.json()["events"][0]["announcement_text"]
+
+    # Phone + OTP authentication challenge & verification
+    otp_req = client.post(
+        "/api/v1/auth/request-otp",
+        json={"shop_id": DEFAULT_SHOP_ID, "phone": "9848012345"},
+    )
+    assert otp_req.status_code == 200
+    otp_data = otp_req.json()
+    assert otp_data["phone_e164"] == "+919848012345"
+
+    bad_verify = client.post(
+        "/api/v1/auth/verify-otp",
+        json={"shop_id": DEFAULT_SHOP_ID, "challenge_id": otp_data["challenge_id"], "otp_code": "000000"},
+    )
+    assert bad_verify.status_code == 400
+
+    good_verify = client.post(
+        "/api/v1/auth/verify-otp",
+        json={
+            "shop_id": DEFAULT_SHOP_ID,
+            "challenge_id": otp_data["challenge_id"],
+            "otp_code": otp_data["demo_otp_preview"],
+        },
+    )
+    assert good_verify.status_code == 200
+    assert good_verify.json()["authenticated"] is True
+    assert len(good_verify.json()["session_token"]) > 16
+
+
 
 

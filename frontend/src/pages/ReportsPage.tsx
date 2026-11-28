@@ -1,10 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, FileDown, Printer } from "lucide-react";
 import { mandliApi } from "../api/client";
+import { getLanguagePack } from "../i18n/translations";
 import type { DailySummary } from "../types/mandli";
 import { formatINR } from "../utils/format";
 
-export const ReportsPage: React.FC<{ refreshTrigger: number }> = ({ refreshTrigger }) => {
+export const ReportsPage: React.FC<{ refreshTrigger: number; uiLanguage: string }> = ({
+  refreshTrigger,
+  uiLanguage,
+}) => {
+  const t = getLanguagePack(uiLanguage).strings;
   const [summary, setSummary] = useState<DailySummary | null>(null);
   const [reconcile, setReconcile] = useState<any>(null);
   const [consentChecked, setConsentChecked] = useState(false);
@@ -36,8 +41,8 @@ export const ReportsPage: React.FC<{ refreshTrigger: number }> = ({ refreshTrigg
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-extrabold text-slate-900">Shop Reports &amp; Summary</h2>
-        <p className="text-xs text-slate-500">Daily totals, balance check, and printable business summary.</p>
+        <h2 className="text-xl font-extrabold text-slate-900">{t.reportsTitle}</h2>
+        <p className="text-xs text-slate-500">{t.reportsSubtitle}</p>
       </div>
 
       {summary && (
@@ -115,7 +120,7 @@ export const ReportsPage: React.FC<{ refreshTrigger: number }> = ({ refreshTrigg
                 onClick={handleExport}
                 className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-40"
               >
-                <FileDown className="h-4 w-4" /> Generate Business Summary
+                <FileDown className="h-4 w-4" /> {t.generateSummary}
               </button>
             </div>
           </div>

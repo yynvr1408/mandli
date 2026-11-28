@@ -379,3 +379,34 @@ class IncomingPaymentEvent(Base):
     )
     is_simulated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+
+
+class OtpChallenge(Base):
+    """Short-lived rate-limited Phone + OTP verification challenge (salted HMAC-SHA256 hash only)."""
+
+    __tablename__ = "otp_challenges"
+    __table_args__ = (Index("ix_otp_phone_created", "phone_e164", "created_at"),)
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    shop_id: Mapped[str] = mapped_column(String(64), ForeignKey("shops.id", ondelete="CASCADE"), nullable=False)
+    phone_e164: Mapped[str] = mapped_column(String(20), nullable=False)
+    otp_salt: Mapped[str] = mapped_column(String(64), nullable=False)
+    otp_hash: Mapped[str] = mapped_column(String(128), nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    max_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=5)
+    verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+
+
+class ShopAuthSession(Base):
+    """Verified shopkeeper session backed by hashed opaque token (stored in Keystore/Keychain on mobile)."""
+
+    __tablename__ = "shop_auth_sessions"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    shop_id: Mapped[str] = mapped_column(String(64), ForeignKey("shops.id", ondelete="CASCADE"), nullable=False)
+    phone_e164: Mapped[str] = mapped_column(String(20), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(128), nullable=False, unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)

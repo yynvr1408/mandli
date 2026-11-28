@@ -1,19 +1,32 @@
 import React, { useEffect, useState } from "react";
 import { MessageSquarePlus, Check, X, Copy, Volume2, Download } from "lucide-react";
 import { mandliApi } from "../api/client";
+import { getLanguagePack } from "../i18n/translations";
 import type { CustomerBalance, LanguageLocale, Reminder } from "../types/mandli";
 import { formatDateTime, formatINR } from "../utils/format";
 import { speakSmart } from "../voice/TtsService";
 
-export const UdhaarPage: React.FC<{ refreshTrigger: number; onDataChanged: () => void }> = ({
-  refreshTrigger,
-  onDataChanged,
-}) => {
+export const UdhaarPage: React.FC<{
+  refreshTrigger: number;
+  uiLanguage: string;
+  onDataChanged: () => void;
+}> = ({ refreshTrigger, uiLanguage, onDataChanged }) => {
+  const pack = getLanguagePack(uiLanguage);
+  const t = pack.strings;
+  const fallbackVoice: LanguageLocale = pack.voiceSupported
+    ? (pack.locale as LanguageLocale)
+    : pack.voiceLocaleFallback;
+
   const [debtors, setDebtors] = useState<CustomerBalance[]>([]);
   const [reminders, setReminders] = useState<Reminder[]>([]);
-  const [remLang, setRemLang] = useState<LanguageLocale>("en-IN");
+  const [remLang, setRemLang] = useState<LanguageLocale>(fallbackVoice);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [ttsNotice, setTtsNotice] = useState<string | null>(null);
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setRemLang(fallbackVoice);
+  }, [fallbackVoice]);
 
   const load = async () => {
     const [d, r] = await Promise.all([mandliApi.getDebtors(), mandliApi.getReminders()]);
@@ -54,25 +67,26 @@ export const UdhaarPage: React.FC<{ refreshTrigger: number; onDataChanged: () =>
   };
 
   const playVoiceReminder = async (rem: Reminder) => {
+    setTtsNotice(null);
     const res = await speakSmart(rem.draft_text, rem.language, navigator.onLine);
     if (res.audioBase64) {
       setAudioUrls((prev) => ({
         ...prev,
         [rem.id]: `data:audio/mpeg;base64,${res.audioBase64}`,
       }));
+    } else if (!res.spoken) {
+      setTtsNotice("Voice audio unavailable on this browser — reminder text is ready to copy below.");
     }
   };
 
   const totalUdhaar = debtors.reduce((acc, d) => acc + d.outstanding_paise, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir={pack.direction}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-extrabold text-slate-900">Customer Udhaar &amp; Reminders</h2>
-          <p className="text-xs text-slate-500">
-            Customers with pending credit balances, sorted highest due first.
-          </p>
+          <h2 className="text-xl font-extrabold text-slate-900">{t.udhaarTitle}</h2>
+          <p className="text-xs text-slate-500">{t.udhaarSubtitle}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -88,6 +102,12 @@ export const UdhaarPage: React.FC<{ refreshTrigger: number; onDataChanged: () =>
           </select>
         </div>
       </div>
+
+      {ttsNotice && (
+        <div className="rounded-xl border border-slate-200 bg-slate-100 px-4 py-2 text-xs text-slate-600">
+          {ttsNotice}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Ranked Debtors */}
@@ -122,7 +142,7 @@ export const UdhaarPage: React.FC<{ refreshTrigger: number; onDataChanged: () =>
                     onClick={() => createDraft(d.id)}
                     className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
                   >
-                    <MessageSquarePlus className="h-3.5 w-3.5" /> Draft Reminder
+                    <MessageSquarePlus className="h-3.5 w-3.5" /> {t.draftReminder}
                   </button>
                 </div>
               </div>
@@ -171,14 +191,14 @@ export const UdhaarPage: React.FC<{ refreshTrigger: number; onDataChanged: () =>
                           onClick={() => approve(rem.id)}
                           className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
                         >
-                          <Check className="h-3.5 w-3.5" /> Approve
+                          <Check className="h-3.5 w-3.5" /> {t.approve}
                         </button>
                         <button
                           type="button"
                           onClick={() => cancel(rem.id)}
                           className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
                         >
-                          <X className="h-3.5 w-3.5" /> Cancel
+                          <X className="h-3.5 w-3.5" /> {t.cancel}
                         </button>
                       </>
                     )}
@@ -190,7 +210,7 @@ export const UdhaarPage: React.FC<{ refreshTrigger: number; onDataChanged: () =>
                           className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
                         >
                           <Volume2 className="h-3.5 w-3.5" />
-                          Play Voice Note
+                          {t.playVoiceNote}
                         </button>
                         {audioUrls[rem.id] && (
                           <a

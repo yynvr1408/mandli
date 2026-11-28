@@ -31,11 +31,24 @@ def _is_real_secret(val: str) -> bool:
     return clean.lower() not in placeholders
 
 
+def _resolve_env_files() -> tuple[str, ...] | None:
+    """Resolve .env from either current directory, backend/, or repository root."""
+    here = Path(__file__).resolve()
+    candidates = [here.parents[3] / ".env", here.parents[2] / ".env", Path(".env")]
+    found: list[str] = []
+    for path in candidates:
+        if path.exists():
+            resolved = str(path.resolve())
+            if resolved not in found:
+                found.append(resolved)
+    return tuple(found) if found else None
+
+
 class Settings(BaseSettings):
     """Application settings loaded safely without requiring a .env file."""
 
     model_config = SettingsConfigDict(
-        env_file=".env" if Path(".env").exists() else None,
+        env_file=_resolve_env_files(),
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -59,7 +72,7 @@ class Settings(BaseSettings):
     elevenlabs_api_key: str = Field(default="")
     elevenlabs_voice_id: str = Field(default="21m00Tcm4TlvDq8ikWAM")
     elevenlabs_tts_model: str = Field(default="eleven_flash_v2_5")
-    elevenlabs_telugu_model: str = Field(default="")
+    elevenlabs_telugu_model: str = Field(default="eleven_v3")
 
     voice_api_rate_limit_per_min: int = Field(default=30)
 
@@ -92,6 +105,11 @@ class Settings(BaseSettings):
     @property
     def has_elevenlabs_key(self) -> bool:
         return _is_real_secret(self.elevenlabs_api_key)
+
+    @property
+    def has_elevenlabs_telugu(self) -> bool:
+        model = (self.elevenlabs_telugu_model or "").strip().lower()
+        return self.has_elevenlabs_key and model not in ("none", "disabled", "off", "false", "0")
 
     @property
     def has_cloud_stt_key(self) -> bool:

@@ -1,13 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { History, Edit3, Check, X } from "lucide-react";
 import { mandliApi } from "../api/client";
+import { getLanguagePack } from "../i18n/translations";
 import type { Transaction } from "../types/mandli";
 import { formatDateTime, formatINR, generateUuid, intentLabel } from "../utils/format";
 
-export const TransactionsPage: React.FC<{ refreshTrigger: number; onDataChanged: () => void }> = ({
-  refreshTrigger,
-  onDataChanged,
-}) => {
+export const TransactionsPage: React.FC<{
+  refreshTrigger: number;
+  uiLanguage: string;
+  onDataChanged: () => void;
+}> = ({ refreshTrigger, uiLanguage, onDataChanged }) => {
+  const pack = getLanguagePack(uiLanguage);
+  const t = pack.strings;
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [revisingTx, setRevisingTx] = useState<Transaction | null>(null);
@@ -61,10 +65,8 @@ export const TransactionsPage: React.FC<{ refreshTrigger: number; onDataChanged:
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-extrabold text-slate-900">Shop Ledger</h2>
-          <p className="text-xs text-slate-500">
-            All recorded sales, purchases, Udhaar, and payments with full edit history.
-          </p>
+          <h2 className="text-xl font-extrabold text-slate-900">{t.ledgerTitle}</h2>
+          <p className="text-xs text-slate-500">{t.ledgerSubtitle}</p>
         </div>
 
         <select

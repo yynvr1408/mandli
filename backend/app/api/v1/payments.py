@@ -30,6 +30,7 @@ class UpiWebhookRequest(BaseModel):
     payer_vpa: Optional[str] = None
     amount_paise: int = Field(gt=0)
     utr_reference: Optional[str] = None
+    language: Optional[str] = None
     is_simulated: bool = True
 
 
@@ -40,8 +41,12 @@ class ApplyPaymentRequest(BaseModel):
 
 
 @router.get("/payments/overview")
-def get_payments_overview(shop_id: str = Query(default=DEFAULT_SHOP_ID), db: Session = Depends(get_db)):
-    return payment_service.list_payment_overview(db, shop_id)
+def get_payments_overview(
+    shop_id: str = Query(default=DEFAULT_SHOP_ID),
+    language: Optional[str] = Query(default=None),
+    db: Session = Depends(get_db),
+):
+    return payment_service.list_payment_overview(db, shop_id, language_override=language)
 
 
 @router.put("/payments/account")
@@ -79,6 +84,7 @@ def receive_upi_webhook(req: UpiWebhookRequest, db: Session = Depends(get_db)):
         payer_vpa=req.payer_vpa,
         amount_paise=req.amount_paise,
         utr_reference=req.utr_reference,
+        language_override=req.language,
         is_simulated=req.is_simulated,
     )
 

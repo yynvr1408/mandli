@@ -71,7 +71,7 @@ def _call_llm_provider(prompt: str, provider: str, api_key: str, model: str) -> 
             return json.loads(content)
 
     if provider == "gemini":
-        chosen_model = model or "gemini-2.0-flash"
+        chosen_model = model or "gemini-2.5-flash"
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{chosen_model}:generateContent?key={api_key}"
         with httpx.Client(timeout=timeout) as client:
             resp = client.post(

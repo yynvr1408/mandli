@@ -17,18 +17,20 @@ _TTS_CACHE_MAX = 128
 
 
 def _lang_to_iso2(locale: str) -> str:
-    prefix = (locale or "en-IN").split("-")[0].lower()
-    if prefix in ("en", "hi", "te"):
-        return prefix
-    return "en"
+    prefix = (locale or "en-IN").split("-")[0].strip().lower()
+    supported = {
+        "en", "hi", "te", "ta", "kn", "ml", "mr", "gu", "bn", "pa",
+        "or", "as", "ur", "ne", "sd", "ks", "sa", "mai", "kok", "doi",
+    }
+    return prefix if prefix in supported else "en"
 
 
 def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
     """
-    Low-latency optional ElevenLabs TTS gateway.
-    - Uses ElevenLabs Flash v2.5 (optimize_streaming_latency=4) for Hindi and English.
-    - Caches generated audio clips in memory so common phrases respond instantaneously.
-    - For Telugu, uses ELEVENLABS_TELUGU_MODEL (e.g. eleven_v3) if set, otherwise signals instant browser/text fallback.
+    Low-latency ElevenLabs TTS gateway powered by one single ELEVENLABS_API_KEY.
+    - Uses eleven_flash_v2_5 (optimize_streaming_latency=4) for Hindi/English.
+    - Uses eleven_v3 automatically for Telugu (unless disabled via ELEVENLABS_TELUGU_MODEL=none).
+    - Caches generated audio clips in memory so common phrases respond in <1ms.
     """
     settings = get_settings()
     if not settings.has_elevenlabs_key:
@@ -44,8 +46,8 @@ def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
     is_telugu = (language or "").lower().startswith("te")
     model_id = settings.elevenlabs_tts_model.strip() or "eleven_flash_v2_5"
     if is_telugu:
-        if settings.elevenlabs_telugu_model.strip():
-            model_id = settings.elevenlabs_telugu_model.strip()
+        if settings.has_elevenlabs_telugu:
+            model_id = settings.elevenlabs_telugu_model.strip() or "eleven_v3"
         else:
             return {
                 "available": False,
@@ -53,7 +55,7 @@ def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
                 "audio_base64": None,
                 "mime_type": None,
                 "cached": False,
-                "notice": "Using instant browser/text fallback for Telugu (set ELEVENLABS_TELUGU_MODEL=eleven_v3 to enable cloud Telugu TTS).",
+                "notice": "Using instant browser/text fallback for Telugu.",
             }
 
     voice_id = settings.elevenlabs_voice_id.strip() or "21m00Tcm4TlvDq8ikWAM"
@@ -71,7 +73,8 @@ def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
             "notice": f"Served instantly from cache ({model_id}).",
         }
 
-    url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?optimize_streaming_latency=4"
+    latency_qs = "?optimize_streaming_latency=4" if ("flash" in model_id or "turbo" in model_id) else ""
+    url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}{latency_qs}"
     try:
         with httpx.Client(timeout=httpx.Timeout(6.0)) as client:
             resp = client.post(

@@ -14,9 +14,11 @@ import {
   Send,
 } from "lucide-react";
 import { mandliApi } from "../api/client";
+import { enqueuePendingOperation, parseOfflineCommand } from "../api/offlineSync";
 import { getLanguagePack } from "../i18n/translations";
-import type { DailySummary, LanguageLocale, VoicePipelineResponse } from "../types/mandli";
+import type { DailySummary, ExtractedCommand, LanguageLocale, VoicePipelineResponse } from "../types/mandli";
 import { formatINR, generateUuid } from "../utils/format";
+import { startCloudAudioRecording, type CloudRecordingSession } from "../voice/AudioRecorder";
 import { playCancelTone, playPromptBeep, playSuccessChime } from "../voice/Earcons";
 import { WebSpeechProvider } from "../voice/SpeechProvider";
 import { speakSmart, stopSpeaking } from "../voice/TtsService";
@@ -58,11 +60,12 @@ export const SimpleCounterPage: React.FC<Props> = ({
   const [transcript, setTranscript] = useState("");
   const [quickText, setQuickText] = useState("");
   const [pipeline, setPipeline] = useState<VoicePipelineResponse | null>(null);
+  const [offlinePendingCmd, setOfflinePendingCmd] = useState<ExtractedCommand | null>(null);
   const [summary, setSummary] = useState<DailySummary | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   const webSpeechRef = useRef(new WebSpeechProvider());
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const cloudRecRef = useRef<CloudRecordingSession | null>(null);
   const sttSupported = useMemo(() => webSpeechRef.current.isSupported(), []);
 
   useEffect(() => {
@@ -74,6 +77,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
 
   useEffect(() => {
     return () => {
+      cloudRecRef.current?.stop();
       webSpeechRef.current.cancel();
       stopSpeaking();
     };
@@ -86,44 +90,22 @@ export const SimpleCounterPage: React.FC<Props> = ({
       const activeLang = langOverride || language;
       setStatusNotice(null);
 
-      // Prefer MediaRecorder -> ElevenLabs Scribe / Groq Whisper if cloud STT key is configured
-      if (isOnline && cloudSttAvailable && typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
-        navigator.mediaDevices
-          .getUserMedia({ audio: true })
-          .then((stream) => {
-            const chunks: BlobPart[] = [];
-            const recorder = new MediaRecorder(stream);
-            mediaRecorderRef.current = recorder;
-            recorder.ondataavailable = (e) => {
-              if (e.data.size > 0) chunks.push(e.data);
-            };
-            recorder.onstop = async () => {
-              stream.getTracks().forEach((t) => t.stop());
-              setIsListening(false);
-              const blob = new Blob(chunks, { type: "audio/webm" });
-              setIsProcessing(true);
-              try {
-                const tr = await mandliApi.transcribeAudio(blob, activeLang);
-                if (tr.available && tr.transcript) {
-                  setTranscript(tr.transcript);
-                  setQuickText(tr.transcript);
-                  await runInterpret(tr.transcript, activeLang, "online_voice");
-                } else {
-                  setStatusNotice(tr.notice);
-                  setIsProcessing(false);
-                }
-              } catch {
-                setStatusNotice("Could not transcribe audio. Try speaking again or typing below.");
-                setIsProcessing(false);
-              }
-            };
-            setIsListening(true);
-            playPromptBeep();
-            recorder.start();
-          })
-          .catch(() => {
-            setStatusNotice("Microphone access denied. Tap a quick phrase or type below.");
-          });
+      if (isOnline && cloudSttAvailable) {
+        void startCloudAudioRecording(activeLang, {
+          onListeningChange: (l) => setIsListening(l),
+          onProcessingStart: () => setIsProcessing(true),
+          onTranscript: async (txt) => {
+            setTranscript(txt);
+            setQuickText(txt);
+            await runInterpret(txt, activeLang, "online_voice");
+          },
+          onError: (msg) => {
+            setStatusNotice(msg);
+            setIsProcessing(false);
+          },
+        }).then((session) => {
+          cloudRecRef.current = session;
+        });
         return;
       }
 
@@ -147,8 +129,9 @@ export const SimpleCounterPage: React.FC<Props> = ({
   );
 
   const stopVoiceCapture = () => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state === "recording") {
-      mediaRecorderRef.current.stop();
+    if (cloudRecRef.current) {
+      cloudRecRef.current.stop();
+      cloudRecRef.current = null;
       return;
     }
     webSpeechRef.current.stop();
@@ -165,15 +148,65 @@ export const SimpleCounterPage: React.FC<Props> = ({
     if (!trimmed) return;
     setIsProcessing(true);
     setStatusNotice(null);
+
+    if (!isOnline) {
+      const cmd = parseOfflineCommand(trimmed, lang);
+      setIsProcessing(false);
+      if (cmd.missing_fields.length > 0) {
+        setOfflinePendingCmd(null);
+        const ask = `Please say or type customer & amount (e.g. Ramesh 850 rupees).`;
+        setPipeline({
+          state: "clarifying",
+          language: lang,
+          command: cmd,
+          command_hash: null,
+          clarification_question: ask,
+          readback_text: ask,
+          response_text: ask,
+          transaction: null,
+          query_result: null,
+          reminder: null,
+          idempotent_replay: false,
+          extractor_mode: "offline_browser_local_parser",
+          llm_notice: "",
+        });
+        playPromptBeep();
+        return;
+      }
+      setOfflinePendingCmd(cmd);
+      const readback = `Offline Entry: Record ${cmd.intent.replace("_", " ")} of ${formatINR(
+        cmd.total_amount_paise
+      )}${cmd.customer ? ` for ${cmd.customer}` : ""}. Confirm?`;
+      setPipeline({
+        state: "awaiting_confirmation",
+        language: lang,
+        command: cmd,
+        command_hash: "offline-local-preview",
+        clarification_question: null,
+        readback_text: readback,
+        response_text: readback,
+        transaction: null,
+        query_result: null,
+        reminder: null,
+        idempotent_replay: false,
+        extractor_mode: "offline_browser_local_parser",
+        llm_notice: "",
+      });
+      await speakSmart(readback, lang, false);
+      return;
+    }
+
     try {
       const res = await mandliApi.interpretVoice({
         session_id: "simple-counter",
         utterance: trimmed,
         language: lang,
-        processing_mode: isOnline ? "automatic" : "offline",
+        output_language: lang,
+        processing_mode: "automatic",
         input_source: source,
         speech_confidence: conf,
       });
+      setOfflinePendingCmd(null);
       setPipeline(res);
       if (res.state === "committed") {
         playSuccessChime();
@@ -212,6 +245,48 @@ export const SimpleCounterPage: React.FC<Props> = ({
     stopSpeaking();
     setIsProcessing(true);
     try {
+      if (offlinePendingCmd) {
+        if (decision === "cancel") {
+          setOfflinePendingCmd(null);
+          playCancelTone();
+          setPipeline({
+            ...pipeline,
+            state: "cancelled",
+            response_text: "Cancelled. Nothing saved.",
+            readback_text: "Cancelled.",
+          });
+          return;
+        }
+        await enqueuePendingOperation({
+          operation_id: generateUuid(),
+          shop_id: "demo-kirana-001",
+          device_id: "web-browser-offline",
+          client_event_time: new Date().toISOString(),
+          type: (["sale", "purchase", "credit_sale", "repayment", "expense"].includes(offlinePendingCmd.intent)
+            ? offlinePendingCmd.intent
+            : "sale") as any,
+          customer_name: offlinePendingCmd.customer,
+          total_amount_paise: offlinePendingCmd.total_amount_paise || 0,
+          payment_method: offlinePendingCmd.payment_method,
+          raw_utterance: offlinePendingCmd.raw_utterance,
+          language: offlinePendingCmd.language,
+          source_mode: "offline_local_queue",
+          notes: offlinePendingCmd.notes,
+          items: [],
+          sync_status: "pending",
+        });
+        setOfflinePendingCmd(null);
+        playSuccessChime();
+        setPipeline({
+          ...pipeline,
+          state: "committed",
+          response_text: "Saved on this device. Will sync automatically when online.",
+          readback_text: "Saved locally.",
+        });
+        onDataChanged();
+        return;
+      }
+
       const res = await mandliApi.confirmVoice({
         session_id: "simple-counter",
         operation_id: generateUuid(),
@@ -295,7 +370,18 @@ export const SimpleCounterPage: React.FC<Props> = ({
             <button
               key={pill.locale}
               type="button"
-              onClick={() => setLanguage(pill.locale)}
+              onClick={() => {
+                setLanguage(pill.locale);
+                if (
+                  pipeline &&
+                  (pipeline.state === "awaiting_confirmation" || pipeline.state === "query_answered") &&
+                  pipeline.command?.raw_utterance &&
+                  isOnline &&
+                  !offlinePendingCmd
+                ) {
+                  void runInterpret(pipeline.command.raw_utterance, pill.locale, "manual_entry");
+                }
+              }}
               className={`rounded-xl px-4 py-2 text-sm font-extrabold transition-colors ${
                 language === pill.locale
                   ? "bg-indigo-600 text-white shadow-sm"

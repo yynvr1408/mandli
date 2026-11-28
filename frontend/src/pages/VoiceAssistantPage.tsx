@@ -14,6 +14,7 @@ import { DEFAULT_SHOP_ID, mandliApi } from "../api/client";
 import { enqueuePendingOperation, parseOfflineCommand } from "../api/offlineSync";
 import { UnderstandingCard } from "../components/UnderstandingCard";
 import { VoiceOnlyOverlay } from "../components/VoiceOnlyOverlay";
+import { getLanguagePack } from "../i18n/translations";
 import type {
   ExtractedCommand,
   InputSource,
@@ -22,17 +23,36 @@ import type {
   VoicePipelineResponse,
 } from "../types/mandli";
 import { formatINR, generateUuid } from "../utils/format";
+import { startCloudAudioRecording, type CloudRecordingSession } from "../voice/AudioRecorder";
 import { playCancelTone, playSuccessChime } from "../voice/Earcons";
 import { OnDeviceOfflineSpeechStub, WebSpeechProvider } from "../voice/SpeechProvider";
 import { speakSmart } from "../voice/TtsService";
 
 interface Props {
   isOnline: boolean;
+  cloudSttAvailable: boolean;
+  uiLanguage: string;
   onDataChanged: () => void;
 }
 
-export const VoiceAssistantPage: React.FC<Props> = ({ isOnline, onDataChanged }) => {
-  const [language, setLanguage] = useState<LanguageLocale>("en-IN");
+export const VoiceAssistantPage: React.FC<Props> = ({
+  isOnline,
+  cloudSttAvailable,
+  uiLanguage,
+  onDataChanged,
+}) => {
+  const pack = getLanguagePack(uiLanguage);
+  const t = pack.strings;
+  const fallbackVoice: LanguageLocale = pack.voiceSupported
+    ? (pack.locale as LanguageLocale)
+    : pack.voiceLocaleFallback;
+
+  const [language, setLanguage] = useState<LanguageLocale>(fallbackVoice);
+
+  useEffect(() => {
+    setLanguage(fallbackVoice);
+  }, [fallbackVoice]);
+
   const [processingMode, setProcessingMode] = useState<ProcessingMode>("automatic");
   const [externalDictation, setExternalDictation] = useState(false);
   const [voiceOnlyOpen, setVoiceOnlyOpen] = useState(false);
@@ -51,6 +71,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({ isOnline, onDataChanged })
   const [samples, setSamples] = useState<Array<{ language: string; label: string; utterance: string }>>([]);
 
   const webSpeechRef = useRef(new WebSpeechProvider());
+  const cloudRecRef = useRef<CloudRecordingSession | null>(null);
   const offlineStubRef = useRef(new OnDeviceOfflineSpeechStub());
   const sttSupported = useMemo(() => webSpeechRef.current.isSupported(), []);
 
@@ -66,6 +87,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({ isOnline, onDataChanged })
         ]);
       });
     return () => {
+      cloudRecRef.current?.stop();
       webSpeechRef.current.cancel();
     };
   }, []);
@@ -141,6 +163,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({ isOnline, onDataChanged })
       const resp = await mandliApi.interpretVoice({
         utterance: trimmed,
         language: activeLang,
+        output_language: activeLang,
         processing_mode: processingMode,
         input_source: source,
         speech_confidence: conf,
@@ -160,8 +183,13 @@ export const VoiceAssistantPage: React.FC<Props> = ({ isOnline, onDataChanged })
 
   const handleToggleMic = () => {
     if (isListening) {
-      webSpeechRef.current.stop();
-      setIsListening(false);
+      if (cloudRecRef.current) {
+        cloudRecRef.current.stop();
+        cloudRecRef.current = null;
+      } else {
+        webSpeechRef.current.stop();
+        setIsListening(false);
+      }
       return;
     }
     setErrorMsg(null);
@@ -169,6 +197,25 @@ export const VoiceAssistantPage: React.FC<Props> = ({ isOnline, onDataChanged })
       offlineStubRef.current.start(language, {
         onFinal: () => {},
         onError: (msg) => setErrorMsg(msg),
+      });
+      return;
+    }
+
+    if (cloudSttAvailable) {
+      void startCloudAudioRecording(language, {
+        onListeningChange: (l) => setIsListening(l),
+        onProcessingStart: () => setIsProcessing(true),
+        onTranscript: async (finalText) => {
+          setInputText(finalText);
+          await submitUtterance(finalText, "online_voice", null);
+        },
+        onError: (msg) => {
+          setIsListening(false);
+          setIsProcessing(false);
+          setErrorMsg(msg);
+        },
+      }).then((session) => {
+        cloudRecRef.current = session;
       });
       return;
     }
@@ -293,10 +340,8 @@ export const VoiceAssistantPage: React.FC<Props> = ({ isOnline, onDataChanged })
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl md:text-2xl font-extrabold text-slate-900">Voice Assistant</h2>
-          <p className="text-xs md:text-sm text-slate-500">
-            Speak or type naturally — Mandli extracts, reads back, and saves only after your confirmation.
-          </p>
+          <h2 className="text-xl md:text-2xl font-extrabold text-slate-900">{t.voiceDeskTitle}</h2>
+          <p className="text-xs md:text-sm text-slate-500">{t.voiceDeskSubtitle}</p>
         </div>
 
         <button
@@ -318,7 +363,18 @@ export const VoiceAssistantPage: React.FC<Props> = ({ isOnline, onDataChanged })
             <label className="block text-xs font-semibold text-slate-500 mb-1">Language</label>
             <select
               value={language}
-              onChange={(e) => setLanguage(e.target.value as LanguageLocale)}
+              onChange={(e) => {
+                const nextLang = e.target.value as LanguageLocale;
+                setLanguage(nextLang);
+                if (
+                  pipeline &&
+                  (pipeline.state === "awaiting_confirmation" || pipeline.state === "query_answered") &&
+                  pipeline.command?.raw_utterance &&
+                  isOnline
+                ) {
+                  void submitUtterance(pipeline.command.raw_utterance, "manual_entry", speechConfidence, nextLang);
+                }
+              }}
               className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-900"
             >
               <option value="en-IN">English (en-IN)</option>

@@ -11,7 +11,7 @@ Mandli is a voice-first, hybrid online/offline business management prototype bui
 
 ### Implemented (Working End-to-End)
 - **Zero-Reading Simple Counter Mode (`/simple`) & Guided Voice+Text Setup:** First-time setup speaks aloud while showing large visual choices simultaneously (Language → Store Type → UPI Soundbox → Live Practice) so non-reading users never get lost. All 3 active prototype languages (**Telugu, Hindi, English**) have equal end-to-end voice & readback parity, with **no user-facing API key or technical setup clutter** (all infrastructure is managed invisibly in the background in the production app).
-- **22 Scheduled Languages + English UI at Launch (`23` Languages):** Every user can pick from all 22 Eighth Schedule Indian languages plus English right from the top bar, Home quick-strip, Guided Setup, or Settings (`frontend/src/i18n/translations.ts`), including RTL layout support (`ur-IN`, `ks-IN`, `sd-IN`). Active voice input and spoken readback work in **Telugu (`te-IN`)**, **Hindi (`hi-IN`)**, and **English (`en-IN`)**, while the other 20 languages clearly indicate UI-ready / voice-planned status.
+- **22 Scheduled Languages + English UI & Instant Output Switch:** Every user can pick from all 22 Eighth Schedule Indian languages plus English right from the top bar, Home quick-strip, Guided Setup, or Settings (`frontend/src/i18n/translations.ts`), updating screens across all 12 views (including RTL support for `ur-IN`, `ks-IN`, `sd-IN`). Active voice input and spoken/text output switch instantaneously across **Telugu (`te-IN`)**, **Hindi (`hi-IN`)**, and **English (`en-IN`)** on Home, Voice Counter, Voice Desk, Udhaar Reminders, and UPI Sound Outbox.
 - **Low-Latency Fast Voice Processing:**
   - Deterministic local multilingual rule parser runs first in `<5ms` (zero cloud wait for standard transactions).
   - Pre-checked TTS capabilities eliminate wasted network round-trips when cloud keys aren't set (`0ms` fallback to browser `speechSynthesis` at brisk `1.08x` counter rate).
@@ -20,14 +20,14 @@ Mandli is a voice-first, hybrid online/offline business management prototype bui
 - **Simple UPI ID Sound Outbox & Payment-App Collaboration (`/payments`):** Shopkeepers simply enter their existing UPI ID (`yourshop@ybl`, etc.) from **any payment app they already use** (`PhonePe`, `Google Pay`, `Paytm`, `BHIM`). Demonstrates partner payment-received notifications / webhook alerts announcing incoming credits aloud in the shopkeeper's language and matching payers automatically to pending *udhaar* balances—saving shops from separate hardware soundboxes.
 - **Responsive Dual Experience:** Clean horizontal website navbar and multi-column desktop workspace on large displays, transforming cleanly into a thumb-friendly mobile app shell with a fixed 6-tab bottom bar (`Home`, `Speak Now`, `Ledger`, `Udhaar`, `Stock`, `UPI`) and opaque menu drawer on phones.
 - **Zero-Key Out-of-the-Box Startup:** Starts cleanly with `docker compose up --build` (or local dev commands) with **no `.env` file and no secret API keys required**. The UI stays clean and shopkeeper-focused while technical architecture and setup details remain documented here and in `.env.example`.
-- **Optional ElevenLabs & Free AI Voice Gateway:** Supports optional `ELEVENLABS_API_KEY` (natural Hindi/English TTS via `eleven_flash_v2_5` + Scribe STT), `GROQ_API_KEY` (`whisper-large-v3-turbo` STT + Llama LLM), or `GEMINI_API_KEY` with per-IP rate limiting and seamless fallback to zero-key mode.
+- **Single ElevenLabs API Key & Free AI Voice Gateway:** One single `ELEVENLABS_API_KEY` (with Text-to-Speech & Speech-to-Text permissions enabled) automatically unlocks English & Hindi TTS (`eleven_flash_v2_5`), Telugu TTS (`eleven_v3`), and Scribe STT (`scribe_v1`) across Voice Counter and Voice Desk. Optional `GROQ_API_KEY` (`whisper-large-v3-turbo` STT + Llama 3.3) or `GEMINI_API_KEY` (`gemini-2.5-flash`) adds messy-speech extraction. Root `.env` and `backend/.env` both load automatically, and `docker-compose.yml` forwards all optional keys cleanly.
 - **Voice Ledger (`P0-1`), Inventory (`P0-2`), Udhaar (`P0-3`), Spoken Queries (`P0-4`), Daily Summary & Export (`P1-1`, `P2-1`):**
   - Integer **paise** & `Decimal` financial arithmetic (`₹850 = 85000 paise`).
   - Immutable transactions with reversal-linked revisions (`TransactionRevision`).
   - SHA-256 canonical payload idempotency (`409 OPERATION_ID_REUSED` on conflict).
   - FIFO oldest-unpaid debtor tie-breaking and manual-approval-only payment reminders (`never auto-sent`).
   - Consent-gated business summary export (`"Not a credit score."`).
-  - IndexedDB offline operation queue (`/api/v1/sync/batch`).
+  - Offline IndexedDB operation queue (`/api/v1/sync/batch`) active on both **Voice Counter** and **Voice Desk**, plus salted HMAC-SHA256 Phone + OTP challenge/verification endpoints (`/api/v1/auth/request-otp`, `/api/v1/auth/verify-otp`).
 
 ### Simulated (Clearly Labelled)
 - **30-Day Kirana Demo History:** 15 customers, 40 products, 2 suppliers, and 30 days of reconciled historical records generated on initial startup (`Simulated` badges + `Reset Sample Data` button in Settings).
@@ -97,7 +97,7 @@ Open **http://localhost:3000** (Vite proxies `/api/*` requests to `http://127.0.
 
 ## Running Automated Tests
 
-### Backend Acceptance & Financial Integrity Tests (22 Tests)
+### Backend Acceptance & Financial Integrity Tests (23 Tests)
 ```bash
 cd backend
 .venv/Scripts/python -m pytest tests -v   # or: pytest tests -v
@@ -128,5 +128,5 @@ npm run build
 
 - **Voice Recognition Language Scope:** Live voice recognition and spoken extraction are validated in **English (`en-IN`), Hindi (`hi-IN`), and Telugu (`te-IN`)**. The other 20 scheduled Indian languages translate the app UI cleanly and clearly indicate that voice recognition is planned.
 - **Browser Speech & Offline STT:** Browser `SpeechRecognition` works best in Chromium browsers online; true on-device offline STT (`whisper.cpp` / `Vosk` / `sherpa-onnx`) is designed for native mobile finale builds behind `SpeechRecognitionProvider` and is unavailable in a standard browser. Offline browser entries queue safely in IndexedDB.
-- **TTS Availability:** When `ELEVENLABS_API_KEY` is unset (or Telugu cloud model `ELEVENLABS_TELUGU_MODEL` is unset), browser `speechSynthesis` is used and falls back cleanly to visible text if an OS voice is absent.
+- **TTS Availability:** When `ELEVENLABS_API_KEY` is unset, browser `speechSynthesis` is used and falls back cleanly to visible text if an OS voice is absent. Setting one `ELEVENLABS_API_KEY` enables cloud TTS across English, Hindi (`eleven_flash_v2_5`), and Telugu (`eleven_v3`).
 - **Simulated Data & Sandbox Integrations:** The 30-day shop history, 20-shop cooperative buying pool, and UPI Soundbox webhooks are simulated prototype sandboxes.

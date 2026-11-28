@@ -57,14 +57,20 @@ export const DashboardPage: React.FC<Props> = ({
     try {
       const data = await mandliApi.getSpokenBriefing(voiceLang);
       setBriefingBanner(data.briefing_text);
-      await speakSmart(data.briefing_text, voiceLang, navigator.onLine);
+      const res = await speakSmart(data.briefing_text, voiceLang, navigator.onLine);
+      if (!res.spoken) {
+        setLocHint("Showing Hisaab on screen (voice audio unavailable on this browser).");
+      }
     } catch {
       // ignore
     }
   };
 
   const speakMetric = async (label: string, paise: number) => {
-    await speakSmart(`${label}: ${formatINR(paise)}`, voiceLang, navigator.onLine);
+    const res = await speakSmart(`${label}: ${formatINR(paise)}`, voiceLang, navigator.onLine);
+    if (!res.spoken) {
+      setLocHint(`${label}: ${formatINR(paise)}`);
+    }
   };
 
   const load = async () => {

@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   Sparkles,
   MapPin,
+  Phone,
 } from "lucide-react";
 import { DEFAULT_SHOP_ID, mandliApi } from "../api/client";
 import { STATE_LANGUAGE_PRESETS, detectLanguageByGeolocation } from "../i18n/locationLanguage";
@@ -129,6 +130,35 @@ export const GuidedSetupModal: React.FC<Props> = ({
   const [voiceActive, setVoiceActive] = useState(true);
   const [locNotice, setLocNotice] = useState<string | null>(null);
   const [locBusy, setLocBusy] = useState(false);
+  const [phoneInput, setPhoneInput] = useState("");
+  const [challengeId, setChallengeId] = useState<string | null>(null);
+  const [otpInput, setOtpInput] = useState("");
+  const [otpNotice, setOtpNotice] = useState<string | null>(null);
+  const [otpVerified, setOtpVerified] = useState(false);
+
+  const handleSendOtp = async () => {
+    setOtpNotice(null);
+    try {
+      const res = await mandliApi.requestPhoneOtp(phoneInput.trim());
+      setChallengeId(res.challenge_id);
+      setOtpInput(res.demo_otp_preview);
+      setOtpNotice(`OTP ready for ${res.phone_e164}. Tap Verify below.`);
+    } catch (err) {
+      setOtpNotice(err instanceof Error ? err.message : "Enter a 10-digit mobile number.");
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!challengeId) return;
+    setOtpNotice(null);
+    try {
+      const res = await mandliApi.verifyPhoneOtp(challengeId, otpInput.trim());
+      setOtpVerified(res.authenticated);
+      setOtpNotice(`Mobile verified: ${res.phone_e164}`);
+    } catch (err) {
+      setOtpNotice(err instanceof Error ? err.message : "Could not verify OTP.");
+    }
+  };
 
   const handleDetectLocation = async () => {
     setLocBusy(true);
@@ -357,34 +387,83 @@ export const GuidedSetupModal: React.FC<Props> = ({
         )}
 
         {step === 2 && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {[
-              {
-                type: "kirana",
-                title: "Kirana & General Store",
-                desc: "Rice, oil, sugar, biscuits, daily groceries & Udhaar",
-              },
-              {
-                type: "tailor",
-                title: "Tailoring & Boutique Shop",
-                desc: "Blouse/shirt stitching, alterations, cloth & meters",
-              },
-            ].map((s) => (
-              <button
-                key={s.type}
-                type="button"
-                onClick={() => void chooseStoreType(s.type)}
-                className={`rounded-2xl border-2 p-5 text-left transition-all ${
-                  businessType === s.type
-                    ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-100"
-                    : "border-slate-200 hover:border-indigo-300"
-                }`}
-              >
-                <Store className="h-7 w-7 text-indigo-600 mb-2" />
-                <div className="text-base font-extrabold text-slate-900">{s.title}</div>
-                <div className="mt-1 text-xs text-slate-600">{s.desc}</div>
-              </button>
-            ))}
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {[
+                {
+                  type: "kirana",
+                  title: "Kirana & General Store",
+                  desc: "Rice, oil, sugar, biscuits, daily groceries & Udhaar",
+                },
+                {
+                  type: "tailor",
+                  title: "Tailoring & Boutique Shop",
+                  desc: "Blouse/shirt stitching, alterations, cloth & meters",
+                },
+              ].map((s) => (
+                <button
+                  key={s.type}
+                  type="button"
+                  onClick={() => void chooseStoreType(s.type)}
+                  className={`rounded-2xl border-2 p-5 text-left transition-all ${
+                    businessType === s.type
+                      ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-100"
+                      : "border-slate-200 hover:border-indigo-300"
+                  }`}
+                >
+                  <Store className="h-7 w-7 text-indigo-600 mb-2" />
+                  <div className="text-base font-extrabold text-slate-900">{s.title}</div>
+                  <div className="mt-1 text-xs text-slate-600">{s.desc}</div>
+                </button>
+              ))}
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                  <Phone className="h-4 w-4 text-indigo-600" />
+                  <span>Protect Ledger with Mobile Number + OTP (Optional)</span>
+                </div>
+                {otpVerified && (
+                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                    Verified ✓
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  value={phoneInput}
+                  onChange={(e) => setPhoneInput(e.target.value)}
+                  placeholder="+91 98480 12345"
+                  className="flex-1 min-w-[160px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleSendOtp()}
+                  className="rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800"
+                >
+                  Get OTP
+                </button>
+                {challengeId && !otpVerified && (
+                  <>
+                    <input
+                      value={otpInput}
+                      onChange={(e) => setOtpInput(e.target.value)}
+                      placeholder="6-digit OTP"
+                      className="w-28 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-center"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleVerifyOtp()}
+                      className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+                    >
+                      Verify OTP
+                    </button>
+                  </>
+                )}
+              </div>
+              {otpNotice && <div className="text-xs font-semibold text-indigo-700">{otpNotice}</div>}
+            </div>
           </div>
         )}
 

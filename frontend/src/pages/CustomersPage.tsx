@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { UserPlus, Phone } from "lucide-react";
 import { mandliApi } from "../api/client";
+import { getLanguagePack } from "../i18n/translations";
 import type { CustomerBalance, Transaction } from "../types/mandli";
 import { formatDateTime, formatINR, intentLabel } from "../utils/format";
 
-export const CustomersPage: React.FC<{ refreshTrigger: number; onDataChanged: () => void }> = ({
-  refreshTrigger,
-  onDataChanged,
-}) => {
+export const CustomersPage: React.FC<{
+  refreshTrigger: number;
+  uiLanguage: string;
+  onDataChanged: () => void;
+}> = ({ refreshTrigger, uiLanguage, onDataChanged }) => {
+  const t = getLanguagePack(uiLanguage).strings;
   const [customers, setCustomers] = useState<CustomerBalance[]>([]);
   const [selected, setSelected] = useState<CustomerBalance | null>(null);
   const [history, setHistory] = useState<Transaction[]>([]);
@@ -43,8 +46,10 @@ export const CustomersPage: React.FC<{ refreshTrigger: number; onDataChanged: ()
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-extrabold text-slate-900">Customers ({customers.length})</h2>
-          <p className="text-xs text-slate-500">Click any customer to inspect their complete credit &amp; repayment history.</p>
+          <h2 className="text-xl font-extrabold text-slate-900">
+            {t.customersTitle} ({customers.length})
+          </h2>
+          <p className="text-xs text-slate-500">{t.customersSubtitle}</p>
         </div>
 
         <form onSubmit={handleAdd} className="flex flex-wrap gap-2">

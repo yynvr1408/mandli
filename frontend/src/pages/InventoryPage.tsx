@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { AlertTriangle, Plus, Minus, ArrowUpDown } from "lucide-react";
 import { mandliApi } from "../api/client";
+import { getLanguagePack } from "../i18n/translations";
 import type { Item } from "../types/mandli";
 import { formatDateTime, formatINR } from "../utils/format";
 
-export const InventoryPage: React.FC<{ refreshTrigger: number; onDataChanged: () => void }> = ({
-  refreshTrigger,
-  onDataChanged,
-}) => {
+export const InventoryPage: React.FC<{
+  refreshTrigger: number;
+  uiLanguage: string;
+  onDataChanged: () => void;
+}> = ({ refreshTrigger, uiLanguage, onDataChanged }) => {
+  const t = getLanguagePack(uiLanguage).strings;
   const [items, setItems] = useState<Item[]>([]);
   const [movements, setMovements] = useState<any[]>([]);
   const [lowOnly, setLowOnly] = useState(false);
@@ -41,8 +44,10 @@ export const InventoryPage: React.FC<{ refreshTrigger: number; onDataChanged: ()
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-extrabold text-slate-900">Shop Stock ({items.length} products)</h2>
-          <p className="text-xs text-slate-500">Track available quantities and spot low-stock items quickly.</p>
+          <h2 className="text-xl font-extrabold text-slate-900">
+            {t.stockTitle} ({items.length})
+          </h2>
+          <p className="text-xs text-slate-500">{t.stockSubtitle}</p>
         </div>
         <div className="flex items-center gap-2">
           <input

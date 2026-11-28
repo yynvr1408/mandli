@@ -99,8 +99,23 @@ export async function removePendingOperation(operationId: string): Promise<void>
   }
 }
 
+const OFFLINE_NAME_MAP: Record<string, string> = {
+  "रमेश": "Ramesh",
+  "రమేష్": "Ramesh",
+  "सुरेश": "Suresh",
+  "సురేష్": "Suresh",
+  "लक्ष्मी": "Lakshmi",
+  "లక్ష్మి": "Lakshmi",
+  "अनिल": "Anil",
+  "అనిల్": "Anil",
+  "किरण": "Kiran",
+  "కిరణ్": "Kiran",
+  "मीना": "Meena",
+  "మీనా": "Meena",
+};
+
 /**
- * Lightweight deterministic browser-side parser for offline manual / external dictation mode
+ * Lightweight deterministic browser-side parser for offline manual / voice typing
  * when the backend API is unreachable.
  */
 export function parseOfflineCommand(utterance: string, language: string): ExtractedCommand {
@@ -108,9 +123,9 @@ export function parseOfflineCommand(utterance: string, language: string): Extrac
   const lower = raw.toLowerCase();
 
   let intent = "sale";
-  if (/(credit|udhaar|udhar|उधार|అప్పు|బాకీ)/i.test(raw)) {
-    intent = /(paid|repaid|दिया|కట్టాడు)/i.test(raw) ? "repayment" : "credit_sale";
-  } else if (/(paid|repaid|चुकाया|కట్టాడు)/i.test(raw) && !/(transport|electricity|rent)/i.test(lower)) {
+  if (/(credit|udhaar|udhar|उधार|అప్పు|బాకీ|అరువు)/i.test(raw)) {
+    intent = /(paid|repaid|दिया|चुकाए|కట్టాడు|చెల్లించాడు)/i.test(raw) ? "repayment" : "credit_sale";
+  } else if (/(paid|repaid|चुकाया|चुकाए|कట్టాడు|చెల్లించాడు|చెల్లించారు)/i.test(raw) && !/(transport|electricity|rent)/i.test(lower)) {
     intent = "repayment";
   } else if (/(spent|expense|transport|rent|electricity|खर्च|ఖర్చు)/i.test(raw)) {
     intent = "expense";
@@ -118,11 +133,21 @@ export function parseOfflineCommand(utterance: string, language: string): Extrac
     intent = "purchase";
   }
 
-  const amountMatch = raw.match(/(\d+(?:\.\d+)?)\s*(?:rupees?|rs\.?|रुपये|రూపాయల)?/i);
+  const amountMatch = raw.match(/(\d+(?:\.\d+)?)\s*(?:rupees?|rs\.?|रुपये|रुपए|రూపాయల|రూపాయలు)?/i);
   const amountPaise = amountMatch ? Math.round(parseFloat(amountMatch[1]) * 100) : null;
 
-  const custMatch = raw.match(/^([A-Z][a-z]{2,})/);
-  const customer = custMatch && !["Add", "Sold", "Spent", "Paid"].includes(custMatch[1]) ? custMatch[1] : null;
+  let customer: string | null = null;
+  for (const [token, canonical] of Object.entries(OFFLINE_NAME_MAP)) {
+    if (raw.includes(token)) {
+      customer = canonical;
+      break;
+    }
+  }
+  if (!customer) {
+    const custMatch = raw.match(/^([A-Z][a-z]{2,})/);
+    customer =
+      custMatch && !["Add", "Sold", "Spent", "Paid", "Record"].includes(custMatch[1]) ? custMatch[1] : null;
+  }
 
   const missing_fields: string[] = [];
   if (!amountPaise || amountPaise <= 0) missing_fields.push("amount");

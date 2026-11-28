@@ -53,9 +53,9 @@ Because many target users are semi-literate or cannot read dense instructions fl
 ## 4. Ultra-Fast Voice Processing Pipeline (Built for Busy Counters)
 
 Shopkeepers and waiting customers cannot wait 3–5 seconds per entry:
-- **<5ms Local Parsing First:** Clean transactions and queries resolve deterministically in local code before invoking any cloud LLM.
+- **<5ms Local Parsing First:** Clean transactions and queries resolve deterministically in local code before invoking any cloud LLM, supporting instant `output_language` translation switching across English, Hindi, and Telugu without external translation API keys.
 - **0ms Fallback Routing:** Pre-checked TTS capabilities skip wasted cloud round-trips when cloud TTS isn't active.
-- **Low-Latency Cloud Voice + Dual Caching:** Uses `eleven_flash_v2_5` (`optimize_streaming_latency=4`), server LRU caching, and client-side MP3 caching so repeated readbacks play instantaneously.
+- **Single-Key ElevenLabs & Dual Caching:** One `ELEVENLABS_API_KEY` with TTS & STT permissions enabled automatically powers `eleven_flash_v2_5` (`optimize_streaming_latency=4` for Hindi/English), `eleven_v3` (Telugu), and Scribe STT alongside server LRU + client MP3 caches.
 - **0ms Acoustic Earcons:** Instant Web Audio chimes/beeps confirm mic open, ledger save, and cancellation before TTS finishes speaking.
 
 ---

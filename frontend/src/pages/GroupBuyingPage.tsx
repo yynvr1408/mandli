@@ -1,12 +1,18 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, Clock, Store, TrendingDown } from "lucide-react";
 import { mandliApi } from "../api/client";
+import { getLanguagePack } from "../i18n/translations";
 import type { GroupBuyingOverview } from "../types/mandli";
 import { formatINR } from "../utils/format";
 
 const cleanLabel = (name: string) => name.replace(/\s*\(Simulated\)/gi, "").trim();
 
-export const GroupBuyingPage: React.FC<{ refreshTrigger: number }> = ({ refreshTrigger }) => {
+export const GroupBuyingPage: React.FC<{ refreshTrigger: number; uiLanguage: string }> = ({
+  refreshTrigger,
+  uiLanguage,
+}) => {
+  const pack = getLanguagePack(uiLanguage);
+  const t = pack.strings;
   const [data, setData] = useState<GroupBuyingOverview | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -35,10 +41,8 @@ export const GroupBuyingPage: React.FC<{ refreshTrigger: number }> = ({ refreshT
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-extrabold text-slate-900">Cooperative Group Buying</h2>
-          <p className="text-xs text-slate-500">
-            Pool orders across {data.simulated_shops_count} nearby kirana shops and {data.simulated_wholesalers_count} local wholesalers to unlock bulk rates.
-          </p>
+          <h2 className="text-xl font-extrabold text-slate-900">{t.groupBuyTitle}</h2>
+          <p className="text-xs text-slate-500">{t.groupBuySubtitle}</p>
         </div>
       </div>
 
@@ -109,7 +113,7 @@ export const GroupBuyingPage: React.FC<{ refreshTrigger: number }> = ({ refreshT
                       : "border border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
                   }`}
                 >
-                  {youApproved ? "Joined Group Order ✓" : "Join Group Order"}
+                  {youApproved ? t.joinedGroupOrder : t.joinGroupOrder}
                 </button>
               </div>
 

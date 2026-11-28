@@ -72,6 +72,7 @@ class VoiceInterpretRequest(BaseModel):
     session_id: str = "default"
     utterance: str = Field(min_length=1, max_length=500)
     language: str = "en-IN"
+    output_language: Optional[str] = None
     processing_mode: Literal["automatic", "online", "offline"] = "automatic"
     input_source: Literal["online_voice", "offline_voice", "external_dictation", "manual_entry"] = "manual_entry"
     speech_confidence: Optional[float] = None

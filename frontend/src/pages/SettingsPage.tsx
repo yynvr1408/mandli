@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { RotateCcw, Store, Sparkles, Trash2, Plus, Globe, QrCode, ArrowRight, Mic } from "lucide-react";
 import { DEFAULT_SHOP_ID, mandliApi } from "../api/client";
-import { SCHEDULED_LANGUAGES } from "../i18n/translations";
+import { getLanguagePack, SCHEDULED_LANGUAGES } from "../i18n/translations";
 import type { DialectAlias } from "../types/mandli";
 
 interface Props {
@@ -90,17 +90,17 @@ export const SettingsPage: React.FC<Props> = ({
     setAliases(updated);
   };
 
+  const pack = getLanguagePack(uiLanguage);
+  const t = pack.strings;
   const voiceLangs = SCHEDULED_LANGUAGES.filter((l) => l.voiceSupported);
   const uiOnlyLangs = SCHEDULED_LANGUAGES.filter((l) => !l.voiceSupported);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir={pack.direction}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl md:text-2xl font-extrabold text-slate-900">Shop Settings</h2>
-          <p className="text-sm text-slate-500">
-            Choose your shop category, language, and custom shop words.
-          </p>
+          <h2 className="text-xl md:text-2xl font-extrabold text-slate-900">{t.settingsTitle}</h2>
+          <p className="text-sm text-slate-500">{t.settingsSubtitle}</p>
         </div>
 
         <button
@@ -156,7 +156,7 @@ export const SettingsPage: React.FC<Props> = ({
           <div>
             <div className="flex items-center gap-2 text-base font-bold text-slate-900">
               <QrCode className="h-5 w-5 text-indigo-600" />
-              UPI Sound Outbox
+              {t.paymentsTitle}
             </div>
             <p className="mt-1 text-xs text-slate-500">
               Enter your UPI ID so Mandli speaks incoming PhonePe, Google Pay, or Paytm payments aloud and applies them to Udhaar.
