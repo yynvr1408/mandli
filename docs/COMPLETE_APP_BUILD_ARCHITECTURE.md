@@ -95,16 +95,16 @@ flowchart LR
 ```
 
 ### Key UX Rules Across Every Screen
-1. **Bottom Bar Parity on Mobile:** `Home`, `Speak`, `Ledger`, `Udhaar`, `Stock`, and `UPI` are all 1-tap reachable on mobile (`grid-cols-6`), with `Customers`, `Group Buy`, `Reports`, `Settings`, and `Voice Desk` cleanly organized inside the opaque mobile menu drawer.
-2. **23-Language UI + 3-Language Active Voice:** Launch auto-detects regional language via approximate location (fallback to browser/device locale) across all 22 Eighth Schedule languages + English; active voice input & spoken feedback operate in **Telugu (`te-IN`)**, **Hindi (`hi-IN`)**, and **English (`en-IN`)**, clearly guiding users if an unvalidated voice language is chosen for UI display.
-3. **Sub-Second Counter Responsiveness:**
-   - Local deterministic parser resolves structured phrases in `<5ms`.
-   - `0ms` Web Audio earcons (`chime` on commit, `beep` on prompt, `low tone` on cancel) provide instant certainty.
+1. **Focused Core Navigation & Cross-Platform `mobile-app/`:** Desktop (`>=768px`) foregrounds 5 core workflow tabs (`Home`, `Voice Counter`, `Ledger`, `Udhaar`, `Stock`) plus a compact `More Modules` dropdown, paired with a **4-Step Live Core Pipeline Strip** (`1. Speak` → `2. Read Back` → `3. Confirm` → `4. Saved & Receipt`) on `/simple`. Mobile (`<768px`) keeps `Home`, `Speak`, `Ledger`, `Udhaar`, `Stock`, and `UPI` 1-tap reachable on the bottom bar while [mobile-app/](../mobile-app/) packages the entire source + Stitch tokens via **Capacitor 8 + PWA** (`android/`, `ios/`, `dist/`).
+2. **23-Language Complete UI + 3-Language Active Voice:** Launch auto-detects regional language via approximate location (fallback to browser/device locale) with full UI translations across all 22 Eighth Schedule languages + English (`ui_translation="implemented"`), while active voice recognition & readback operate in **Telugu (`te-IN`)**, **Hindi (`hi-IN`)**, and **English (`en-IN`)**.
+3. **Sub-Second Counter Responsiveness, Audio Unlock & Offline Catalog Sync:**
+   - Local deterministic parser resolves structured phrases in `<5ms`, and IndexedDB `offline_catalog` (v2) caches store customers, unit prices, and learned `ShopDialectAlias` mappings so offline entries compute totals without connectivity.
+   - `0ms` Web Audio earcons (`chime` on commit, `beep` on prompt, `low tone` on cancel) provide instant certainty; first-gesture audio unlock (`unlockAudioContext` + `registerAudioUnlockListener`) and `180ms` route TTS debounce keep intention voice-outs smooth without autoplay blocks or quota spikes.
    - Server LRU + client MP3 caches eliminate repeated TTS wait times.
-4. **Immutable Financial Integrity:**
+4. **Immutable Financial Integrity & Multi-Evaluator Isolation:**
    - No silent edits (`status = "reversed"` + linked `reversal` + replacement transaction + `TransactionRevision`).
-   - All money stored in integer **paise** (`Decimal` arithmetic only).
-   - Every operation stamped with UUID `operation_id` + SHA-256 canonical `payload_hash` for offline-to-online sync without duplicates.
+   - All money stored in integer **paise** (`Decimal` arithmetic only) across **18** PostgreSQL/SQLite tables.
+   - Every operation stamped with UUID `operation_id` + SHA-256 canonical `payload_hash` for offline-to-online sync without duplicates, and per-browser `sandbox-*` workspaces isolate concurrent live-link testers safely.
 
 ---
 

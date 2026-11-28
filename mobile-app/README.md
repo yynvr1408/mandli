@@ -10,7 +10,7 @@ Standalone **Android + iOS + Responsive PWA** wrapper built from 100% of our exi
 ```bash
 cd mobile-app
 npm install
-npm run sync:source   # Syncs frontend/src & Stitch tailwind tokens -> mobile-app/src
+npm run sync:source   # Syncs latest frontend/src (4-step pipeline, sandbox isolation, offline catalog, audio unlock) + Stitch tokens
 npm run build         # Syncs + typechecks (tsc -b) + builds mobile-app/dist + PWA shell
 npx cap sync          # Updates android/ & ios/ native bundles and plugins
 ```

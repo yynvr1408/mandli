@@ -18,7 +18,7 @@ This setup deploys Mandli cleanly across three fast, free-tier-friendly platform
    - Rewriting `postgres://` or `postgresql://` to `postgresql+psycopg://` ([database.py](../backend/app/core/database.py))
    - Ensuring `sslmode=require` on Neon hosts
    - SQLAlchemy `pool_pre_ping=True` and `pool_recycle=280` so Neon serverless auto-suspend/wake never breaks connections
-   - Auto-creating all 15 SQL tables and seeding the 30-day Kirana dataset safely on first startup (`AUTO_SEED_DEMO=true`)
+   - Auto-creating all 18 SQL tables and seeding the 30-day Kirana dataset safely on first startup (`AUTO_SEED_DEMO=true`), plus isolated per-browser evaluator workspaces (`sandbox-*` provisioned under a thread-safe `_SANDBOX_SEED_LOCK` so concurrent judges never collide on shared live demos)
 
 ---
 
@@ -64,5 +64,6 @@ This setup deploys Mandli cleanly across three fast, free-tier-friendly platform
 
 - **Single Monorepo vs. Split Repositories:** Keep `yynvr1408/mandli` as **one GitHub repository** and point Render (`rootDir: backend`) and Netlify (`base: frontend`) directly to their subdirectories via [`render.yaml`](../render.yaml) and [`netlify.toml`](../netlify.toml). Why: [backend/app/core/config.py](../backend/app/core/config.py) loads domain YAML schemas from `../config/business_types` at the repo root, and [mobile-app/scripts/sync-prototype.mjs](../mobile-app/scripts/sync-prototype.mjs) syncs directly from `../frontend/src`. Both Netlify and Render skip unrelated deploys cleanly using monorepo path filtering (enable Render Build Filters `Included Paths: backend/**, config/**`) without breaking cross-folder imports.
 - **Direct Render Call (`VITE_API_BASE_URL`) vs Proxy:** Setting `VITE_API_BASE_URL` lets audio/TTS/ledger requests go straight from browser -> Render without an extra Netlify proxy hop, preventing edge proxy timeout issues during cold starts.
+- **Cross-Platform Mobile Builds (`mobile-app/`):** Native Android/iOS/PWA builds in [`mobile-app/`](../mobile-app/) also point to Render by setting `VITE_API_BASE_URL` in [`mobile-app/.env.example`](../mobile-app/.env.example) before running `npm run cap:sync`.
 - **Keep Render Warm Before Judging:** Open `/simple` or hit `/api/v1/health` ~30 seconds before presenting so Render free tier & Neon compute wake up cleanly (subsequent requests stay fast).
 - **Local Development:** Leave `DATABASE_URL` and `VITE_API_BASE_URL` unset locally — backend runs on SQLite (`./data/mandli.db`) and Vite dev server proxies `/api/*` -> `http://127.0.0.1:8000` automatically.

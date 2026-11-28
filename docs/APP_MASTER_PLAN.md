@@ -11,9 +11,9 @@ Small business owners, kirana shopkeepers, vegetable vendors, and low-literacy m
 - **In the Production Mobile App (Finale):**
   - All speech recognition, AI intent extraction, TTS synthesis, cloud synchronization, and payment webhook routing are **managed invisibly by Mandli's backend and bundled mobile runtime**.
   - There are zero API-key screens, zero model-selection jargon, and zero developer disclosures in the user interface.
-- **In This Open-Source Prototype:**
-  - The UI stays 100% shopkeeper-focused (no API-key banners or setup diagnostics on screen).
-  - For evaluators running `docker compose up --build`, the app boots out-of-the-box with **no `.env` file and zero secret keys**, using our built-in deterministic multilingual parser and browser speech fallback. Optional cloud credentials (`ELEVENLABS_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY`) live strictly in backend environment variables (`.env.example`) for hosted demos.
+- **Zero-Key & Live Cloud Readiness:** Starts locally with zero `.env` files on SQLite + browser voice fallback, while [render.yaml](../render.yaml), [netlify.toml](../netlify.toml), Neon PostgreSQL normalization (`postgresql+psycopg://`), and isolated per-browser evaluator workspaces (`sandbox-*`) make hosted demos multi-user safe.
+- **Core Flow Spotlight & Cross-Platform Mobile (`mobile-app/`):** Spotlights `Demo Core Flow` -> `/simple` 4-step live pipeline (`1. Speak` → `2. Read Back` → `3. Confirm` → `4. Saved & Receipt`) + `More Modules` dropdown, syncs store customers/prices/dialect aliases to IndexedDB `offline_catalog` v2, and packages the verified web source + Stitch design system into Android/iOS/PWA projects via **Capacitor 8** ([mobile-app/](../mobile-app/)).
+- **For evaluators running `docker compose up --build`**, the app boots out-of-the-box with **no `.env` file and zero secret keys**, using our built-in deterministic multilingual parser and browser speech fallback. Optional cloud credentials (`ELEVENLABS_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY`) live strictly in backend environment variables (`.env.example`) for hosted demos.
 
 ---
 
