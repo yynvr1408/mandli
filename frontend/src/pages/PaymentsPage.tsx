@@ -92,7 +92,7 @@ export const PaymentsPage: React.FC<{ refreshTrigger: number; onDataChanged: () 
             <SimulatedBadge label="Partner Sandbox" />
           </div>
           <p className="text-sm text-slate-500">
-            Replaces separate hardware soundboxes: incoming UPI payments speak aloud automatically and match customer Udhaar.
+            Enter your simple UPI ID from any payment app (PhonePe, GPay, Paytm, BHIM) — Mandli announces incoming payments aloud and logs them straight into your ledger.
           </p>
         </div>
       </div>

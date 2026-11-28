@@ -17,8 +17,8 @@ Mandli is a voice-first, hybrid online/offline business management prototype bui
   - Pre-checked TTS capabilities eliminate wasted network round-trips when cloud keys aren't set (`0ms` fallback to browser `speechSynthesis` at brisk `1.08x` counter rate).
   - Optional ElevenLabs TTS uses `eleven_flash_v2_5` with `optimize_streaming_latency=4` plus dual server-side LRU & client-side MP3 audio caching so repeated counter confirmations respond instantaneously.
 - **Self-Learning Shop Dialect Memory (`ShopDialectAlias`):** Automatically learns local slang and dialect mappings from user edits or spoken teaching (e.g., *"Remember sanna biyyam means Sona Masoori Rice"*, *"Set rice price to 65 rupees"*).
-- **Smart UPI Soundbox & Bank Link Sandbox (`/payments`):** Demonstrates partner UPI webhook notifications (`PhonePe`, `Google Pay`, `Paytm`, `BHIM`) announcing incoming payments aloud in the shopkeeper's language and matching payers automatically to pending *udhaar* balances—saving shops from separate hardware soundboxes.
-- **Responsive Dual Experience:** Clean horizontal website navbar and multi-column desktop workspace on large displays, transforming cleanly into a thumb-friendly mobile app shell with a fixed 5-tab bottom bar and opaque menu drawer on phones.
+- **Simple UPI ID Sound Outbox & Payment-App Collaboration (`/payments`):** Shopkeepers simply enter their existing UPI ID (`yourshop@ybl`, etc.) from **any payment app they already use** (`PhonePe`, `Google Pay`, `Paytm`, `BHIM`). Demonstrates partner payment-received notifications / webhook alerts announcing incoming credits aloud in the shopkeeper's language and matching payers automatically to pending *udhaar* balances—saving shops from separate hardware soundboxes.
+- **Responsive Dual Experience:** Clean horizontal website navbar and multi-column desktop workspace on large displays, transforming cleanly into a thumb-friendly mobile app shell with a fixed 6-tab bottom bar (`Home`, `Speak Now`, `Ledger`, `Udhaar`, `Stock`, `UPI`) and opaque menu drawer on phones.
 - **Zero-Key Out-of-the-Box Startup:** Starts cleanly with `docker compose up --build` (or local dev commands) with **no `.env` file and no secret API keys required**. The UI stays clean and shopkeeper-focused while technical architecture and setup details remain documented here and in `.env.example`.
 - **Optional ElevenLabs & Free AI Voice Gateway:** Supports optional `ELEVENLABS_API_KEY` (natural Hindi/English TTS via `eleven_flash_v2_5` + Scribe STT), `GROQ_API_KEY` (`whisper-large-v3-turbo` STT + Llama LLM), or `GEMINI_API_KEY` with per-IP rate limiting and seamless fallback to zero-key mode.
 - **Voice Ledger (`P0-1`), Inventory (`P0-2`), Udhaar (`P0-3`), Spoken Queries (`P0-4`), Daily Summary & Export (`P1-1`, `P2-1`):**
@@ -37,14 +37,16 @@ Mandli is a voice-first, hybrid online/offline business management prototype bui
 ### Planned (Finale & Production Roadmap)
 - Native Android & iOS apps (React Native + local SQLite + PostgreSQL central sync).
 - Compact, single-language quantized on-device offline speech packages (`sherpa-onnx`, `Vosk`, `whisper.cpp`) behind `SpeechRecognitionProvider`.
-- Pursuing official commercial API/model licensing partnership with Wispr Flow as an optional voice provider.
+- Pursuing an official commercial licensing/subscription partnership with **Wispr Flow** for online API dictation and compact per-language mobile local packages (online API when connected, local package when offline).
 - Validated voice recognition & regional TTS expansion across all 22 Eighth Schedule Indian languages plus opt-in regional dialect fine-tuning.
 
 ---
 
 ## Architecture & Master Plan
 
-See [docs/APP_MASTER_PLAN.md](docs/APP_MASTER_PLAN.md) for the product/business roadmap and [docs/COMPLETE_APP_BUILD_ARCHITECTURE.md](docs/COMPLETE_APP_BUILD_ARCHITECTURE.md) for the complete mobile UI/UX workflow, location-based language auto-detection, OS permission popup sequence, and Phone + OTP onboarding architecture.
+- [docs/APP_MASTER_PLAN.md](docs/APP_MASTER_PLAN.md) — Background-managed zero-key mobile strategy, Wispr Flow commercial model collaboration plan, simple UPI ID + payment-app notification collaboration, dialect self-learning, and monetization model.
+- [docs/COMPLETE_APP_BUILD_ARCHITECTURE.md](docs/COMPLETE_APP_BUILD_ARCHITECTURE.md) — First-launch installation flow, voice-explained OS permission popups, Phone + auto-read OTP onboarding, and system diagrams.
+- [docs/UI_UX_COMPLETE_WORKFLOW.md](docs/UI_UX_COMPLETE_WORKFLOW.md) — Complete screen-by-screen UI/UX workflow mapped to exact backend APIs across Desktop Website and Mobile App views.
 
 - **Frontend (`frontend/`):** React 18, TypeScript, Vite, Tailwind CSS, React Router, Lucide Icons, 23-language localization (`src/i18n/translations.ts`), Guided Setup (`src/components/GuidedSetupModal.tsx`), IndexedDB offline queue, Web Audio earcons, `SpeechRecognitionProvider`, and cached `TtsService`.
 - **Backend (`backend/`):** Python, FastAPI, Pydantic v2, SQLAlchemy 2, SQLite (WAL mode + foreign keys enforced).
@@ -94,7 +96,7 @@ Open **http://localhost:3000** (Vite proxies `/api/*` requests to `http://127.0.
 
 ## Running Automated Tests
 
-### Backend Acceptance & Financial Integrity Tests (21 Tests)
+### Backend Acceptance & Financial Integrity Tests (22 Tests)
 ```bash
 cd backend
 .venv/Scripts/python -m pytest tests -v   # or: pytest tests -v

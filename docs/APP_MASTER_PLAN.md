@@ -60,19 +60,13 @@ Shopkeepers and waiting customers cannot wait 3–5 seconds per entry:
 
 ---
 
-## 5. Hybrid Online/Offline Voice & Dialect Self-Learning
+## 5. Hybrid Online/Offline Voice & Wispr Flow Collaboration Plan
 
-- **Wispr Flow Partnership Strategy:** Pursuing an official commercial API/model licensing arrangement with Wispr Flow as a future optional provider, while keeping Mandli independent today (accepting Wispr Flow / OS keyboard dictation as an external text source).
-- **Mandli's Native Mobile Engine (Finale):**
-  - **Online:** Cloud multilingual STT (`ElevenLabs Scribe` / `Sarvam Saaras` / `Groq Whisper`) + optional LLM fallback (`Gemini Flash` / `Groq Llama`) strictly validated by Pydantic and deterministic Python math.
-  - **Offline:** Compact, single-language quantized on-device speech packages (`sherpa-onnx`, `Vosk`, `whisper.cpp`) downloaded only for the user's chosen language behind `SpeechRecognitionProvider`, paired with local SQLite and SHA-256 idempotent sync.
-- **Dialect Self-Learning:** Corrections and voice teaching (*"Remember sanna biyyam means Sona Masoori Rice"*) immediately save per-shop dialect aliases (`ShopDialectAlias`) for Day-1 personalization, with opt-in anonymized dialect pairs improving regional models over time.
+- **Wispr Flow Commercial Licensing & Mobile Local Model Plan:** Our plan is to collaborate with **Wispr Flow via a commercial API/model licensing or subscription partnership** to integrate their multilingual voice intelligence into Mandli's backend and lightweight single-language mobile packages—operating seamlessly online via API and locally on-device when offline. Meanwhile, Mandli remains fully independent using `SpeechRecognitionProvider`, accepting Wispr Flow / OS dictation as optional inputs today while bundling our own online (`ElevenLabs Scribe` / `Sarvam Saaras` / `Groq Whisper` + `Gemini`/`Groq`) and compact offline engines (`sherpa-onnx`, `Vosk`, `whisper.cpp`).
 
----
+## 6. Simple UPI ID Sound Outbox, Payment App Collaboration & Monetization
 
-## 6. Smart UPI Soundbox, Bank Linking & Monetization
-
-- **UPI Soundbox Replacement:** Partner webhooks (`PhonePe Business`, `Paytm for Business`, `Google Pay`, `Razorpay`) + RBI-licensed **Account Aggregator** bank linking announce incoming payments aloud and match them against pending customer *udhaar*—saving shops ₹100–₹150/month on separate physical hardware soundboxes.
+- **Simple UPI ID + Payment App Notification Collaboration:** Instead of buying hardware soundboxes, shopkeepers simply enter their **existing UPI ID** from **any payment app they use** (PhonePe, Google Pay, Paytm, BHIM). Mandli seeks official partner collaboration with payment apps (and RBI-licensed Account Aggregators) for authorized access to **payment-received notifications / webhooks**, allowing Mandli's backend to process incoming payments, **read them out aloud ("Sound Outbox")**, match pending *udhaar* customers, and log them straight into the deterministic ledger.
 - **Income Generation Plan (Core Khata Free Forever):**
   1. **Cooperative Group Buying Commission (1–3% B2B Take Rate):** Pooled 20-shop orders unlock wholesale slabs; wholesalers pay a platform fee while shops still save money.
   2. **Mandli Pro + Built-In Smart Soundbox (₹99–₹199/month):** Multi-staff sync, CA/GST exports, regional voice reminders, and Smart UPI Soundbox alerts.
