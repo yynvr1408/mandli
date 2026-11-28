@@ -13,6 +13,11 @@ data/
 # Node / Frontend
 frontend/node_modules/
 frontend/dist/
+mobile-app/node_modules/
+mobile-app/dist/
+mobile-app/android/.gradle/
+mobile-app/android/**/build/
+mobile-app/ios/App/Pods/
 *.tsbuildinfo
 npm-debug.log*
 

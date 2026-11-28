@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Mandli</string>
+    <string name="title_activity_main">Mandli</string>
+    <string name="package_name">com.mandli.businessos</string>
+    <string name="custom_url_scheme">com.mandli.businessos</string>
+</resources>

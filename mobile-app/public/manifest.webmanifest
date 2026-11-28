@@ -1,0 +1,19 @@
+{
+  "name": "Mandli — Voice-First Business OS",
+  "short_name": "Mandli",
+  "description": "Voice-first multilingual kirana ledger, Udhaar tracker, inventory, and Smart UPI Soundbox app across Android, iOS, and Web.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#04432f",
+  "background_color": "#f2fcf2",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
