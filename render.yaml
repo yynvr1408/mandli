@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: mandli-api
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      # Neon PostgreSQL connection string (paste your Neon Pooled URL from console.neon.tech)
+      - key: DATABASE_URL
+        sync: false
+      - key: AUTO_SEED_DEMO
+        value: "true"
+      # Comma-separated frontend URLs + wildcard regex matching all *.netlify.app deploy previews
+      - key: CORS_ORIGINS
+        value: "http://localhost:3000,http://localhost:5173"
+      - key: CORS_ORIGIN_REGEX
+        value: "^https://.*\\.netlify\\.app$"
+      # Optional Cloud Voice & AI Keys (app works cleanly even without setting them)
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

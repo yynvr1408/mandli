@@ -86,10 +86,18 @@ class Settings(BaseSettings):
     cors_origins: str = Field(
         default="http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000"
     )
+    cors_origin_regex: str = Field(default=r"^https://.*\.netlify\.app$")
 
     @property
     def cors_origin_list(self) -> List[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def database_backend(self) -> str:
+        raw = (self.database_url or "").strip().lower()
+        if raw.startswith("postgres://") or raw.startswith("postgresql"):
+            return "postgresql"
+        return "sqlite"
 
     @property
     def fast_llm_chain(self) -> List[tuple[str, str, str]]:

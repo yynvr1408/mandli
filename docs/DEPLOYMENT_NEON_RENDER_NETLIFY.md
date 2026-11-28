@@ -1,0 +1,67 @@
+# Mandli Cloud Deployment Guide — Neon PostgreSQL + Render + Netlify
+
+This setup deploys Mandli cleanly across three fast, free-tier-friendly platforms:
+1. **Database:** **Neon Serverless PostgreSQL** (`postgresql+psycopg`, TLS + serverless pre-ping pooling)
+2. **Backend API:** **Render** Python Web Service (`render.yaml`, FastAPI + Uvicorn)
+3. **Frontend Web App:** **Netlify** CDN (`netlify.toml`, React + Vite SPA)
+
+---
+
+## Step 1 — Create Neon PostgreSQL Database
+
+1. Sign in at **https://console.neon.tech** and create a new project (recommended region close to Render, e.g. **Singapore `ap-southeast-1`** or **Mumbai `ap-south-1`**).
+2. Click **Connect** -> choose **Connection string** -> enable **Connection pooling** (`-pooler` hostname) -> copy the URL:
+   ```text
+   postgresql://neondb_owner:PASSWORD@ep-xxxx-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+   ```
+3. Notice Mandli automatically handles:
+   - Rewriting `postgres://` or `postgresql://` to `postgresql+psycopg://` ([database.py](../backend/app/core/database.py))
+   - Ensuring `sslmode=require` on Neon hosts
+   - SQLAlchemy `pool_pre_ping=True` and `pool_recycle=280` so Neon serverless auto-suspend/wake never breaks connections
+   - Auto-creating all 15 SQL tables and seeding the 30-day Kirana dataset safely on first startup (`AUTO_SEED_DEMO=true`)
+
+---
+
+## Step 2 — Deploy FastAPI Backend on Render
+
+1. Push this repository to GitHub (already configured at `main`).
+2. In **Render Dashboard** (`https://dashboard.render.com`), click **New +** -> **Blueprint** (auto-reads [`render.yaml`](../render.yaml)), or create a **Web Service** manually with:
+   - **Root Directory:** `backend`
+   - **Runtime:** Python `3.12` (`PYTHON_VERSION=3.12.8`)
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - **Health Check Path:** `/api/v1/health`
+3. Set Environment Variables on Render:
+   - **`DATABASE_URL`** = *(paste your Neon pooled connection string)*
+   - **`AUTO_SEED_DEMO`** = `true`
+   - **`CORS_ORIGIN_REGEX`** = `^https://.*\.netlify\.app$` *(allows all Netlify production & preview domains automatically)*
+   - **`CORS_ORIGINS`** = `https://your-site.netlify.app,http://localhost:3000` *(add custom domain later if used)*
+   - Optional AI & Voice keys (same 3 keys as `.env.example`):
+     - `ELEVENLABS_API_KEY` (EN/HI Flash v2.5 + Telugu v3 + Scribe STT)
+     - `GROQ_API_KEY` (fast Whisper STT + Llama 3.3 counter extraction)
+     - `GEMINI_API_KEY` (23-language contextual translation + backup extraction)
+4. Verify your live backend by opening:
+   `https://<your-render-service>.onrender.com/api/v1/health`
+   It should return JSON showing `"status": "ok"`, `"database": "postgresql"`, and `"database_connected": true`.
+
+---
+
+## Step 3 — Deploy React Frontend on Netlify
+
+1. In **Netlify Dashboard** (`https://app.netlify.com`), click **Add new site** -> **Import an existing project** -> select your GitHub repo (`yynvr1408/mandli`).
+2. [`netlify.toml`](../netlify.toml) automatically sets:
+   - **Base directory:** `frontend`
+   - **Build command:** `npm run build`
+   - **Publish directory:** `dist`
+   - **SPA Redirect:** `/* -> /index.html (200)` so direct URL loads (`/udhaar`, `/inventory`, `/simple`) work cleanly.
+3. In Netlify **Site configuration -> Environment variables**, add:
+   - **`VITE_API_BASE_URL`** = `https://<your-render-service>.onrender.com` *(no trailing slash — browser calls Render directly over HTTPS for lowest latency!)*
+4. Trigger **Deploy site**. Once live, open your `https://<your-site>.netlify.app` URL and copy it into Render's `CORS_ORIGINS` (already matched automatically by `CORS_ORIGIN_REGEX` for `*.netlify.app`).
+
+---
+
+## Latency & Hackathon Demo Tips
+
+- **Direct Render Call (`VITE_API_BASE_URL`) vs Proxy:** Setting `VITE_API_BASE_URL` lets audio/TTS/ledger requests go straight from browser -> Render without an extra Netlify proxy hop, preventing edge proxy timeout issues during cold starts.
+- **Keep Render Warm Before Judging:** Open `/simple` or hit `/api/v1/health` ~30 seconds before presenting so Render free tier & Neon compute wake up cleanly (subsequent requests stay fast).
+- **Local Development:** Leave `DATABASE_URL` and `VITE_API_BASE_URL` unset locally — backend runs on SQLite (`./data/mandli.db`) and Vite dev server proxies `/api/*` -> `http://127.0.0.1:8000` automatically.

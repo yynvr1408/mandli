@@ -53,6 +53,7 @@ Mandli is a voice-first, hybrid online/offline business management prototype bui
 - [docs/APP_MASTER_PLAN.md](docs/APP_MASTER_PLAN.md) — Background-managed zero-key mobile strategy, Wispr Flow commercial model collaboration plan, simple UPI ID + payment-app notification collaboration, dialect self-learning, and monetization model.
 - [docs/COMPLETE_APP_BUILD_ARCHITECTURE.md](docs/COMPLETE_APP_BUILD_ARCHITECTURE.md) — First-launch installation flow, voice-explained OS permission popups, Phone + auto-read OTP onboarding, and system diagrams.
 - [docs/UI_UX_COMPLETE_WORKFLOW.md](docs/UI_UX_COMPLETE_WORKFLOW.md) — Complete screen-by-screen UI/UX workflow mapped to exact backend APIs across Desktop Website and Mobile App views.
+- [docs/DEPLOYMENT_NEON_RENDER_NETLIFY.md](docs/DEPLOYMENT_NEON_RENDER_NETLIFY.md) — Step-by-step cloud deployment guide using **Neon PostgreSQL**, **Render** ([render.yaml](render.yaml)), and **Netlify** ([netlify.toml](netlify.toml)).
 
 - **Frontend (`frontend/`):** React 18, TypeScript, Vite, Tailwind CSS (`Manrope` + `Noto Sans`, Stitch `mandli_system` Forest Green / Parchment / Terracotta tokens), React Router, Lucide Icons, 23-language localization (`src/i18n/translations.ts`), `CustomerReceiptModal`, `GuidedSetupModal`, IndexedDB offline queue, Web Audio earcons, `SpeechRecognitionProvider`, and cached `TtsService`.
 - **Backend (`backend/`):** Python, FastAPI, Pydantic v2, SQLAlchemy 2, SQLite (WAL mode + foreign keys enforced).
@@ -74,7 +75,17 @@ docker compose up --build
 
 Then open **http://localhost:3000** in your browser.
 
-> Optional: Copy `.env.example` to `.env` only if you want to enable optional ElevenLabs voice (`ELEVENLABS_API_KEY`), Groq fast counter extraction/STT (`GROQ_API_KEY`), or Gemini 23-language translation/reasoning (`GEMINI_API_KEY`).
+> Optional: Copy `.env.example` to `.env` only if you want to enable optional ElevenLabs voice (`ELEVENLABS_API_KEY`), Groq fast counter extraction/STT (`GROQ_API_KEY`), Gemini 23-language translation/reasoning (`GEMINI_API_KEY`), or cloud **Neon PostgreSQL** (`DATABASE_URL`).
+
+---
+
+## Cloud Deployment (Neon PostgreSQL + Render + Netlify)
+
+Ready-to-deploy production configs are included in the repository root:
+- **Neon PostgreSQL:** Automatic `postgresql+psycopg://` normalization, TLS `sslmode=require`, and serverless pooling (`pool_pre_ping=True`, `pool_recycle=280`) via `DATABASE_URL` (falls back cleanly to SQLite locally).
+- **Render (Backend):** [render.yaml](render.yaml) configures Python `3.12.8`, `pip install -r requirements.txt`, `uvicorn app.main:app`, health check `/api/v1/health`, and `CORS_ORIGIN_REGEX` for `*.netlify.app`.
+- **Netlify (Frontend):** [netlify.toml](netlify.toml) + `VITE_API_BASE_URL` ([frontend/.env.example](frontend/.env.example)) configures `frontend` Vite builds and SPA fallback routing.
+- See [docs/DEPLOYMENT_NEON_RENDER_NETLIFY.md](docs/DEPLOYMENT_NEON_RENDER_NETLIFY.md) for the full 3-step deployment walkthrough.
 
 ---
 
@@ -102,7 +113,7 @@ Open **http://localhost:3000** (Vite proxies `/api/*` requests to `http://127.0.
 
 ## Running Automated Tests
 
-### Backend Acceptance & Financial Integrity Tests (24 Tests)
+### Backend Acceptance & Financial Integrity Tests (25 Tests)
 ```bash
 cd backend
 .venv/Scripts/python -m pytest tests -v   # or: pytest tests -v

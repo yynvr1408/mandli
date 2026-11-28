@@ -9,12 +9,12 @@ from typing import Dict
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core.business_config import BusinessConfigError, BusinessConfigLoader
 from app.core.config import get_settings
-from app.core.database import get_db
+from app.core.database import engine, get_db
 from app.core.rate_limit import enforce_voice_rate_limit
 from app.core.security import DEFAULT_OWNER_ID, DEFAULT_SHOP_ID, assert_shop_exists
 from app.models.entities import OtpChallenge, Shop, ShopAuthSession, utc_now
@@ -145,10 +145,19 @@ def verify_phone_otp(req: OtpVerifyPayload, request: Request, db: Session = Depe
 @router.get("/health")
 def health_check():
     settings = get_settings()
+    db_ok = False
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+            db_ok = True
+    except Exception:
+        db_ok = False
     return {
-        "status": "ok",
+        "status": "ok" if db_ok else "degraded",
         "app": settings.app_name,
         "version": settings.app_version,
+        "database": engine.dialect.name,
+        "database_connected": db_ok,
         "llm_configured": settings.has_valid_llm_key,
         "extractor_mode": settings.active_extractor_mode,
         "llm_notice": settings.llm_status_message,

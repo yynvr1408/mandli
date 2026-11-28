@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import List, Tuple
 
 from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import DEFAULT_OWNER_ID, DEFAULT_SHOP_ID
@@ -14,15 +15,18 @@ from app.models.entities import (
     IncomingPaymentEvent,
     InventoryMovement,
     Item,
+    OtpChallenge,
     PaymentAccount,
     Reminder,
     Shop,
+    ShopAuthSession,
     ShopDialectAlias,
     Supplier,
     SupplierQuote,
     SyncOperation,
     Transaction,
     TransactionItem,
+    TransactionRevision,
     VoiceContextSession,
     utc_now,
 )
@@ -97,7 +101,7 @@ def seed_demo_data(db: Session, *, reset: bool = False) -> None:
     if existing is not None:
         if not reset:
             return
-        # Clean delete of demo shop cascades to all related entities
+        # Clean delete of demo shop in explicit FK-safe order for both SQLite and PostgreSQL
         db.execute(delete(IncomingPaymentEvent).where(IncomingPaymentEvent.shop_id == DEFAULT_SHOP_ID))
         db.execute(delete(PaymentAccount).where(PaymentAccount.shop_id == DEFAULT_SHOP_ID))
         db.execute(delete(ShopDialectAlias).where(ShopDialectAlias.shop_id == DEFAULT_SHOP_ID))
@@ -107,7 +111,12 @@ def seed_demo_data(db: Session, *, reset: bool = False) -> None:
         db.execute(delete(SupplierQuote).where(SupplierQuote.shop_id == DEFAULT_SHOP_ID))
         db.execute(delete(Reminder).where(Reminder.shop_id == DEFAULT_SHOP_ID))
         db.execute(delete(InventoryMovement).where(InventoryMovement.shop_id == DEFAULT_SHOP_ID))
+        tx_ids_subq = select(Transaction.id).where(Transaction.shop_id == DEFAULT_SHOP_ID)
+        db.execute(delete(TransactionRevision).where(TransactionRevision.transaction_id.in_(tx_ids_subq)))
+        db.execute(delete(TransactionItem).where(TransactionItem.transaction_id.in_(tx_ids_subq)))
         db.execute(delete(Transaction).where(Transaction.shop_id == DEFAULT_SHOP_ID))
+        db.execute(delete(OtpChallenge).where(OtpChallenge.shop_id == DEFAULT_SHOP_ID))
+        db.execute(delete(ShopAuthSession).where(ShopAuthSession.shop_id == DEFAULT_SHOP_ID))
         db.execute(delete(Item).where(Item.shop_id == DEFAULT_SHOP_ID))
         db.execute(delete(Customer).where(Customer.shop_id == DEFAULT_SHOP_ID))
         db.execute(delete(Supplier).where(Supplier.shop_id == DEFAULT_SHOP_ID))
@@ -513,4 +522,7 @@ def seed_demo_data(db: Session, *, reset: bool = False) -> None:
         )
     )
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()

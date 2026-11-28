@@ -15,8 +15,15 @@ import { listPendingOperations, removePendingOperation, type OfflineQueuedOperat
 
 export const DEFAULT_SHOP_ID = "demo-kirana-001";
 
+const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
+
+export function apiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  return RAW_API_BASE ? `${RAW_API_BASE}${path}` : path;
+}
+
 async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
+  const res = await fetch(apiUrl(url), {
     headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
     ...init,
   });
@@ -69,7 +76,7 @@ export const mandliApi = {
     const form = new FormData();
     form.append("file", audioBlob, "recording.webm");
     form.append("language", language);
-    const res = await fetch("/api/v1/voice/transcribe", { method: "POST", body: form });
+    const res = await fetch(apiUrl("/api/v1/voice/transcribe"), { method: "POST", body: form });
     if (!res.ok) throw new Error(`Transcription request failed (${res.status})`);
     return res.json();
   },

@@ -1018,6 +1018,36 @@ def test_24_api_priority_alignment_and_translation_endpoint(client: TestClient) 
     assert "Basmati Rice" in trans.json()["translations"]
 
 
+def test_26_neon_postgresql_normalization_and_health(client: TestClient) -> None:
+    from app.core.config import Settings
+    from app.core.database import create_app_engine, normalize_database_url
+
+    pg_settings = Settings(database_url="postgres://user:pass@ep-demo-pooler.aws.neon.tech/neondb")
+    assert pg_settings.database_backend == "postgresql"
+
+    normalized_pg = normalize_database_url("postgres://user:pass@ep-demo-pooler.aws.neon.tech/neondb")
+    assert normalized_pg == "postgresql+psycopg://user:pass@ep-demo-pooler.aws.neon.tech/neondb?sslmode=require"
+
+    normalized_existing_ssl = normalize_database_url(
+        "postgresql://user:pass@ep-demo.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+    )
+    assert normalized_existing_ssl.startswith("postgresql+psycopg://")
+    assert normalized_existing_ssl.count("sslmode=") == 1
+
+    pg_engine = create_app_engine("postgresql://user:pass@ep-demo-pooler.aws.neon.tech/neondb")
+    assert pg_engine.dialect.name == "postgresql"
+    assert pg_engine.pool._pre_ping is True
+    pg_engine.dispose()
+
+    health = client.get("/api/v1/health")
+    assert health.status_code == 200
+    h = health.json()
+    assert h["status"] == "ok"
+    assert h["database"] == "sqlite"
+    assert h["database_connected"] is True
+
+
+
 
 
 
