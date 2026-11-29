@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/mandli_theme.dart';
 import '../../services/voice/audio_output_bus.dart';
+import '../../services/voice/intention_controller.dart';
 
 class VoiceDeskScreen extends ConsumerStatefulWidget {
   const VoiceDeskScreen({super.key});
@@ -16,6 +17,19 @@ class _VoiceDeskScreenState extends ConsumerState<VoiceDeskScreen> {
   final TextEditingController _queryCtrl = TextEditingController();
   final List<({String role, String text})> _messages = [];
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() {
+      if (!mounted) return;
+      final session = ref.read(appSessionProvider);
+      final repo = ref.read(languageRepoProvider);
+      ref.read(appSessionProvider.notifier).publishIntention(
+            IntentionBuilders.voiceDesk(repo: repo, uiLocale: session.uiLocale),
+          );
+    });
+  }
 
   @override
   void dispose() {
@@ -60,8 +74,13 @@ class _VoiceDeskScreenState extends ConsumerState<VoiceDeskScreen> {
       }
     } catch (e) {
       if (!mounted) return;
+      final fallbackErr = voiceLang.startsWith('te')
+          ? 'వాయిస్ డెస్క్‌కు కనెక్ట్ కాలేకపోయాము: $e'
+          : voiceLang.startsWith('hi')
+              ? 'वॉइस डेस्क से संपर्क नहीं हो पाया: $e'
+              : 'Could not reach Voice Desk: $e';
       setState(() {
-        _messages.add((role: 'assistant', text: 'Could not reach Voice Desk: $e'));
+        _messages.add((role: 'assistant', text: fallbackErr));
         _busy = false;
       });
     }
@@ -70,13 +89,29 @@ class _VoiceDeskScreenState extends ConsumerState<VoiceDeskScreen> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(appSessionProvider);
-    final pack = ref.watch(languageRepoProvider).packFor(session.uiLocale);
-    final presets = const [
-      'What is the last transaction sale that we did?',
-      'Who owes me the most?',
-      'Which items are low on stock?',
-      'Today sales summary',
-    ];
+    final repo = ref.watch(languageRepoProvider);
+    final pack = repo.packFor(session.uiLocale);
+    final voiceLang = repo.voiceLocaleFor(session.uiLocale);
+    final presets = voiceLang.startsWith('te')
+        ? const [
+            'చివరిగా జరిగిన అమ్మకం ఎంత?',
+            'ఎవరు ఎక్కువ బాకీ ఉన్నారు?',
+            'ఏ సరుకులు తక్కువగా ఉన్నాయి?',
+            'ఈరోజు అమ్మకాల వివరాలు చెప్పు',
+          ]
+        : voiceLang.startsWith('hi')
+            ? const [
+                'आखिरी बिक्री कौन सी थी?',
+                'सबसे ज्यादा उधार किसका है?',
+                'कौन सा सामान कम बचा है?',
+                'आज की बिक्री का हिसाब बताओ',
+              ]
+            : const [
+                'What is the last transaction sale that we did?',
+                'Who owes me the most?',
+                'Which items are low on stock?',
+                'Today sales summary',
+              ];
 
     return Column(
       children: [

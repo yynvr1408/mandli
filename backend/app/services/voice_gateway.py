@@ -32,6 +32,137 @@ def _lang_to_iso2(locale: str) -> str:
     return prefix if prefix in supported else "en"
 
 
+_DEFAULT_ELEVENLABS_VOICE_ID = "21m00Tcm4TlvDq8ikWAM"
+_INDIAN_VOICE_CACHE: Dict[str, Dict[str, str]] = {}
+_INDIAN_VOICE_NAME_HINTS = (
+    "aakash",
+    "ravi",
+    "neerja",
+    "priya",
+    "ananya",
+    "vikram",
+    "krishna",
+    "moses",
+    "monika",
+    "arjun",
+    "kiran",
+    "meera",
+    "rohan",
+    "kavya",
+    "ishaan",
+    "asha",
+    "nisha",
+    "tarun",
+    "shreya",
+    "india",
+)
+
+
+def _score_elevenlabs_voice(voice: Dict[str, Any], iso_lang: str) -> int:
+    """Rank account ElevenLabs voices, favoring Indian-accent and exact-locale speakers."""
+    labels = voice.get("labels") if isinstance(voice.get("labels"), dict) else {}
+    accent = str(labels.get("accent") or "").lower()
+    lang_label = str(labels.get("language") or "").lower()
+    desc = " ".join(
+        str(x or "")
+        for x in (
+            labels.get("description"),
+            labels.get("use_case"),
+            voice.get("description"),
+        )
+    ).lower()
+    name = str(voice.get("name") or "").lower()
+
+    verified_langs = voice.get("verified_languages") if isinstance(voice.get("verified_languages"), list) else []
+    verified_match = False
+    verified_indian = False
+    for entry in verified_langs:
+        if not isinstance(entry, dict):
+            continue
+        v_lang = str(entry.get("language") or "").lower()
+        v_locale = str(entry.get("locale") or "").lower()
+        v_accent = str(entry.get("accent") or "").lower()
+        if v_lang == iso_lang:
+            verified_match = True
+        if "indian" in v_accent or v_locale.endswith("-in"):
+            verified_indian = True
+
+    score = 0
+    if "indian" in accent or "india" in accent or verified_indian or "indian" in desc:
+        score += 100
+    if verified_match or lang_label.startswith(iso_lang):
+        score += 80
+    elif iso_lang == "te" and "telugu" in f"{name} {desc} {lang_label}":
+        score += 80
+    elif iso_lang == "hi" and "hindi" in f"{name} {desc} {lang_label}":
+        score += 80
+    if any(hint in name for hint in _INDIAN_VOICE_NAME_HINTS):
+        score += 25
+    if any(tag in desc for tag in ("warm", "conversational", "natural", "friendly", "helpful")):
+        score += 10
+    return score
+
+
+def _resolve_elevenlabs_voice_id(api_key: str, iso_lang: str, settings: Any) -> str:
+    """Resolve an Indian-accent voice ID from overrides or account /v1/voices metadata."""
+    if iso_lang == "te" and getattr(settings, "elevenlabs_voice_id_te", "").strip():
+        return settings.elevenlabs_voice_id_te.strip()
+    if iso_lang == "hi" and getattr(settings, "elevenlabs_voice_id_hi", "").strip():
+        return settings.elevenlabs_voice_id_hi.strip()
+
+    configured = (getattr(settings, "elevenlabs_voice_id", "") or "").strip()
+    if configured and configured != _DEFAULT_ELEVENLABS_VOICE_ID:
+        return configured
+
+    fallback = configured or _DEFAULT_ELEVENLABS_VOICE_ID
+    cache_key = api_key[-8:] if len(api_key) >= 8 else api_key
+    cached_by_lang = _INDIAN_VOICE_CACHE.get(cache_key)
+    if cached_by_lang is not None and iso_lang in cached_by_lang:
+        return cached_by_lang[iso_lang]
+
+    try:
+        with httpx.Client(timeout=4.0) as client:
+            if not hasattr(client, "get"):
+                return fallback
+            resp = client.get(
+                "https://api.elevenlabs.io/v1/voices",
+                headers={"xi-api-key": api_key},
+            )
+        if resp.status_code != 200:
+            return fallback
+        data = resp.json()
+        voices = data.get("voices") if isinstance(data, dict) else None
+        if not isinstance(voices, list):
+            return fallback
+
+        best_id = fallback
+        best_score = 89  # Require genuine Indian-accent or locale signal before overriding Rachel
+        for voice in voices:
+            if not isinstance(voice, dict):
+                continue
+            vid = str(voice.get("voice_id") or "").strip()
+            if not vid:
+                continue
+            score = _score_elevenlabs_voice(voice, iso_lang)
+            if score > best_score:
+                best_score = score
+                best_id = vid
+
+        _INDIAN_VOICE_CACHE.setdefault(cache_key, {})[iso_lang] = best_id
+        return best_id
+    except Exception:
+        return fallback
+
+
+def _build_voice_settings(model_id: str) -> Dict[str, Any]:
+    """Return model-safe ElevenLabs voice_settings with warm conversational cadence."""
+    lowered = model_id.lower()
+    if "v3" in lowered:
+        # eleven_v3 expects discrete stability (0.0, 0.5, 1.0) and rejects speed/use_speaker_boost.
+        return {"stability": 0.5, "similarity_boost": 0.75}
+    return {"stability": 0.5, "similarity_boost": 0.75, "use_speaker_boost": True}
+
+
 def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
     """
     Low-latency ElevenLabs TTS gateway powered by ONE single ELEVENLABS_API_KEY:
@@ -65,12 +196,9 @@ def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
                 "notice": "Using instant browser/text fallback for Telugu.",
             }
 
+    api_key = settings.elevenlabs_api_key.strip()
     iso_lang = _lang_to_iso2(language)
-    voice_id = settings.elevenlabs_voice_id.strip() or "21m00Tcm4TlvDq8ikWAM"
-    if iso_lang == "te" and settings.elevenlabs_voice_id_te.strip():
-        voice_id = settings.elevenlabs_voice_id_te.strip()
-    elif iso_lang == "hi" and settings.elevenlabs_voice_id_hi.strip():
-        voice_id = settings.elevenlabs_voice_id_hi.strip()
+    voice_id = _resolve_elevenlabs_voice_id(api_key, iso_lang, settings)
 
     normalized = _normalize_spoken_currency(text, language).strip()
     clean_text = normalized[:1400].rsplit(" ", 1)[0].strip() if len(normalized) > 1400 else normalized
@@ -93,7 +221,7 @@ def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
     # eleven_v3 Indic synthesis (Telugu) takes ~6-12s and requires discrete stability (0.0 / 0.5 / 1.0)
     req_timeout = httpx.Timeout(12.0 if is_fast_model else 25.0, connect=6.0)
     headers = {
-        "xi-api-key": settings.elevenlabs_api_key.strip(),
+        "xi-api-key": api_key,
         "Content-Type": "application/json",
         "Accept": "audio/mpeg",
     }
@@ -101,7 +229,7 @@ def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
         "text": clean_text,
         "model_id": model_id,
         "language_code": iso_lang,
-        "voice_settings": {"stability": 0.5, "similarity_boost": 0.75},
+        "voice_settings": _build_voice_settings(model_id),
     }
     try:
         with httpx.Client(timeout=req_timeout) as client:
@@ -109,6 +237,12 @@ def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
             if resp.status_code == 400 and "language_code" in resp.text:
                 logger.info("ElevenLabs %s rejected language_code=%s; retrying without it.", model_id, iso_lang)
                 payload.pop("language_code", None)
+                resp = client.post(url, headers=headers, json=payload)
+            if resp.status_code == 400 and (
+                "voice_settings" in resp.text or "use_speaker_boost" in resp.text
+            ):
+                logger.info("ElevenLabs %s rejected extended voice_settings; retrying minimal settings.", model_id)
+                payload["voice_settings"] = {"stability": 0.5, "similarity_boost": 0.75}
                 resp = client.post(url, headers=headers, json=payload)
             if resp.status_code >= 400:
                 logger.warning("ElevenLabs TTS HTTP %s: %s", resp.status_code, resp.text[:300])

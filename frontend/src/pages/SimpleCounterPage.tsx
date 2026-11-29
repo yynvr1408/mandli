@@ -19,7 +19,7 @@ import { getActiveShopId, mandliApi } from "../api/client";
 import { enqueuePendingOperation, loadOfflineCatalog, parseOfflineCommand } from "../api/offlineSync";
 import { CustomerReceiptModal } from "../components/CustomerReceiptModal";
 import { ItemCategoryBadge } from "../components/StatusBadges";
-import { getLanguagePack, translateItemLabel } from "../i18n/translations";
+import { getLanguagePack, translateIntentLabel, translateItemLabel } from "../i18n/translations";
 import type {
   DailySummary,
   ExtractedCommand,
@@ -466,7 +466,15 @@ export const SimpleCounterPage: React.FC<Props> = ({
         setStatusNotice(spokenRes.reason);
       }
     } catch (err) {
-      setStatusNotice(err instanceof Error ? err.message : "Could not process speech.");
+      setStatusNotice(
+        err instanceof Error
+          ? err.message
+          : lang.startsWith("te")
+            ? "మాటను ప్రాసెస్ చేయలేకపోయాము."
+            : lang.startsWith("hi")
+              ? "आवाज़ समझ नहीं सके।"
+              : "Could not process speech."
+      );
     } finally {
       setIsProcessing(false);
     }
@@ -482,11 +490,16 @@ export const SimpleCounterPage: React.FC<Props> = ({
         if (decision === "cancel") {
           setOfflinePendingCmd(null);
           playCancelTone();
+          const cancelledMsg = language.startsWith("te")
+            ? "రద్దు చేయబడింది. ఏమీ సేవ్ చేయలేదు."
+            : language.startsWith("hi")
+              ? "रद्द किया गया। कुछ सेव नहीं हुआ।"
+              : "Cancelled. Nothing saved.";
           setPipeline({
             ...pipeline,
             state: "cancelled",
-            response_text: "Cancelled. Nothing saved.",
-            readback_text: "Cancelled.",
+            response_text: cancelledMsg,
+            readback_text: cancelledMsg,
           });
           return;
         }
@@ -520,11 +533,16 @@ export const SimpleCounterPage: React.FC<Props> = ({
         });
         setOfflinePendingCmd(null);
         playSuccessChime();
+        const savedLocalMsg = language.startsWith("te")
+          ? "ఈ ఫోన్‌లో సేవ్ అయింది. నెట్ వచ్చిన వెంటనే సింక్ అవుతుంది."
+          : language.startsWith("hi")
+            ? "इस फोन में सेव हो गया। इंटरनेट आते ही सिंक हो जाएगा।"
+            : "Saved on this device. Will sync automatically when online.";
         setPipeline({
           ...pipeline,
           state: "committed",
-          response_text: "Saved on this device. Will sync automatically when online.",
-          readback_text: "Saved locally.",
+          response_text: savedLocalMsg,
+          readback_text: savedLocalMsg,
         });
         onDataChanged();
         return;
@@ -562,7 +580,13 @@ export const SimpleCounterPage: React.FC<Props> = ({
       const res = await speakSmart(data.briefing_text, language, isOnline);
       setStatusNotice(data.briefing_text + (res.reason ? ` (${res.reason})` : ""));
     } catch {
-      setStatusNotice("Could not load today's spoken briefing.");
+      setStatusNotice(
+        language.startsWith("te")
+          ? "ఈరోజు లెక్కల సారాంశాన్ని లోడ్ చేయలేకపోయాము."
+          : language.startsWith("hi")
+            ? "आज का हिसाब सुनने में दिक्कत आई।"
+            : "Could not load today's spoken briefing."
+      );
     } finally {
       setHisaabBusy(false);
     }
@@ -573,12 +597,13 @@ export const SimpleCounterPage: React.FC<Props> = ({
   };
 
   const getVisualIntentStyle = (intent: string) => {
+    const localizedLabel = translateIntentLabel(intent, uiLanguage);
     if (intent === "sale" || intent === "repayment") {
       return {
         bg: "bg-secondary-container/35 border-primary",
         badge: "bg-primary text-white",
         icon: ArrowDownLeft,
-        label: intent === "repayment" ? "Cash In (Repayment)" : "Cash / UPI Sale",
+        label: localizedLabel,
       };
     }
     if (intent === "credit_sale") {
@@ -586,7 +611,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
         bg: "bg-tertiary-fixed/50 border-udhaar",
         badge: "bg-tertiary-container text-white",
         icon: BookOpen,
-        label: "Udhaar (Credit)",
+        label: localizedLabel,
       };
     }
     if (intent === "expense") {
@@ -594,14 +619,14 @@ export const SimpleCounterPage: React.FC<Props> = ({
         bg: "bg-tertiary-fixed/60 border-tertiary",
         badge: "bg-tertiary text-white",
         icon: ArrowUpRight,
-        label: "Expense Out",
+        label: localizedLabel,
       };
     }
     return {
       bg: "bg-surface-low border-primary-container",
       badge: "bg-primary-container text-white",
       icon: Package,
-      label: intent.replace(/_/g, " "),
+      label: localizedLabel,
     };
   };
 
@@ -719,7 +744,11 @@ export const SimpleCounterPage: React.FC<Props> = ({
                     : language.startsWith("hi")
                       ? "हैंड्स-फ़्री चालू · रोकने के लिए 'बंद करो' कहें"
                       : "Hands-Free Active · Say 'Close' to stop"
-                  : "Counter Voice Ready"}
+                  : language.startsWith("te")
+                    ? "వాయిస్ కౌంటర్ సిద్ధం"
+                    : language.startsWith("hi")
+                      ? "वॉइस काउंटर तैयार"
+                      : "Counter Voice Ready"}
               </span>
               <h1 className="mt-2.5 text-xl md:text-2xl font-display font-bold tracking-tight text-white">
                 {isListening
@@ -844,7 +873,13 @@ export const SimpleCounterPage: React.FC<Props> = ({
               <input
                 value={quickText}
                 onChange={(e) => setQuickText(e.target.value)}
-                placeholder="Type or dictate via keyboard..."
+                placeholder={
+                  language.startsWith("te")
+                    ? "మాట్లాడండి లేదా ఇక్కడ టైప్ చేయండి..."
+                    : language.startsWith("hi")
+                      ? "यहाँ लिखें या बोलकर दर्ज करें..."
+                      : "Type or dictate via keyboard..."
+                }
                 className="flex-1 rounded-xl border border-outline-variant bg-surface-low px-3 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none"
               />
               <button
@@ -853,7 +888,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
                 className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40 hover:bg-primary-container"
               >
                 <Send className="h-4 w-4" />
-                Go
+                {language.startsWith("te") ? "నమోదు" : language.startsWith("hi") ? "दर्ज करें" : "Go"}
               </button>
             </form>
           </div>
@@ -879,7 +914,11 @@ export const SimpleCounterPage: React.FC<Props> = ({
                     className="inline-flex items-center gap-1.5 rounded-lg bg-surface-low px-3 py-1.5 text-xs font-semibold text-primary border border-outline-variant hover:bg-surface-container transition-colors"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
-                    Hear Again
+                    {language.startsWith("te")
+                      ? "మళ్ళీ వినండి"
+                      : language.startsWith("hi")
+                        ? "फिर से सुनें"
+                        : "Hear Again"}
                   </button>
                 </div>
 

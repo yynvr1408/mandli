@@ -1275,6 +1275,97 @@ def test_29_hindi_telugu_pronunciation_numbers_units_names_and_elevenlabs_v3(
         get_settings.cache_clear()
 
 
+def test_30_indian_accent_elevenlabs_discovery_and_natural_vernacular(client, monkeypatch):
+    from app.core.config import get_settings
+    from app.services import reminder_service, voice_gateway
+
+    recorded_posts = []
+
+    class _MockResponse:
+        def __init__(self, status_code=200, payload=None, content=b""):
+            self.status_code = status_code
+            self._payload = payload or {}
+            self.content = content
+            self.text = ""
+
+        def json(self):
+            return self._payload
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise RuntimeError(f"HTTP {self.status_code}")
+
+    class _DiscoveryClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def get(self, url, headers=None):
+            return _MockResponse(
+                200,
+                payload={
+                    "voices": [
+                        {
+                            "voice_id": "21m00Tcm4TlvDq8ikWAM",
+                            "name": "Rachel",
+                            "labels": {"accent": "american"},
+                        },
+                        {
+                            "voice_id": "ind_aakash_01",
+                            "name": "Aakash - Warm",
+                            "labels": {"accent": "indian", "description": "warm conversational"},
+                            "verified_languages": [
+                                {"language": "en", "locale": "en-IN", "accent": "indian"},
+                                {"language": "hi", "locale": "hi-IN", "accent": "indian"},
+                            ],
+                        },
+                        {
+                            "voice_id": "ind_ananya_te",
+                            "name": "Ananya - Telugu",
+                            "labels": {"accent": "indian", "language": "te"},
+                            "verified_languages": [
+                                {"language": "te", "locale": "te-IN", "accent": "indian"},
+                            ],
+                        },
+                    ]
+                },
+            )
+
+        def post(self, url, headers=None, json=None):
+            recorded_posts.append({"url": url, "json": json})
+            return _MockResponse(200, content=b"ID3-ind")
+
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "sk_test_discovery_123")
+    get_settings.cache_clear()
+    voice_gateway._TTS_AUDIO_CACHE.clear()
+    voice_gateway._INDIAN_VOICE_CACHE.clear()
+    try:
+        with monkeypatch.context() as mp:
+            mp.setattr(voice_gateway.httpx, "Client", _DiscoveryClient)
+            res_en = voice_gateway.synthesize_speech("Hello ₹500 received.", "en-IN")
+            res_te = voice_gateway.synthesize_speech("₹500 వచ్చాయి.", "te-IN")
+            assert res_en["available"] is True
+            assert res_te["available"] is True
+            assert "ind_aakash_01" in recorded_posts[0]["url"]
+            assert recorded_posts[0]["json"]["voice_settings"].get("use_speaker_boost") is True
+            assert "ind_ananya_te" in recorded_posts[1]["url"]
+            assert "use_speaker_boost" not in recorded_posts[1]["json"]["voice_settings"]
+    finally:
+        monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+        voice_gateway._INDIAN_VOICE_CACHE.clear()
+        get_settings.cache_clear()
+
+    hi_rem = reminder_service._build_draft_text("Sri Lakshmi Kirana", "Ramesh", 85000, "hi-IN")
+    te_rem = reminder_service._build_draft_text("Sri Lakshmi Kirana", "Ramesh", 85000, "te-IN")
+    assert "अनुस्मारक" not in hi_rem and "याद दिलाना था" in hi_rem
+    assert "వినయపూర్వక" not in te_rem and "చిన్న గుర్తు" in te_rem
+
+
 
 
 

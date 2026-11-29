@@ -5,6 +5,7 @@ import '../../core/i18n/speech_formatter.dart';
 import '../../core/models/mandli_models.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/mandli_theme.dart';
+import '../../services/voice/intention_controller.dart';
 import '../shared/mandli_widgets.dart';
 
 class GroupBuyScreen extends ConsumerStatefulWidget {
@@ -34,10 +35,19 @@ class _GroupBuyScreenState extends ConsumerState<GroupBuyScreen> {
     try {
       final data = await ref.read(apiClientProvider).getGroupBuying();
       if (!mounted) return;
+      final session = ref.read(appSessionProvider);
+      final repo = ref.read(languageRepoProvider);
       setState(() {
         _overview = data;
         _loading = false;
       });
+      ref.read(appSessionProvider.notifier).publishIntention(
+            IntentionBuilders.groupBuy(
+              repo: repo,
+              uiLocale: session.uiLocale,
+              overview: data,
+            ),
+          );
     } catch (e) {
       if (!mounted) return;
       setState(() {

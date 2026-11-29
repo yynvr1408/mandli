@@ -35,10 +35,17 @@ class _VoiceCounterScreenState extends ConsumerState<VoiceCounterScreen> {
 
   CloudRecordingController? _activeRec;
   bool _handsFreeActive = false;
+  bool _lastInputWasMic = false;
   bool _isListening = false;
   bool _isProcessing = false;
   bool _isEditing = false;
   int _idleCycles = 0;
+
+  String _loc(String voiceLang, {required String en, required String hi, required String te}) {
+    if (voiceLang.startsWith('te')) return te;
+    if (voiceLang.startsWith('hi')) return hi;
+    return en;
+  }
 
   String _transcript = '';
   String _statusBanner = '';
@@ -100,13 +107,17 @@ class _VoiceCounterScreenState extends ConsumerState<VoiceCounterScreen> {
     await _activeRec?.cancel();
     _activeRec = null;
     if (!mounted) return;
-    setState(() {
-      _isListening = false;
-      _statusBanner = 'Voice counter paused.';
-    });
-
     final session = ref.read(appSessionProvider);
     final voiceLang = ref.read(languageRepoProvider).voiceLocaleFor(session.uiLocale);
+    setState(() {
+      _isListening = false;
+      _statusBanner = _loc(
+        voiceLang,
+        en: 'Voice counter paused.',
+        hi: 'वॉइस काउंटर रुक गया है।',
+        te: 'వాయిస్ కౌంటర్ ఆపబడింది.',
+      );
+    });
     final bus = ref.read(audioOutputBusProvider);
     bus.stop();
     if (announce) {
@@ -166,7 +177,12 @@ class _VoiceCounterScreenState extends ConsumerState<VoiceCounterScreen> {
         _idleCycles += 1;
         setState(() {
           _isProcessing = false;
-          _statusBanner = 'No speech detected.';
+          _statusBanner = _loc(
+            voiceLang,
+            en: 'No speech detected.',
+            hi: 'कोई आवाज़ नहीं सुनी।',
+            te: 'మాట వినిపించలేదు.',
+          );
         });
         if (_handsFreeActive && _idleCycles < 5) {
           Future<void>.delayed(
@@ -204,6 +220,7 @@ class _VoiceCounterScreenState extends ConsumerState<VoiceCounterScreen> {
       return;
     }
 
+    _lastInputWasMic = fromMic;
     final session = ref.read(appSessionProvider);
     final repo = ref.read(languageRepoProvider);
     final voiceLang = repo.voiceLocaleFor(session.uiLocale);
@@ -250,12 +267,45 @@ class _VoiceCounterScreenState extends ConsumerState<VoiceCounterScreen> {
     }
 
     if (!mounted) return;
-    if (resp.extracted.isQuery || resp.status == 'query_answered') {
+    if (resp.status == 'committed') {
+      final doneMsg = resp.speechResponseText.isNotEmpty
+          ? resp.speechResponseText
+          : _loc(
+              voiceLang,
+              en: 'Saved to shop ledger.',
+              hi: 'खाते में सेव हो गया।',
+              te: 'ఖాతాలో సేవ్ అయింది.',
+            );
+      setState(() {
+        _pipeline = resp;
+        _editedCmd = null;
+        _savedTx = resp.committedTransaction;
+        _isProcessing = false;
+        _statusBanner = doneMsg;
+      });
+      ref.read(appSessionProvider.notifier).bumpRefresh();
+    } else if (resp.status == 'cancelled') {
+      final cancelMsg = resp.speechResponseText.isNotEmpty
+          ? resp.speechResponseText
+          : _loc(
+              voiceLang,
+              en: 'Cancelled.',
+              hi: 'रद्द किया गया।',
+              te: 'రద్దు చేయబడింది.',
+            );
+      setState(() {
+        _pipeline = resp;
+        _editedCmd = null;
+        _savedTx = null;
+        _isProcessing = false;
+        _statusBanner = cancelMsg;
+      });
+    } else if (resp.extracted.isQuery || resp.status == 'query_answered') {
       final answer = resp.speechResponseText.isNotEmpty
           ? resp.speechResponseText
           : (resp.confirmationPromptText.isNotEmpty
               ? resp.confirmationPromptText
-              : 'Answered.');
+              : _loc(voiceLang, en: 'Answered.', hi: 'उत्तर तैयार है।', te: 'సమాధానం సిద్ధంగా ఉంది.'));
       setState(() {
         _pipeline = resp;
         _editedCmd = null;
@@ -297,6 +347,15 @@ class _VoiceCounterScreenState extends ConsumerState<VoiceCounterScreen> {
 
     final session = ref.read(appSessionProvider);
     final voiceLang = ref.read(languageRepoProvider).voiceLocaleFor(session.uiLocale);
+    void rearmHandsFreeIfActive() {
+      if (mounted && _handsFreeActive && _lastInputWasMic) {
+        Future<void>.delayed(
+          const Duration(milliseconds: 320),
+          () => _listenOnce(voiceLang),
+        );
+      }
+    }
+
     setState(() => _isProcessing = true);
 
     try {
@@ -308,19 +367,27 @@ class _VoiceCounterScreenState extends ConsumerState<VoiceCounterScreen> {
               editedCommand: edited,
             );
         if (!mounted) return;
+        final savedSpeech = confirmed.speechResponseText.isNotEmpty
+            ? confirmed.speechResponseText
+            : _loc(
+                voiceLang,
+                en: 'Saved to shop ledger.',
+                hi: 'खाते में सेव हो गया।',
+                te: 'ఖాతాలో సేవ్ అయింది.',
+              );
         setState(() {
           _pipeline = confirmed;
           _savedTx = confirmed.committedTransaction;
           _isProcessing = false;
+          _statusBanner = savedSpeech;
         });
         ref.read(appSessionProvider.notifier).bumpRefresh();
         await ref.read(audioOutputBusProvider).speakSmart(
-              confirmed.speechResponseText.isNotEmpty
-                  ? confirmed.speechResponseText
-                  : 'Saved to shop ledger.',
+              savedSpeech,
               locale: voiceLang,
               isOnline: true,
               source: SpeechSource.user,
+              onEnd: rearmHandsFreeIfActive,
             );
         return;
       }
@@ -354,9 +421,15 @@ class _VoiceCounterScreenState extends ConsumerState<VoiceCounterScreen> {
       );
       await ref.read(appSessionProvider.notifier).refreshPendingCount();
       if (!mounted) return;
+      final offlineSavedMsg = _loc(
+        voiceLang,
+        en: 'Saved offline — queued for automatic sync.',
+        hi: 'ऑफ़लाइन सेव हो गया — इंटरनेट आते ही सिंक होगा।',
+        te: 'ఆఫ్లైన్‌లో సేవ్ అయింది — నెట్ వచ్చిన వెంటనే సింక్ అవుతుంది.',
+      );
       setState(() {
         _isProcessing = false;
-        _statusBanner = 'Saved offline — queued for automatic sync.';
+        _statusBanner = offlineSavedMsg;
         _savedTx = Transaction(
           id: opId,
           operationId: opId,
@@ -377,6 +450,13 @@ class _VoiceCounterScreenState extends ConsumerState<VoiceCounterScreen> {
           revisions: const [],
         );
       });
+      await ref.read(audioOutputBusProvider).speakSmart(
+            offlineSavedMsg,
+            locale: voiceLang,
+            isOnline: session.isOnline,
+            source: SpeechSource.user,
+            onEnd: rearmHandsFreeIfActive,
+          );
     }
   }
 
@@ -416,7 +496,12 @@ class _VoiceCounterScreenState extends ConsumerState<VoiceCounterScreen> {
         }
         return "Hands-Free Active · Say 'Close' to stop";
       }
-      return 'Counter Voice Ready';
+      return _loc(
+        voiceLang,
+        en: 'Counter Voice Ready',
+        hi: 'वॉइस काउंटर तैयार',
+        te: 'వాయిస్ కౌంటర్ సిద్ధం',
+      );
     }
 
     return ListView(
@@ -490,7 +575,14 @@ class _VoiceCounterScreenState extends ConsumerState<VoiceCounterScreen> {
                     ),
                     icon: Icon(_isListening ? Icons.stop_rounded : Icons.mic_rounded, size: 22),
                     label: Text(
-                      _isListening ? 'Send Voice Now' : pack.tr('speakNow'),
+                      _isListening
+                          ? _loc(
+                              voiceLang,
+                              en: 'Send Voice Now',
+                              hi: 'अभी भेजें',
+                              te: 'ఇప్పుడు పంపండి',
+                            )
+                          : pack.tr('speakNow'),
                       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -744,7 +836,9 @@ class _VoiceCounterScreenState extends ConsumerState<VoiceCounterScreen> {
                         _manualInputCtrl.clear();
                         _handleUtterance(txt, fromMic: false);
                       },
-                      child: const Text('Run'),
+                      child: Text(
+                        _loc(voiceLang, en: 'Go', hi: 'दर्ज करें', te: 'నమోదు'),
+                      ),
                     ),
                   ],
                 ),

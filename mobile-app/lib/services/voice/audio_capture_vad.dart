@@ -34,6 +34,17 @@ class AudioCaptureVadService {
   static const int _noSpeechTimeoutMs = 8500;
   static const int _maxUtteranceMs = 22000;
 
+  static String _locNotice(
+    String language, {
+    required String en,
+    required String hi,
+    required String te,
+  }) {
+    if (language.startsWith('te')) return te;
+    if (language.startsWith('hi')) return hi;
+    return en;
+  }
+
   Future<CloudRecordingController?> startRecording({
     required String language,
     required void Function(bool listening) onListeningChange,
@@ -45,7 +56,12 @@ class AudioCaptureVadService {
     final recorder = AudioRecorder();
     if (!await recorder.hasPermission()) {
       onListeningChange(false);
-      onError('Microphone permission denied. Tap a quick phrase or type below.');
+      onError(_locNotice(
+        language,
+        en: 'Microphone permission denied. Tap a quick phrase or type below.',
+        hi: 'माइक की अनुमति नहीं मिली। नीचे टाइप करें या उदाहरण चुनें।',
+        te: 'మైక్ అనుమతి లేదు. కింద టైప్ చేయండి లేదా ఉదాహరణ నొక్కండి.',
+      ));
       await recorder.dispose();
       return null;
     }
@@ -111,7 +127,12 @@ class AudioCaptureVadService {
         Uint8List bytes;
         var filename = 'recording.m4a';
         if (kIsWeb) {
-          onError('Web cloud recording upload unsupported here; type or hold button.');
+          onError(_locNotice(
+            language,
+            en: 'Web cloud recording upload unsupported here; type or use quick phrases below.',
+            hi: 'यहाँ वेब रिकॉर्डिंग उपलब्ध नहीं है; नीचे टाइप करें या उदाहरण चुनें।',
+            te: 'ఇక్కడ వెబ్ రికార్డింగ్ అందుబాటులో లేదు; కింద టైప్ చేయండి లేదా ఉదాహరణ నొక్కండి.',
+          ));
           return;
         } else {
           final file = File(recordedPath);
@@ -132,10 +153,20 @@ class AudioCaptureVadService {
         } else {
           onError(res.notice.isNotEmpty
               ? res.notice
-              : 'Could not transcribe audio. Try typing below.');
+              : _locNotice(
+                  language,
+                  en: 'Could not transcribe audio. Try typing below.',
+                  hi: 'आवाज़ समझ नहीं आई। कृपया नीचे टाइप करें।',
+                  te: 'మాట స్పష్టంగా వినిపించలేదు. కింద టైప్ చేయగలరు.',
+                ));
         }
       } catch (_) {
-        onError('Could not transcribe audio. Try speaking again or typing below.');
+        onError(_locNotice(
+          language,
+          en: 'Could not transcribe audio. Try speaking again or typing below.',
+          hi: 'आवाज़ नहीं पढ़ सके। फिर से बोलें या नीचे टाइप करें।',
+          te: 'ఆడియో అర్థం కాలేదు. మళ్ళీ చెప్పండి లేదా కింద టైప్ చేయండి.',
+        ));
       }
     }
 
@@ -192,7 +223,12 @@ class AudioCaptureVadService {
     } catch (_) {
       await recorder.dispose();
       onListeningChange(false);
-      onError('Could not start microphone recorder. Type or use quick phrases below.');
+      onError(_locNotice(
+        language,
+        en: 'Could not start microphone recorder. Type or use quick phrases below.',
+        hi: 'माइक शुरू नहीं हो सका। नीचे टाइप करें या उदाहरण चुनें।',
+        te: 'మైక్ ప్రారంభించలేకపోయాము. కింద టైప్ చేయండి లేదా ఉదాహరణ నొక్కండి.',
+      ));
       return null;
     }
   }

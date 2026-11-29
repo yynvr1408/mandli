@@ -386,7 +386,9 @@ class _IntentionGuideStrip extends ConsumerWidget {
                 ),
               ),
               child: Text(
-                session.autoVoiceEnabled ? 'Auto Voice ON' : 'Muted',
+                session.autoVoiceEnabled
+                    ? pack.tr('autoVoiceGuideOn')
+                    : pack.tr('autoVoiceGuideOff'),
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,

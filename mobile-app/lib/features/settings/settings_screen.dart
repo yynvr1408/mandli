@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models/mandli_models.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/mandli_theme.dart';
+import '../../services/voice/intention_controller.dart';
 import '../shared/mandli_widgets.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -51,6 +52,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       final aliases = results[0] as List<DialectAlias>;
       final shops = results[1] as Map<String, dynamic>;
       final ai = results[2] as AiStatus;
+      final repo = ref.read(languageRepoProvider);
       setState(() {
         _aliases = aliases;
         _businessTypes = (shops['available_business_types'] as List<dynamic>? ?? const [])
@@ -59,6 +61,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _aiStatus = ai;
         _loading = false;
       });
+      ref.read(appSessionProvider.notifier).publishIntention(
+            IntentionBuilders.settings(
+              repo: repo,
+              uiLocale: session.uiLocale,
+              shopName: session.shopName,
+            ),
+          );
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }
@@ -98,8 +107,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       spacing: 8,
                       runSpacing: 8,
                       children: _businessTypes.map((bt) {
-                        final id = (bt['id'] ?? '').toString();
-                        final label = (bt['label'] ?? id).toString();
+                        final id = (bt['business_type'] ?? bt['id'] ?? '').toString();
+                        final label = (bt['display_name'] ?? bt['label'] ?? id).toString();
                         final selected = id == session.businessType;
                         return ChoiceChip(
                           selected: selected,

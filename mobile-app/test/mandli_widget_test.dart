@@ -10,6 +10,7 @@ import 'package:mandli_mobile/core/network/api_client.dart';
 import 'package:mandli_mobile/core/providers/app_providers.dart';
 import 'package:mandli_mobile/main.dart';
 import 'package:mandli_mobile/services/voice/audio_output_bus.dart';
+import 'package:mandli_mobile/services/voice/intention_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockApiClient extends MandliApiClient {
@@ -239,8 +240,71 @@ void main() {
 
     // Enter manual test phrase offline
     await tester.enterText(find.byType(TextField), 'Sold 2 kg sugar for 96 rupees');
-    await tester.tap(find.text('Run'));
+    await tester.tap(find.text('Go'));
     await tester.pumpAndSettle();
     expect(find.text('₹96'), findsOneWidget);
+  });
+
+  test('IntentionBuilders cover all secondary screens across EN, HI, and TE', () {
+    final packsJson = File('assets/i18n/packs.json').readAsStringSync();
+    final domainJson = File('assets/i18n/domain.json').readAsStringSync();
+    final repo = LanguageRepository.parseJsonStrings(packsJson, domainJson);
+    const summary = DailySummary(
+      shopId: 'shop-1',
+      date: '2026-11-29',
+      totalSalesPaise: 920000,
+      cashSalesPaise: 620000,
+      creditGivenPaise: 300000,
+      totalPurchasesPaise: 100000,
+      totalExpensesPaise: 50000,
+      cashCollectedPaise: 700000,
+      outstandingCreditPaise: 300000,
+      bestSellingItems: [],
+      lowStockItems: [],
+      simulatedCount: 0,
+      realCount: 3,
+    );
+
+    for (final locale in ['en-IN', 'hi-IN', 'te-IN']) {
+      final desk = IntentionBuilders.voiceDesk(repo: repo, uiLocale: locale);
+      final upi = IntentionBuilders.upiAlerts(repo: repo, uiLocale: locale, events: const []);
+      final stock = IntentionBuilders.stock(repo: repo, uiLocale: locale, items: const []);
+      final cust = IntentionBuilders.customers(repo: repo, uiLocale: locale, customers: const []);
+      final group = IntentionBuilders.groupBuy(
+        repo: repo,
+        uiLocale: locale,
+        overview: const GroupBuyingOverview(
+          shopId: 'shop-1',
+          simulatedShopsCount: 3,
+          simulatedWholesalersCount: 2,
+          disclaimer: '',
+          quotes: [],
+          opportunities: [],
+        ),
+      );
+      final repOk = IntentionBuilders.reports(
+        repo: repo,
+        uiLocale: locale,
+        summary: summary,
+        isReconciled: true,
+      );
+      final repDiff = IntentionBuilders.reports(
+        repo: repo,
+        uiLocale: locale,
+        summary: summary,
+        isReconciled: false,
+      );
+      final set = IntentionBuilders.settings(
+        repo: repo,
+        uiLocale: locale,
+        shopName: 'Sri Lakshmi Kirana',
+      );
+
+      for (final p in [desk, upi, stock, cust, group, repOk, repDiff, set]) {
+        expect(p.spokenText.trim().isNotEmpty, isTrue);
+        expect(p.intentionLabel.trim().isNotEmpty, isTrue);
+      }
+      expect(repOk.signature != repDiff.signature, isTrue);
+    }
   });
 }

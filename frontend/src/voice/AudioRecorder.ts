@@ -18,6 +18,12 @@ const VAD_MAX_UTTERANCE_MS = 22000;
  * Shared cloud audio recorder using MediaRecorder + Web Audio VAD (silence auto-stop)
  * -> /api/v1/voice/transcribe (ElevenLabs Scribe / Groq Whisper).
  */
+function pickRecNotice(language: string, en: string, hi: string, te: string): string {
+  if (language.startsWith("te")) return te;
+  if (language.startsWith("hi")) return hi;
+  return en;
+}
+
 export function startCloudAudioRecording(
   language: string,
   callbacks: {
@@ -29,7 +35,14 @@ export function startCloudAudioRecording(
   }
 ): Promise<CloudRecordingSession | null> {
   if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-    callbacks.onError("Microphone recording unavailable. Type or use sample phrases below.");
+    callbacks.onError(
+      pickRecNotice(
+        language,
+        "Microphone recording unavailable. Type or use sample phrases below.",
+        "माइक रिकॉर्डिंग उपलब्ध नहीं है। नीचे टाइप करें या उदाहरण चुनें।",
+        "మైక్ రికార్డింగ్ అందుబాటులో లేదు. కింద టైప్ చేయండి లేదా ఉదాహరణ నొక్కండి."
+      )
+    );
     return Promise.resolve(null);
   }
 
@@ -77,7 +90,14 @@ export function startCloudAudioRecording(
           if (callbacks.onNoSpeech) {
             callbacks.onNoSpeech();
           } else {
-            callbacks.onError("No speech detected — tap the mic and speak clearly.");
+            callbacks.onError(
+              pickRecNotice(
+                language,
+                "No speech detected — tap the mic and speak clearly.",
+                "कोई आवाज़ नहीं सुनी — माइक दबाकर साफ बोलें।",
+                "మాట వినిపించలేదు — మైక్ నొక్కి స్పష్టంగా మాట్లాడండి."
+              )
+            );
           }
           return;
         }
@@ -95,10 +115,25 @@ export function startCloudAudioRecording(
           } else if (res.available && !res.transcript && callbacks.onNoSpeech) {
             callbacks.onNoSpeech();
           } else {
-            callbacks.onError(res.notice || "Could not transcribe audio. Try typing below.");
+            callbacks.onError(
+              res.notice ||
+                pickRecNotice(
+                  language,
+                  "Could not transcribe audio. Try typing below.",
+                  "आवाज़ समझ नहीं आई। कृपया नीचे टाइप करें।",
+                  "మాట స్పష్టంగా అర్థం కాలేదు. కింద టైప్ చేయగలరు."
+                )
+            );
           }
         } catch {
-          callbacks.onError("Could not transcribe audio. Try speaking again or typing below.");
+          callbacks.onError(
+            pickRecNotice(
+              language,
+              "Could not transcribe audio. Try speaking again or typing below.",
+              "आवाज़ नहीं पढ़ सके। फिर से बोलें या नीचे टाइप करें।",
+              "ఆడియో అర్థం కాలేదు. మళ్ళీ చెప్పండి లేదా కింద టైప్ చేయండి."
+            )
+          );
         }
       };
 
@@ -169,7 +204,14 @@ export function startCloudAudioRecording(
     })
     .catch(() => {
       callbacks.onListeningChange(false);
-      callbacks.onError("Microphone permission denied. Tap a quick phrase or type below.");
+      callbacks.onError(
+        pickRecNotice(
+          language,
+          "Microphone permission denied. Tap a quick phrase or type below.",
+          "माइक की अनुमति नहीं मिली। नीचे टाइप करें या उदाहरण चुनें।",
+          "మైక్ అనుమతి లేదు. కింద టైప్ చేయండి లేదా ఉదాహరణ నొక్కండి."
+        )
+      );
       return null;
     });
 }

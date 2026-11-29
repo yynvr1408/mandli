@@ -161,7 +161,11 @@ export const VoiceAssistantPage: React.FC<Props> = ({
           reminder: null,
           idempotent_replay: false,
           extractor_mode: "offline_browser_local_parser",
-          llm_notice: "Offline mode — saved entries sync automatically when connected.",
+          llm_notice: activeLang.startsWith("te")
+            ? "ఆఫ్లైన్ మోడ్ — నెట్ వచ్చినప్పుడు ఆటోమేటిక్‌గా సింక్ అవుతుంది."
+            : activeLang.startsWith("hi")
+              ? "ऑफ़लाइन मोड — इंटरनेट आने पर अपने आप सिंक होगा।"
+              : "Offline mode — saved entries sync automatically when connected.",
         });
         pushHistory(trimmed, offlineQaMsg);
         void speakAndNote(offlineQaMsg, activeLang);
@@ -187,7 +191,11 @@ export const VoiceAssistantPage: React.FC<Props> = ({
           reminder: null,
           idempotent_replay: false,
           extractor_mode: "offline_browser_local_parser",
-          llm_notice: "Offline mode — saved entries sync automatically when connected.",
+          llm_notice: activeLang.startsWith("te")
+            ? "ఆఫ్లైన్ మోడ్ — నెట్ వచ్చినప్పుడు ఆటోమేటిక్‌గా సింక్ అవుతుంది."
+            : activeLang.startsWith("hi")
+              ? "ऑफ़लाइन मोड — इंटरनेट आने पर अपने आप सिंक होगा।"
+              : "Offline mode — saved entries sync automatically when connected.",
         });
         pushHistory(trimmed, msg);
         return;
@@ -214,7 +222,11 @@ export const VoiceAssistantPage: React.FC<Props> = ({
         reminder: null,
         idempotent_replay: false,
         extractor_mode: "offline_browser_local_parser",
-        llm_notice: "Offline mode — saved on this device until connected.",
+        llm_notice: activeLang.startsWith("te")
+          ? "ఆఫ్లైన్ మోడ్ — నెట్ వచ్చే వరకు ఈ ఫోన్‌లోనే సేవ్ అవుతుంది."
+          : activeLang.startsWith("hi")
+            ? "ऑफ़लाइन मोड — नेटवर्क आने तक इस फोन में सुरक्षित।"
+            : "Offline mode — saved on this device until connected.",
       });
       pushHistory(trimmed, readback);
       void speakAndNote(readback, activeLang);
@@ -395,17 +407,23 @@ export const VoiceAssistantPage: React.FC<Props> = ({
     }
   };
 
+  const pickVoiceText = (en: string, hi: string, te: string) => {
+    if (language.startsWith("te")) return te;
+    if (language.startsWith("hi")) return hi;
+    return en;
+  };
+
   const activeInputStatus = !isOnline
-    ? "Offline Entry"
+    ? pickVoiceText("Offline Entry", "ऑफ़लाइन एंट्री", "ఆఫ్లైన్ నమోదు")
     : processingMode === "offline"
-      ? "Offline Mode"
+      ? pickVoiceText("Offline Mode", "ऑफ़लाइन मोड", "ఆఫ్లైన్ మోడ్")
       : externalDictation
-        ? "Keyboard Voice Typing"
+        ? pickVoiceText("Keyboard Voice Typing", "कीबोर्ड वॉइस टाइपिंग", "కీబోర్డ్ వాయిస్ టైపింగ్")
         : isListening
-          ? "Listening..."
+          ? t.listening
           : sttSupported
-            ? "Mic Ready"
-            : "Type or Tap Sample";
+            ? pickVoiceText("Mic Ready", "माइक तैयार", "మైక్ సిద్ధం")
+            : pickVoiceText("Type or Tap Sample", "टाइप करें या उदाहरण चुनें", "టైప్ చేయండి లేదా ఉదాహరణ నొక్కండి");
 
   return (
     <div className="space-y-6">
@@ -423,7 +441,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({
           className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-primary-container transition-colors"
         >
           <Maximize2 className="h-4 w-4" />
-          Voice-Only Fullscreen
+          {pickVoiceText("Voice-Only Fullscreen", "पूरा वॉइस मोड", "పూర్తి వాయిస్ స్క్రీన్")}
         </button>
       </div>
 
@@ -433,7 +451,9 @@ export const VoiceAssistantPage: React.FC<Props> = ({
           <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 shadow-sm space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
-                <label className="block text-xs font-bold text-on-surface-variant mb-1">Language</label>
+                <label className="block text-xs font-bold text-on-surface-variant mb-1">
+                  {pickVoiceText("Language", "भाषा", "భాష")}
+                </label>
                 <select
                   value={language}
                   onChange={(e) => {
@@ -462,20 +482,30 @@ export const VoiceAssistantPage: React.FC<Props> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-on-surface-variant mb-1">Processing Mode</label>
+                <label className="block text-xs font-bold text-on-surface-variant mb-1">
+                  {pickVoiceText("Processing Mode", "प्रोसेसिंग मोड", "పనిచేసే విధానం")}
+                </label>
                 <select
                   value={processingMode}
                   onChange={(e) => setProcessingMode(e.target.value as ProcessingMode)}
                   className="w-full rounded-xl border border-outline-variant bg-surface-low px-3 py-2.5 text-sm font-bold text-on-surface"
                 >
-                  <option value="automatic">Automatic (Recommended)</option>
-                  <option value="online">Online Voice</option>
-                  <option value="offline">Offline / Local Queue</option>
+                  <option value="automatic">
+                    {pickVoiceText("Automatic (Recommended)", "स्वचालित (सुझाव)", "ఆటోమేటిక్ (సిఫార్సు)")}
+                  </option>
+                  <option value="online">
+                    {pickVoiceText("Online Voice", "ऑनलाइन वॉइस", "ఆన్‌లైన్ వాయిస్")}
+                  </option>
+                  <option value="offline">
+                    {pickVoiceText("Offline / Local Queue", "ऑफ़लाइन / लोकल क्यू", "ఆఫ్లైన్ / లోకల్ క్యూ")}
+                  </option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-on-surface-variant mb-1">Input Status</label>
+                <label className="block text-xs font-bold text-on-surface-variant mb-1">
+                  {pickVoiceText("Input Status", "माइक स्थिति", "ఇన్‌పుట్ స్థితి")}
+                </label>
                 <div className="rounded-xl border border-secondary/30 bg-secondary-container/40 px-3 py-2.5 text-xs font-extrabold text-primary truncate">
                   {activeInputStatus}
                 </div>
@@ -497,7 +527,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({
               >
                 {isListening ? <MicOff className="h-7 w-7" /> : <Mic className="h-7 w-7" />}
                 <span className="mt-1 text-[10px] font-extrabold uppercase">
-                  {isListening ? "Stop" : "Speak"}
+                  {isListening ? pickVoiceText("Stop", "रोकें", "ఆపు") : t.speakNow}
                 </span>
               </button>
 
@@ -556,7 +586,11 @@ export const VoiceAssistantPage: React.FC<Props> = ({
             <div className="pt-1 border-t border-outline-variant/30">
               <div className="flex items-center gap-1.5 text-xs font-bold text-on-surface-variant mb-2">
                 <ListChecks className="h-3.5 w-3.5 text-primary" />
-                Sample commands (English, हिन्दी, తెలుగు):
+                {pickVoiceText(
+                  "Sample commands (English, हिन्दी, తెలుగు):",
+                  "तुरंत बोलें या चुनें (English, हिन्दी, తెలుగు):",
+                  "నమూనా వాక్యాలు (English, हिन्दी, తెలుగు):"
+                )}
               </div>
               <div className="flex flex-wrap gap-2">
                 {samples.map((s) => (

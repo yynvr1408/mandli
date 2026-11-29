@@ -5,6 +5,7 @@ import '../../core/i18n/speech_formatter.dart';
 import '../../core/models/mandli_models.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/mandli_theme.dart';
+import '../../services/voice/intention_controller.dart';
 import '../shared/mandli_widgets.dart';
 
 class CustomersScreen extends ConsumerStatefulWidget {
@@ -35,10 +36,19 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
     try {
       final list = await ref.read(apiClientProvider).getCustomers();
       if (!mounted) return;
+      final session = ref.read(appSessionProvider);
+      final repo = ref.read(languageRepoProvider);
       setState(() {
         _customers = list;
         _loading = false;
       });
+      ref.read(appSessionProvider.notifier).publishIntention(
+            IntentionBuilders.customers(
+              repo: repo,
+              uiLocale: session.uiLocale,
+              customers: list,
+            ),
+          );
     } catch (e) {
       if (!mounted) return;
       setState(() {

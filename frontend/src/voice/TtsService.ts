@@ -121,17 +121,44 @@ export function warmUpBrowserVoices(): void {
   }
 }
 
+const INDIAN_VOICE_NAME_HINTS = [
+  "india",
+  "indian",
+  "neerja",
+  "prabhat",
+  "heera",
+  "ravi",
+  "rishi",
+  "veena",
+  "lekha",
+  "shruti",
+  "mohan",
+  "swara",
+  "madhur",
+  "kalpana",
+  "hemant",
+  "kavya",
+  "vani",
+  "chitra",
+  "valluvar",
+  "kanya",
+];
+
 function scoreBrowserVoice(voice: SpeechSynthesisVoice, target: string, prefix: string): number {
   const vLang = voice.lang.replace(/_/g, "-").toLowerCase();
   const vName = voice.name.toLowerCase();
   if (vLang !== target && !vLang.startsWith(prefix)) return -1;
 
-  let score = vLang === target ? 40 : 20;
+  const isIndianLocale = vLang === "en-in" || vLang === "hi-in" || vLang === "te-in" || vLang.endsWith("-in");
+  const isIndianNamed = INDIAN_VOICE_NAME_HINTS.some((hint) => vName.includes(hint));
+
+  let score = vLang === target ? 120 : 20;
+  if (isIndianLocale) score += 80;
+  if (isIndianNamed) score += 35;
   if (vName.includes("natural") || vName.includes("neural") || vName.includes("online")) score += 30;
-  if (vName.includes("google")) score += 25;
-  if (vName.includes("shruti") || vName.includes("mohan") || vName.includes("swara") || vName.includes("madhur")) score += 15;
-  if (vName.includes("microsoft")) score += 5;
-  if (vName.includes("espeak")) score -= 50;
+  if (vName.includes("google")) score += 20;
+  if (vName.includes("microsoft")) score += 10;
+  if (vName.includes("espeak")) score -= 80;
   return score;
 }
 

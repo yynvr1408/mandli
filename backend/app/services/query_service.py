@@ -85,7 +85,7 @@ def answer_spoken_query(
                 language,
                 en="All customer accounts are settled.",
                 hi="सभी ग्राहकों का हिसाब चुकता है।",
-                te="కస్టమర్లందరి ఖాతాలు సెటిల్ అయ్యాయి.",
+                te="కస్టమర్లందరి బాకీలు పూర్తిగా తీరిపోయాయి.",
             )
         else:
             names_en = ", ".join(f"{d.name} ({format_inr(d.outstanding_paise)})" for d in debtors[:3])
@@ -150,7 +150,7 @@ def answer_spoken_query(
                 language,
                 en=f"Today's total sales are {format_inr(summary.total_sales_paise)} ({format_inr(summary.cash_sales_paise)} cash and {format_inr(summary.credit_given_paise)} credit).",
                 hi=f"आज की कुल बिक्री {format_inr(summary.total_sales_paise)} है, इसमें नकद {format_inr(summary.cash_sales_paise)} और उधार {format_inr(summary.credit_given_paise)} है।",
-                te=f"ఈరోజు మొత్తం అమ్మకాలు {format_inr(summary.total_sales_paise)}, అందులో నగదు {format_inr(summary.cash_sales_paise)}, అప్పు {format_inr(summary.credit_given_paise)}.",
+                te=f"ఈరోజు మొత్తం అమ్మకాలు {format_inr(summary.total_sales_paise)}, అందులో నగదు {format_inr(summary.cash_sales_paise)}, బాకీ {format_inr(summary.credit_given_paise)}.",
             )
         elif intent == "query_daily_expenses":
             msg = _localize(

@@ -8,6 +8,7 @@ import '../../core/i18n/speech_formatter.dart';
 import '../../core/models/mandli_models.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/mandli_theme.dart';
+import '../../services/voice/intention_controller.dart';
 import '../shared/mandli_widgets.dart';
 
 class ReportsScreen extends ConsumerStatefulWidget {
@@ -43,11 +44,24 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         api.reconcileLedger(),
       ]);
       if (!mounted) return;
+      final session = ref.read(appSessionProvider);
+      final repo = ref.read(languageRepoProvider);
+      final summary = results[0] as DailySummary;
+      final reconcile = results[1] as Map<String, dynamic>;
+      final isReconciled = (reconcile['is_reconciled'] ?? reconcile['all_match']) == true;
       setState(() {
-        _summary = results[0] as DailySummary;
-        _reconcile = results[1] as Map<String, dynamic>;
+        _summary = summary;
+        _reconcile = reconcile;
         _loading = false;
       });
+      ref.read(appSessionProvider.notifier).publishIntention(
+            IntentionBuilders.reports(
+              repo: repo,
+              uiLocale: session.uiLocale,
+              summary: summary,
+              isReconciled: isReconciled,
+            ),
+          );
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -69,7 +83,9 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   Widget build(BuildContext context) {
     final session = ref.watch(appSessionProvider);
     final pack = ref.watch(languageRepoProvider).packFor(session.uiLocale);
-    final matched = _reconcile?['all_match'] as bool? ?? true;
+    final matched = _reconcile == null
+        ? true
+        : ((_reconcile?['is_reconciled'] ?? _reconcile?['all_match']) == true);
 
     return RefreshIndicator(
       onRefresh: _load,

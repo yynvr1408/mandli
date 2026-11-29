@@ -141,9 +141,34 @@ class NativeAudioTransportBackend implements AudioTransportBackend {
           final name = (item['name'] ?? '').toString();
           final vLocale = (item['locale'] ?? '').toString().replaceAll('_', '-').toLowerCase();
           if (vLocale != target && !vLocale.startsWith(prefix)) continue;
-          var score = vLocale == target ? 40 : 20;
           final lowerName = name.toLowerCase();
-          if (lowerName.contains('network') || lowerName.contains('natural') || lowerName.contains('google')) score += 25;
+          final isIndianLocale =
+              vLocale == 'en-in' || vLocale == 'hi-in' || vLocale == 'te-in' || vLocale.endsWith('-in');
+          const indianHints = <String>[
+            'india',
+            'indian',
+            'neerja',
+            'prabhat',
+            'heera',
+            'ravi',
+            'rishi',
+            'veena',
+            'lekha',
+            'shruti',
+            'mohan',
+            'swara',
+            'madhur',
+            'te-in-x-',
+            'hi-in-x-',
+            'en-in-x-',
+          ];
+          var score = vLocale == target ? 120 : 20;
+          if (isIndianLocale) score += 80;
+          if (indianHints.any(lowerName.contains)) score += 35;
+          if (lowerName.contains('network') || lowerName.contains('natural') || lowerName.contains('neural') || lowerName.contains('google')) {
+            score += 25;
+          }
+          if (lowerName.contains('espeak')) score -= 80;
           if (score > bestScore) {
             bestScore = score;
             bestVoice = {'name': name, 'locale': (item['locale'] ?? locale).toString()};

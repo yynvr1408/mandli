@@ -15,13 +15,13 @@ def _build_draft_text(shop_name: str, customer_name: str, outstanding_paise: int
     amount_str = format_inr(outstanding_paise)
     if language.startswith("hi"):
         return (
-            f"नमस्ते {customer_name} जी, {shop_name} की तरफ से विनम्र अनुस्मारक: "
-            f"आपका कुल उधार {amount_str} बाकी है। कृपया सुविधा अनुसार भुगतान करें। धन्यवाद!"
+            f"नमस्ते {customer_name} जी, {shop_name} से याद दिलाना था: "
+            f"आपका कुल {amount_str} उधार बाकी है। कृपया सुविधा अनुसार भुगतान कर दें। धन्यवाद!"
         )
     if language.startswith("te"):
         return (
-            f"నమస్కారం {customer_name} గారు, {shop_name} నుండి వినయపూర్వక రిమైండర్: "
-            f"మీ బాకీ మొత్తం {amount_str} ఉంది. వీలున్నప్పుడు చెల్లించగలరు. ధన్యవాదాలు!"
+            f"నమస్కారం {customer_name} గారు, {shop_name} నుండి చిన్న గుర్తు: "
+            f"మీ బాకీ {amount_str} ఉంది. వీలున్నప్పుడు చెల్లించగలరు. ధన్యవాదాలు!"
         )
     return (
         f"Namaste {customer_name}, friendly payment reminder from {shop_name}: "

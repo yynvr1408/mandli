@@ -6,6 +6,7 @@ import '../../core/models/mandli_models.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/mandli_theme.dart';
 import '../../services/voice/audio_output_bus.dart';
+import '../../services/voice/intention_controller.dart';
 import '../shared/mandli_widgets.dart';
 
 class UpiAlertsScreen extends ConsumerStatefulWidget {
@@ -42,7 +43,8 @@ class _UpiAlertsScreenState extends ConsumerState<UpiAlertsScreen> {
     });
     try {
       final session = ref.read(appSessionProvider);
-      final voiceLang = ref.read(languageRepoProvider).voiceLocaleFor(session.uiLocale);
+      final repo = ref.read(languageRepoProvider);
+      final voiceLang = repo.voiceLocaleFor(session.uiLocale);
       final ov = await ref.read(apiClientProvider).getPaymentsOverview(language: voiceLang);
       if (!mounted) return;
       _upiCtrl.text = ov.account.upiId;
@@ -51,6 +53,13 @@ class _UpiAlertsScreenState extends ConsumerState<UpiAlertsScreen> {
         _soundboxEnabled = ov.account.soundboxEnabled;
         _loading = false;
       });
+      ref.read(appSessionProvider.notifier).publishIntention(
+            IntentionBuilders.upiAlerts(
+              repo: repo,
+              uiLocale: session.uiLocale,
+              events: ov.events,
+            ),
+          );
     } catch (e) {
       if (!mounted) return;
       setState(() {
