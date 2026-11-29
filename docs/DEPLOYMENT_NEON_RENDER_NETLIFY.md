@@ -25,12 +25,9 @@ This setup deploys Mandli cleanly across three fast, free-tier-friendly platform
 ## Step 2 — Deploy FastAPI Backend on Render
 
 1. Push this repository to GitHub (already configured at `main`).
-2. In **Render Dashboard** (`https://dashboard.render.com`), click **New +** -> **Blueprint** (auto-reads [`render.yaml`](../render.yaml)), or create a **Web Service** manually with:
-   - **Root Directory:** `backend`
-   - **Runtime:** Python `3.12` (`PYTHON_VERSION=3.12.8`)
-   - **Build Command:** `pip install -r requirements.txt`
-   - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-   - **Health Check Path:** `/api/v1/health`
+2. In **Render Dashboard** (`https://dashboard.render.com`), you have two easy options:
+   - **Option A — Root Repo Web Service (Default Docker, Zero Root Directory needed):** Click **New +** -> **Web Service** -> connect `yynvr1408/mandli` -> leave **Root Directory** blank and let Render build from the root [`Dockerfile`](../Dockerfile) (`$PORT`-aware).
+   - **Option B — Blueprint (`render.yaml`) or Manual Python Runtime:** Click **New +** -> **Blueprint** (auto-reads [`render.yaml`](../render.yaml)), or create a **Web Service** manually with **Root Directory:** `backend`, **Runtime:** Python `3.12`, **Build Command:** `pip install -r requirements.txt`, **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, **Health Check Path:** `/api/v1/health`.
 3. Set Environment Variables on Render:
    - **`DATABASE_URL`** = *(paste your Neon pooled connection string)*
    - **`AUTO_SEED_DEMO`** = `true`

@@ -43,6 +43,16 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.include_router(api_router, prefix=settings.api_prefix)
+
+    @app.get("/", tags=["system"])
+    def root_status() -> dict[str, str]:
+        return {
+            "service": settings.app_name,
+            "version": settings.app_version,
+            "status": "ok",
+            "health": f"{settings.api_prefix}/health",
+        }
+
     return app
 
 
