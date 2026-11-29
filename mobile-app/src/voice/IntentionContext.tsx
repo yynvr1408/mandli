@@ -6,7 +6,13 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { hasAudioGestureUnlocked, registerAudioUnlockListener, speakSmart, stopSpeaking } from "./TtsService";
+import {
+  hasAudioGestureUnlocked,
+  registerAudioUnlockListener,
+  speakSmart,
+  stopSpeaking,
+  subscribeAutoVoicePreempt,
+} from "./TtsService";
 
 export interface ScreenIntentionPayload {
   route: string;
@@ -32,7 +38,8 @@ interface IntentionContextValue {
 }
 
 const STORAGE_KEY = "mandli_auto_voice_guide";
-const ROUTE_TTS_DEBOUNCE_MS = 180;
+const ROUTE_TTS_DEBOUNCE_MS = 220;
+const FIRST_GESTURE_GRACE_MS = 90;
 
 const IntentionContext = createContext<IntentionContextValue | null>(null);
 
@@ -50,39 +57,71 @@ export const IntentionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const lastSpokenSignatureRef = useRef<string>("");
   const debounceTimerRef = useRef<number | null>(null);
+  const gestureGraceTimerRef = useRef<number | null>(null);
   const pendingGesturePayloadRef = useRef<ScreenIntentionPayload | null>(null);
   const autoVoiceRef = useRef(autoVoiceEnabled);
   autoVoiceRef.current = autoVoiceEnabled;
 
-  const cancelPendingDebounce = useCallback(() => {
-    if (debounceTimerRef.current !== null && typeof window !== "undefined") {
+  const cancelPendingTimers = useCallback(() => {
+    if (typeof window === "undefined") return;
+    if (debounceTimerRef.current !== null) {
       window.clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = null;
     }
+    if (gestureGraceTimerRef.current !== null) {
+      window.clearTimeout(gestureGraceTimerRef.current);
+      gestureGraceTimerRef.current = null;
+    }
   }, []);
 
-  const playPayload = useCallback((payload: ScreenIntentionPayload) => {
-    stopSpeaking();
-    setIsSpeaking(true);
-    void speakSmart(payload.spokenText, payload.voiceLocale, navigator.onLine, () => {
+  const playPayload = useCallback(
+    (payload: ScreenIntentionPayload, source: "auto_intention" | "user" = "auto_intention") => {
+      stopSpeaking();
+      setIsSpeaking(true);
+      void speakSmart(
+        payload.spokenText,
+        payload.voiceLocale,
+        navigator.onLine,
+        () => {
+          setIsSpeaking(false);
+        },
+        { source }
+      ).then((res) => {
+        if (!res.spoken) {
+          setIsSpeaking(false);
+        }
+      });
+    },
+    []
+  );
+
+  // If the user explicitly clicks any voice button (e.g. "Hear Hisaab"), immediately
+  // cancel queued auto-voice so two voices never play back-to-back or overlap.
+  useEffect(() => {
+    return subscribeAutoVoicePreempt(() => {
+      cancelPendingTimers();
+      pendingGesturePayloadRef.current = null;
       setIsSpeaking(false);
-    }).then((res) => {
-      if (!res.spoken) {
-        setIsSpeaking(false);
-      }
     });
-  }, []);
+  }, [cancelPendingTimers]);
 
   useEffect(() => {
     return registerAudioUnlockListener(() => {
       const deferred = pendingGesturePayloadRef.current;
-      if (deferred && autoVoiceRef.current) {
-        pendingGesturePayloadRef.current = null;
-        const fullKey = `${deferred.route}::${deferred.signature}::${deferred.voiceLocale}`;
-        if (lastSpokenSignatureRef.current !== fullKey) {
-          lastSpokenSignatureRef.current = fullKey;
-          playPayload(deferred);
-        }
+      if (deferred && autoVoiceRef.current && typeof window !== "undefined") {
+        // Delay slightly so if the unlocking click itself was a manual speech button
+        // ("Hear Hisaab", mic, etc.), its onClick preempts auto-intention cleanly.
+        gestureGraceTimerRef.current = window.setTimeout(() => {
+          gestureGraceTimerRef.current = null;
+          const payloadToSpeak = pendingGesturePayloadRef.current;
+          pendingGesturePayloadRef.current = null;
+          if (!payloadToSpeak || !autoVoiceRef.current) return;
+          const fullKey = `${payloadToSpeak.route}::${payloadToSpeak.signature}::${payloadToSpeak.voiceLocale}`;
+          if (lastSpokenSignatureRef.current !== fullKey) {
+            lastSpokenSignatureRef.current = fullKey;
+            playPayload(payloadToSpeak, "auto_intention");
+          }
+        }, FIRST_GESTURE_GRACE_MS);
       }
     });
   }, [playPayload]);
@@ -96,24 +135,23 @@ export const IntentionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       if (!hasAudioGestureUnlocked()) {
-        // Hold initial pre-interaction voice-out safely until the user clicks or taps once
         pendingGesturePayloadRef.current = payload;
         return;
       }
 
       pendingGesturePayloadRef.current = null;
-      cancelPendingDebounce();
+      cancelPendingTimers();
       debounceTimerRef.current = window.setTimeout(() => {
         debounceTimerRef.current = null;
         lastSpokenSignatureRef.current = fullKey;
-        playPayload(payload);
+        playPayload(payload, "auto_intention");
       }, ROUTE_TTS_DEBOUNCE_MS);
     },
-    [autoVoiceEnabled, cancelPendingDebounce, playPayload]
+    [autoVoiceEnabled, cancelPendingTimers, playPayload]
   );
 
   const toggleAutoVoice = useCallback(() => {
-    cancelPendingDebounce();
+    cancelPendingTimers();
     setAutoVoiceEnabled((prev) => {
       const next = !prev;
       try {
@@ -126,35 +164,35 @@ export const IntentionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         stopSpeaking();
         setIsSpeaking(false);
       } else if (current) {
-        playPayload(current);
+        playPayload(current, "user");
       }
       return next;
     });
-  }, [cancelPendingDebounce, current, playPayload]);
+  }, [cancelPendingTimers, current, playPayload]);
 
   const replayCurrent = useCallback(() => {
-    cancelPendingDebounce();
+    cancelPendingTimers();
     pendingGesturePayloadRef.current = null;
     if (current) {
-      playPayload(current);
+      playPayload(current, "user");
     }
-  }, [cancelPendingDebounce, current, playPayload]);
+  }, [cancelPendingTimers, current, playPayload]);
 
   const clearIntention = useCallback(() => {
-    cancelPendingDebounce();
+    cancelPendingTimers();
     pendingGesturePayloadRef.current = null;
     stopSpeaking();
     setIsSpeaking(false);
     setCurrent(null);
     lastSpokenSignatureRef.current = "";
-  }, [cancelPendingDebounce]);
+  }, [cancelPendingTimers]);
 
   useEffect(() => {
     return () => {
-      cancelPendingDebounce();
+      cancelPendingTimers();
       stopSpeaking();
     };
-  }, [cancelPendingDebounce]);
+  }, [cancelPendingTimers]);
 
   return (
     <IntentionContext.Provider
@@ -176,7 +214,7 @@ export const IntentionProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 export function useIntentionGuide(): IntentionContextValue {
   const ctx = useContext(IntentionContext);
   if (!ctx) {
-    throw new Error("useIntentionGuide must be used inside IntentionProvider");
+    throw new Error("useIntentionGuide must be used within IntentionProvider");
   }
   return ctx;
 }

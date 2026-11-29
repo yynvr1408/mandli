@@ -32,7 +32,7 @@ import { playCancelTone, playPromptBeep, playSuccessChime } from "../voice/Earco
 import { useIntentionGuide } from "../voice/IntentionContext";
 import { buildSimpleCounterIntention } from "../voice/intentionBuilders";
 import { WebSpeechProvider } from "../voice/SpeechProvider";
-import { speakSmart, stopSpeaking } from "../voice/TtsService";
+import { preemptAutoVoice, speakSmart, stopSpeaking } from "../voice/TtsService";
 
 interface Props {
   isOnline: boolean;
@@ -92,6 +92,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
   const [summary, setSummary] = useState<DailySummary | null>(null);
   const [receiptTx, setReceiptTx] = useState<Transaction | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [hisaabBusy, setHisaabBusy] = useState(false);
 
   const webSpeechRef = useRef(new WebSpeechProvider());
   const cloudRecRef = useRef<CloudRecordingSession | null>(null);
@@ -345,6 +346,9 @@ export const SimpleCounterPage: React.FC<Props> = ({
   };
 
   const hearTodaysHisaab = async () => {
+    if (hisaabBusy) return;
+    preemptAutoVoice();
+    setHisaabBusy(true);
     setStatusNotice(null);
     try {
       const data = await mandliApi.getSpokenBriefing(language);
@@ -353,6 +357,8 @@ export const SimpleCounterPage: React.FC<Props> = ({
       setStatusNotice(data.briefing_text + (res.reason ? ` (${res.reason})` : ""));
     } catch {
       setStatusNotice("Could not load today's spoken briefing.");
+    } finally {
+      setHisaabBusy(false);
     }
   };
 
@@ -523,11 +529,12 @@ export const SimpleCounterPage: React.FC<Props> = ({
 
             <button
               type="button"
-              onClick={hearTodaysHisaab}
-              className="w-full inline-flex items-center justify-center gap-2.5 rounded-2xl bg-secondary-fixed px-5 py-3.5 text-base font-extrabold text-primary shadow-md hover:brightness-95 transition-all"
+              disabled={hisaabBusy}
+              onClick={() => void hearTodaysHisaab()}
+              className="w-full inline-flex items-center justify-center gap-2.5 rounded-2xl bg-secondary-fixed px-5 py-3.5 text-base font-extrabold text-primary shadow-md hover:brightness-95 disabled:opacity-60 transition-all"
             >
               <Volume2 className="h-5 w-5" />
-              {t.hearHisaab}
+              {hisaabBusy ? t.thinking : t.hearHisaab}
             </button>
           </div>
 

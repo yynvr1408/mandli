@@ -10,13 +10,37 @@ export interface TtsResult {
   blockedByAutoplay?: boolean;
 }
 
+export type SpeechSource = "user" | "auto_intention";
+
 let activeAudio: HTMLAudioElement | null = null;
 const clientAudioCache = new Map<string, { base64: string; mime: string; provider: string }>();
 let userGestureUnlocked = false;
 const unlockCallbacks = new Set<() => void>();
+const preemptListeners = new Set<() => void>();
+
+// Monotonic sequence guard so stale async /tts fetches can never play over newer speech.
+let speechSeq = 0;
+let activeController: AbortController | null = null;
+let activeOnEnd: (() => void) | null = null;
 
 export function hasAudioGestureUnlocked(): boolean {
   return userGestureUnlocked;
+}
+
+export function subscribeAutoVoicePreempt(cb: () => void): () => void {
+  preemptListeners.add(cb);
+  return () => {
+    preemptListeners.delete(cb);
+  };
+}
+
+/**
+ * Call synchronously when a user clicks a voice button (e.g. "Hear Hisaab")
+ * so queued auto-intention voice-outs yield immediately before async fetches start.
+ */
+export function preemptAutoVoice(): void {
+  preemptListeners.forEach((cb) => cb());
+  stopSpeaking();
 }
 
 export function registerAudioUnlockListener(cb: () => void): () => void {
@@ -48,12 +72,41 @@ let cloudTtsCapabilities = {
   elevenlabsTtsAvailable: false,
   elevenlabsTeluguAvailable: false,
 };
+let cloudCapsResolved = false;
+let cloudCapsInFlight: Promise<void> | null = null;
 
 export function configureCloudTtsCapabilities(caps: {
   elevenlabsTtsAvailable: boolean;
   elevenlabsTeluguAvailable: boolean;
 }): void {
   cloudTtsCapabilities = { ...caps };
+  cloudCapsResolved = true;
+}
+
+async function ensureCloudTtsCapabilities(): Promise<void> {
+  if (cloudCapsResolved) return;
+  if (!cloudCapsInFlight) {
+    cloudCapsInFlight = mandliApi
+      .getVoiceCapabilities()
+      .then((caps) => {
+        configureCloudTtsCapabilities({
+          elevenlabsTtsAvailable: Boolean(caps.elevenlabs_tts_available),
+          elevenlabsTeluguAvailable: Boolean(caps.elevenlabs_telugu_tts_available),
+        });
+      })
+      .catch(() => {
+        // Leave unresolved so next online attempt can retry if backend was waking
+      })
+      .finally(() => {
+        cloudCapsInFlight = null;
+      });
+  }
+  await Promise.race([
+    cloudCapsInFlight,
+    new Promise<void>((resolve) => {
+      setTimeout(resolve, 3500);
+    }),
+  ]);
 }
 
 export function warmUpBrowserVoices(): void {
@@ -74,15 +127,70 @@ export function detectBestVoice(locale: string): SpeechSynthesisVoice | null {
   const voices = window.speechSynthesis.getVoices();
   if (!voices.length) return null;
 
-  const exact = voices.find((v) => v.lang.toLowerCase() === locale.toLowerCase());
+  const target = locale.replace(/_/g, "-").toLowerCase();
+  const exact = voices.find((v) => v.lang.replace(/_/g, "-").toLowerCase() === target);
   if (exact) return exact;
 
-  const prefix = locale.split("-")[0].toLowerCase();
-  const prefixMatch = voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
+  const prefix = target.split("-")[0];
+  const prefixMatch = voices.find((v) =>
+    v.lang.replace(/_/g, "-").toLowerCase().startsWith(prefix)
+  );
   return prefixMatch || null;
 }
 
-export function speakText(text: string, locale: string, onEnd?: () => void): TtsResult {
+function stopActiveMediaOnly(): void {
+  if (activeController) {
+    try {
+      activeController.abort();
+    } catch {
+      // ignore abort errors
+    }
+    activeController = null;
+  }
+  if (activeAudio) {
+    try {
+      activeAudio.onended = null;
+      activeAudio.onerror = null;
+      activeAudio.pause();
+      activeAudio.src = "";
+    } catch {
+      // ignore
+    }
+    activeAudio = null;
+  }
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  if (activeOnEnd) {
+    const prevEnd = activeOnEnd;
+    activeOnEnd = null;
+    prevEnd();
+  }
+}
+
+function supersededResult(): TtsResult {
+  return {
+    spoken: false,
+    voiceName: null,
+    provider: "superseded",
+  };
+}
+
+export function speakText(
+  text: string,
+  locale: string,
+  onEnd?: () => void,
+  expectedSeq?: number
+): TtsResult {
+  const targetSeq = expectedSeq ?? ++speechSeq;
+  if (expectedSeq === undefined) {
+    stopActiveMediaOnly();
+  }
+  if (targetSeq !== speechSeq) {
+    onEnd?.();
+    return supersededResult();
+  }
+
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
     onEnd?.();
     return {
@@ -105,18 +213,22 @@ export function speakText(text: string, locale: string, onEnd?: () => void): Tts
   }
 
   try {
-    window.speechSynthesis.cancel();
+    stopActiveMediaOnly();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = locale;
     if (matchedVoice) {
       utter.voice = matchedVoice;
     }
-    // Brisk, clear pacing suited for fast-moving shop counters
     utter.rate = 1.08;
-    if (onEnd) {
-      utter.onend = () => onEnd();
-      utter.onerror = () => onEnd();
-    }
+    activeOnEnd = onEnd || null;
+    const finish = () => {
+      if (activeOnEnd === (onEnd || null)) {
+        activeOnEnd = null;
+      }
+      onEnd?.();
+    };
+    utter.onend = finish;
+    utter.onerror = finish;
     window.speechSynthesis.speak(utter);
     return {
       spoken: true,
@@ -124,6 +236,7 @@ export function speakText(text: string, locale: string, onEnd?: () => void): Tts
       provider: "browser_speech_synthesis",
     };
   } catch {
+    activeOnEnd = null;
     onEnd?.();
     return {
       spoken: false,
@@ -138,19 +251,29 @@ async function playCachedBase64Audio(
   base64: string,
   mime: string,
   provider: string,
+  mySeq: number,
   onEnd?: () => void
 ): Promise<TtsResult> {
+  if (mySeq !== speechSeq) {
+    onEnd?.();
+    return supersededResult();
+  }
+  stopActiveMediaOnly();
   const audio = new Audio(`data:${mime};base64,${base64}`);
   activeAudio = audio;
-  audio.onended = () => {
-    activeAudio = null;
+  activeOnEnd = onEnd || null;
+  const finish = () => {
+    if (activeAudio === audio) activeAudio = null;
+    if (activeOnEnd === (onEnd || null)) activeOnEnd = null;
     onEnd?.();
   };
-  audio.onerror = () => {
-    activeAudio = null;
-    onEnd?.();
-  };
+  audio.onended = finish;
+  audio.onerror = finish;
   await audio.play();
+  if (mySeq !== speechSeq) {
+    stopActiveMediaOnly();
+    return supersededResult();
+  }
   return {
     spoken: true,
     voiceName: provider,
@@ -160,38 +283,67 @@ async function playCachedBase64Audio(
 }
 
 /**
- * Ultra-fast Smart TTS:
- * 1. Plays cached audio clip in <1ms if already synthesized.
- * 2. Skips network round-trip in 0ms if ElevenLabs isn't configured for the requested locale.
- * 3. Uses ElevenLabs Flash v2.5 low-latency streaming endpoint when configured.
+ * Single-speaker Smart TTS:
+ * 1. Preempts queued auto-intention voices whenever a manual button speaks.
+ * 2. Aborts & discards stale in-flight ElevenLabs responses so two voices never overlap.
+ * 3. Plays cached clip in <1ms; awaits capabilities lazily if startup check hasn't settled yet.
  */
 export async function speakSmart(
   text: string,
   locale: string,
   isOnline: boolean,
-  onEnd?: () => void
+  onEnd?: () => void,
+  options?: { source?: SpeechSource }
 ): Promise<TtsResult> {
-  stopSpeaking();
-  const cacheKey = `${locale}::${text}`;
+  const source = options?.source ?? "user";
+  if (source !== "auto_intention") {
+    preemptListeners.forEach((cb) => cb());
+  }
 
+  const mySeq = ++speechSeq;
+  stopActiveMediaOnly();
+
+  const cacheKey = `${locale}::${text}`;
   const cached = clientAudioCache.get(cacheKey);
   if (cached) {
     try {
-      return await playCachedBase64Audio(cached.base64, cached.mime, cached.provider, onEnd);
+      return await playCachedBase64Audio(
+        cached.base64,
+        cached.mime,
+        cached.provider,
+        mySeq,
+        onEnd
+      );
     } catch {
-      // fall through
+      if (mySeq !== speechSeq) return supersededResult();
+    }
+  }
+
+  if (isOnline && !cloudCapsResolved) {
+    await ensureCloudTtsCapabilities();
+    if (mySeq !== speechSeq) {
+      onEnd?.();
+      return supersededResult();
     }
   }
 
   const isTelugu = locale.toLowerCase().startsWith("te");
   const canTryCloud =
     isOnline &&
-    cloudTtsCapabilities.elevenlabsTtsAvailable &&
-    (!isTelugu || cloudTtsCapabilities.elevenlabsTeluguAvailable);
+    (!cloudCapsResolved ||
+      (cloudTtsCapabilities.elevenlabsTtsAvailable &&
+        (!isTelugu || cloudTtsCapabilities.elevenlabsTeluguAvailable)));
 
   if (canTryCloud) {
+    const controller = new AbortController();
+    activeController = controller;
     try {
-      const cloudRes = await mandliApi.synthesizeSpeech(text, locale);
+      const cloudRes = await mandliApi.synthesizeSpeech(text, locale, controller.signal);
+      if (activeController === controller) activeController = null;
+      if (mySeq !== speechSeq) {
+        onEnd?.();
+        return supersededResult();
+      }
       if (cloudRes.available && cloudRes.audio_base64) {
         const mime = cloudRes.mime_type || "audio/mpeg";
         clientAudioCache.set(cacheKey, {
@@ -199,25 +351,32 @@ export async function speakSmart(
           mime,
           provider: cloudRes.provider,
         });
-        return await playCachedBase64Audio(cloudRes.audio_base64, mime, cloudRes.provider, onEnd);
+        return await playCachedBase64Audio(
+          cloudRes.audio_base64,
+          mime,
+          cloudRes.provider,
+          mySeq,
+          onEnd
+        );
       }
     } catch {
+      if (activeController === controller) activeController = null;
+      if (mySeq !== speechSeq) {
+        onEnd?.();
+        return supersededResult();
+      }
       // Fall back instantaneously to browser TTS
     }
   }
-  return speakText(text, locale, onEnd);
+
+  if (mySeq !== speechSeq) {
+    onEnd?.();
+    return supersededResult();
+  }
+  return speakText(text, locale, onEnd, mySeq);
 }
 
 export function stopSpeaking(): void {
-  if (activeAudio) {
-    try {
-      activeAudio.pause();
-      activeAudio = null;
-    } catch {
-      // ignore
-    }
-  }
-  if (typeof window !== "undefined" && "speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-  }
+  speechSeq += 1;
+  stopActiveMediaOnly();
 }

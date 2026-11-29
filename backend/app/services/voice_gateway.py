@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import logging
+import re
 from collections import OrderedDict
 from typing import Any, Dict, Tuple
 
@@ -14,6 +15,20 @@ logger = logging.getLogger("mandli.voice_gateway")
 # In-memory LRU audio cache so repeated confirmations/readbacks serve in <1ms
 _TTS_AUDIO_CACHE: "OrderedDict[Tuple[str, str, str, str], str]" = OrderedDict()
 _TTS_CACHE_MAX = 128
+
+_RUPEE_PATTERN = re.compile(r"₹\s*(\d+(?:,\d+)*(?:\.\d+)?)")
+
+
+def _normalize_spoken_currency(text: str, language: str) -> str:
+    """Convert '₹1,200' into natural spoken currency words so Indic TTS models read smoothly."""
+    lang = (language or "").lower()
+    if lang.startswith("te"):
+        unit = " రూపాయలు"
+    elif lang.startswith("hi"):
+        unit = " रुपये"
+    else:
+        unit = " rupees"
+    return _RUPEE_PATTERN.sub(lambda m: f"{m.group(1)}{unit}", text)
 
 
 def _lang_to_iso2(locale: str) -> str:
@@ -59,7 +74,7 @@ def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
             }
 
     voice_id = settings.elevenlabs_voice_id.strip() or "21m00Tcm4TlvDq8ikWAM"
-    clean_text = text[:600].strip()
+    clean_text = _normalize_spoken_currency(text, language)[:600].strip()
     cache_key = (voice_id, model_id, language, clean_text)
 
     if cache_key in _TTS_AUDIO_CACHE:
@@ -73,10 +88,13 @@ def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
             "notice": f"Served instantly from cache ({model_id}).",
         }
 
-    latency_qs = "?optimize_streaming_latency=4" if ("flash" in model_id or "turbo" in model_id) else ""
+    is_fast_model = "flash" in model_id or "turbo" in model_id
+    latency_qs = "?optimize_streaming_latency=4" if is_fast_model else ""
     url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}{latency_qs}"
+    # eleven_v3 Indic synthesis (Telugu) takes ~6-12s for full Hisaab briefings
+    req_timeout = httpx.Timeout(12.0 if is_fast_model else 25.0, connect=6.0)
     try:
-        with httpx.Client(timeout=httpx.Timeout(6.0)) as client:
+        with httpx.Client(timeout=req_timeout) as client:
             resp = client.post(
                 url,
                 headers={

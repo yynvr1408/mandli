@@ -115,7 +115,7 @@ export const mandliApi = {
       external_dictation_supported: string[];
       active_voice_languages: string[];
     }>("/api/v1/voice/capabilities"),
-  synthesizeSpeech: (text: string, language: string) =>
+  synthesizeSpeech: (text: string, language: string, signal?: AbortSignal) =>
     apiFetch<{
       available: boolean;
       provider: string;
@@ -125,6 +125,7 @@ export const mandliApi = {
     }>("/api/v1/voice/tts", {
       method: "POST",
       body: JSON.stringify({ text, language }),
+      signal,
     }),
   transcribeAudio: async (
     audioBlob: Blob,

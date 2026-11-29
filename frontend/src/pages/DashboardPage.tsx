@@ -26,7 +26,7 @@ import type { DailySummary, Transaction } from "../types/mandli";
 import { formatDateTime, formatINR, intentLabel } from "../utils/format";
 import { useIntentionGuide } from "../voice/IntentionContext";
 import { buildHomeIntention } from "../voice/intentionBuilders";
-import { speakSmart } from "../voice/TtsService";
+import { preemptAutoVoice, speakSmart } from "../voice/TtsService";
 
 interface Props {
   refreshTrigger: number;
@@ -50,6 +50,7 @@ export const DashboardPage: React.FC<Props> = ({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [briefingBanner, setBriefingBanner] = useState<string | null>(null);
+  const [hisaabBusy, setHisaabBusy] = useState(false);
   const [locHint, setLocHint] = useState<string | null>(null);
 
   const handleLocationAutoLang = async () => {
@@ -77,15 +78,20 @@ export const DashboardPage: React.FC<Props> = ({
   const dynamicMap = useDynamicTranslations(itemNamesToTranslate, uiLanguage);
 
   const hearHisaab = async () => {
+    if (hisaabBusy) return;
+    preemptAutoVoice();
+    setHisaabBusy(true);
     try {
       const data = await mandliApi.getSpokenBriefing(voiceLang);
       setBriefingBanner(data.briefing_text);
       const res = await speakSmart(data.briefing_text, voiceLang, navigator.onLine);
-      if (!res.spoken) {
-        setLocHint("Showing Hisaab on screen (voice audio unavailable on this browser).");
+      if (!res.spoken && res.provider !== "superseded") {
+        setLocHint(res.reason || "Showing Hisaab on screen (voice audio unavailable on this browser).");
       }
-    } catch {
-      // ignore
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load spoken Hisaab.");
+    } finally {
+      setHisaabBusy(false);
     }
   };
 
@@ -280,11 +286,12 @@ export const DashboardPage: React.FC<Props> = ({
             </Link>
             <button
               type="button"
-              onClick={hearHisaab}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white/15 border border-white/25 px-5 py-3.5 text-sm font-extrabold text-white hover:bg-white/25 transition-colors"
+              disabled={hisaabBusy}
+              onClick={() => void hearHisaab()}
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white/15 border border-white/25 px-5 py-3.5 text-sm font-extrabold text-white hover:bg-white/25 disabled:opacity-60 transition-colors"
             >
               <Volume2 className="h-4 w-4" />
-              {t.hearHisaab}
+              {hisaabBusy ? t.thinking : t.hearHisaab}
             </button>
             <Link
               to="/voice"
