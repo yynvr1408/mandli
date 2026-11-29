@@ -16,19 +16,50 @@ logger = logging.getLogger("mandli.voice_gateway")
 _TTS_AUDIO_CACHE: "OrderedDict[Tuple[str, str, str, str], str]" = OrderedDict()
 _TTS_CACHE_MAX = 128
 
-_RUPEE_PATTERN = re.compile(r"₹\s*(\d+(?:,\d+)*(?:\.\d+)?)")
+_RUPEE_PATTERN = re.compile(r"(?:₹|rs\.?|inr)\s*(\d+(?:,\d+)*(?:\.\d+)?)(?:\s*/-)?", re.IGNORECASE)
+_UNIT_PATTERNS = [
+    (re.compile(r"(\d+(?:\.\d+)?)\s*(?:kgs?|kilograms?)\b", re.IGNORECASE), (" kilograms", " किलो", " కిలోలు")),
+    (re.compile(r"(\d+(?:\.\d+)?)\s*(?:gms?|grams?)\b", re.IGNORECASE), (" grams", " ग्राम", " గ్రాములు")),
+    (re.compile(r"(\d+(?:\.\d+)?)\s*(?:ltrs?|litres?|liters?|l)\b", re.IGNORECASE), (" litres", " लीटर", " లీటర్లు")),
+    (re.compile(r"(\d+(?:\.\d+)?)\s*ml\b", re.IGNORECASE), (" millilitres", " मिलीलीटर", " మిల్లీలీటర్లు")),
+    (re.compile(r"(\d+(?:\.\d+)?)\s*(?:pcs|pieces?)\b", re.IGNORECASE), (" pieces", " पीस", " పీసులు")),
+    (re.compile(r"(\d+(?:\.\d+)?)\s*(?:pkts?|packets?)\b", re.IGNORECASE), (" packets", " पैकेट", " ప్యాకెట్లు")),
+    (re.compile(r"(\d+(?:\.\d+)?)\s*(?:doz|dozens?)\b", re.IGNORECASE), (" dozen", " दर्जन", " డజను")),
+]
 
 
 def _normalize_spoken_currency(text: str, language: str) -> str:
-    """Convert '₹1,200' into natural spoken currency words so Indic TTS models read smoothly."""
+    """Convert '₹1,200', 'Rs 500', and abbreviated units into natural spoken words."""
     lang = (language or "").lower()
-    if lang.startswith("te"):
-        unit = " రూపాయలు"
-    elif lang.startswith("hi"):
-        unit = " रुपये"
+    lang_idx = 2 if lang.startswith("te") else (1 if lang.startswith("hi") else 0)
+
+    def _replace_rupee(match: re.Match[str]) -> str:
+        num = match.group(1)
+        if lang_idx == 2:
+            return f"{num} రూపాయలు"
+        if lang_idx == 1:
+            return f"{num} रुपये"
+        return f"{num} {'rupee' if num == '1' else 'rupees'}"
+
+    out = _RUPEE_PATTERN.sub(_replace_rupee, text)
+    if lang_idx == 2:
+        out = re.sub(r"\bRs\.?\b", "రూపాయలు", out, flags=re.IGNORECASE)
+        out = out.replace(" & ", " మరియు ")
+    elif lang_idx == 1:
+        out = re.sub(r"\bRs\.?\b", "रुपये", out, flags=re.IGNORECASE)
+        out = out.replace(" & ", " और ")
     else:
-        unit = " rupees"
-    return _RUPEE_PATTERN.sub(lambda m: f"{m.group(1)}{unit}", text)
+        out = re.sub(r"\bRs\.?\b", "rupees", out, flags=re.IGNORECASE)
+        out = out.replace(" & ", " and ")
+
+    for pattern, labels in _UNIT_PATTERNS:
+        unit_word = labels[lang_idx]
+        out = pattern.sub(lambda m, u=unit_word: f"{m.group(1)}{u}", out)
+
+    out = re.sub(r"\s*[·•|]\s*", ", ", out)
+    out = out.replace("(", ", ").replace(")", "")
+    out = re.sub(r"\s*,\s*", ", ", out)
+    return re.sub(r"\s{2,}", " ", out).strip()
 
 
 def _lang_to_iso2(locale: str) -> str:

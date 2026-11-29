@@ -176,6 +176,47 @@ function supersededResult(): TtsResult {
   };
 }
 
+function formatTextForSpeech(text: string, locale: string): string {
+  const lang = (locale || "en-IN").toLowerCase();
+  const isTe = lang.startsWith("te");
+  const isHi = lang.startsWith("hi");
+
+  let out = text.replace(
+    /(?:₹|rs\.?|inr)\s*(\d+(?:,\d+)*(?:\.\d+)?)(?:\s*\/-)?/gi,
+    (_m, num: string) => {
+      if (isTe) return `${num} రూపాయలు`;
+      if (isHi) return `${num} रुपये`;
+      return `${num} ${num === "1" ? "rupee" : "rupees"}`;
+    }
+  );
+
+  const unitMap: Array<[RegExp, [string, string, string]]> = [
+    [/(\d+(?:\.\d+)?)\s*(?:kgs?|kilograms?)\b/gi, [" kilograms", " किलो", " కిలోలు"]],
+    [/(\d+(?:\.\d+)?)\s*(?:gms?|grams?)\b/gi, [" grams", " ग्राम", " గ్రాములు"]],
+    [/(\d+(?:\.\d+)?)\s*(?:ltrs?|litres?|liters?|l)\b/gi, [" litres", " लीटर", " లీటర్లు"]],
+    [/(\d+(?:\.\d+)?)\s*ml\b/gi, [" millilitres", " मिलीलीटर", " మిల్లీలీటర్లు"]],
+    [/(\d+(?:\.\d+)?)\s*(?:pcs|pieces?)\b/gi, [" pieces", " पीस", " పీసులు"]],
+    [/(\d+(?:\.\d+)?)\s*(?:pkts?|packets?)\b/gi, [" packets", " पैकेट", " ప్యాకెట్లు"]],
+    [/(\d+(?:\.\d+)?)\s*(?:doz|dozens?)\b/gi, [" dozen", " दर्जन", " డజను"]],
+  ];
+  const idx = isTe ? 2 : isHi ? 1 : 0;
+  for (const [pat, labels] of unitMap) {
+    out = out.replace(pat, (_m, qty: string) => `${qty}${labels[idx]}`);
+  }
+
+  out = out
+    .replace(/\bRs\.?\b/gi, isTe ? "రూపాయలు" : isHi ? "रुपये" : "rupees")
+    .replace(/\s*&\s*/g, isTe ? " మరియు " : isHi ? " और " : " and ")
+    .replace(/\bUPI\b/g, "U P I")
+    .replace(/\s*[·•|]\s*/g, ", ")
+    .replace(/\(/g, ", ")
+    .replace(/\)/g, "")
+    .replace(/\s*,\s*/g, ", ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return out;
+}
+
 export function speakText(
   text: string,
   locale: string,
@@ -214,12 +255,13 @@ export function speakText(
 
   try {
     stopActiveMediaOnly();
-    const utter = new SpeechSynthesisUtterance(text);
+    const spokenContent = formatTextForSpeech(text, locale);
+    const utter = new SpeechSynthesisUtterance(spokenContent);
     utter.lang = locale;
     if (matchedVoice) {
       utter.voice = matchedVoice;
     }
-    utter.rate = 1.08;
+    utter.rate = 0.98;
     activeOnEnd = onEnd || null;
     const finish = () => {
       if (activeOnEnd === (onEnd || null)) {

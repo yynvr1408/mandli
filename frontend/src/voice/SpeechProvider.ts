@@ -3,6 +3,7 @@ export type VoiceProviderState = "idle" | "listening" | "unavailable" | "error";
 export interface SpeechCallbacks {
   onInterim?: (text: string) => void;
   onFinal: (text: string, confidence: number | null) => void;
+  onNoSpeech?: () => void;
   onError: (message: string) => void;
   onStateChange?: (state: VoiceProviderState) => void;
 }
@@ -128,9 +129,15 @@ export class WebSpeechProvider implements SpeechRecognitionProvider {
     };
 
     rec.onerror = (event: any) => {
+      const errCode = event?.error || "unknown";
+      if (errCode === "no-speech" && callbacks.onNoSpeech) {
+        this.status = "idle";
+        callbacks.onStateChange?.("idle");
+        callbacks.onNoSpeech();
+        return;
+      }
       this.status = "error";
       callbacks.onStateChange?.("error");
-      const errCode = event?.error || "unknown";
       const humanMap: Record<string, string> = {
         "not-allowed": "Microphone permission denied. Allow mic access or type below.",
         "no-speech": "No speech heard. Tap Speak and talk clearly, or type below.",

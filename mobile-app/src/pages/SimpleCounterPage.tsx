@@ -13,6 +13,7 @@ import {
   Sparkles,
   Send,
   FileText,
+  X,
 } from "lucide-react";
 import { getActiveShopId, mandliApi } from "../api/client";
 import { enqueuePendingOperation, loadOfflineCatalog, parseOfflineCommand } from "../api/offlineSync";
@@ -47,6 +48,76 @@ const LANG_PILLS: Array<{ locale: LanguageLocale; label: string; yesWord: string
   { locale: "hi-IN", label: "हिन्दी", yesWord: "हाँ", noWord: "नहीं" },
   { locale: "en-IN", label: "English", yesWord: "Yes", noWord: "No" },
 ];
+
+const CLOSE_COMMAND_PHRASES = new Set([
+  "close",
+  "close voice",
+  "close mic",
+  "close microphone",
+  "close counter",
+  "stop listening",
+  "stop voice",
+  "stop mic",
+  "turn off mic",
+  "turn off voice",
+  "exit voice",
+  "done listening",
+  "bye",
+  "goodbye",
+  "बंद",
+  "बंद करो",
+  "बंद कर दो",
+  "माइक बंद",
+  "माइक बंद करो",
+  "वॉइस बंद",
+  "वॉइस बंद करो",
+  "आवाज बंद",
+  "आवाज़ बंद",
+  "आवाज बंद करो",
+  "बस बंद",
+  "बस बंद करो",
+  "क्लोज",
+  "क्लोज करो",
+  "క్లోజ్",
+  "క్లోజ్ చెయ్యి",
+  "క్లోజ్ చేయి",
+  "బంద్",
+  "బంద్ చెయ్యి",
+  "బంద్ చేయి",
+  "ఆపు",
+  "ఆపెయ్యి",
+  "ఆపేయండి",
+  "మైక్ ఆపు",
+  "మైక్ బంద్",
+  "మైక్ బంద్ చెయ్యి",
+  "వాయిస్ ఆపు",
+  "వాయిస్ క్లోజ్",
+]);
+
+function isCloseVoiceCommand(rawText: string): boolean {
+  const cleaned = rawText
+    .toLowerCase()
+    .replace(/[.,!?;:'"()।॥]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleaned) return false;
+  if (CLOSE_COMMAND_PHRASES.has(cleaned)) return true;
+  const words = cleaned.split(" ");
+  if (words.length <= 4) {
+    for (const phrase of CLOSE_COMMAND_PHRASES) {
+      if (cleaned === phrase || (phrase.length >= 5 && cleaned.endsWith(` ${phrase}`))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function getCloseAnnouncement(locale: LanguageLocale): string {
+  if (locale.startsWith("te")) return "వాయిస్ కౌంటర్ ఆపివేయబడింది.";
+  if (locale.startsWith("hi")) return "वॉइस काउंटर बंद किया गया।";
+  return "Voice counter closed.";
+}
 
 export const SimpleCounterPage: React.FC<Props> = ({
   isOnline,
@@ -83,6 +154,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
   }, [language, uiLanguage, publishIntention]);
 
   const [autoListenYesNo, setAutoListenYesNo] = useState(true);
+  const [handsFreeActive, setHandsFreeActive] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [transcript, setTranscript] = useState("");
@@ -96,6 +168,11 @@ export const SimpleCounterPage: React.FC<Props> = ({
 
   const webSpeechRef = useRef(new WebSpeechProvider());
   const cloudRecRef = useRef<CloudRecordingSession | null>(null);
+  const handsFreeActiveRef = useRef(false);
+  const autoListenRef = useRef(autoListenYesNo);
+  autoListenRef.current = autoListenYesNo;
+  const rearmTimerRef = useRef<number | null>(null);
+  const silentWaitCountRef = useRef(0);
   const sttSupported = useMemo(() => webSpeechRef.current.isSupported(), []);
 
   useEffect(() => {
@@ -105,35 +182,124 @@ export const SimpleCounterPage: React.FC<Props> = ({
       .catch(() => {});
   }, [refreshTrigger]);
 
+  const clearRearmTimer = useCallback(() => {
+    if (rearmTimerRef.current !== null && typeof window !== "undefined") {
+      window.clearTimeout(rearmTimerRef.current);
+      rearmTimerRef.current = null;
+    }
+  }, []);
+
+  const stopVoiceCapture = useCallback((discardAudio = false) => {
+    clearRearmTimer();
+    if (cloudRecRef.current) {
+      if (discardAudio) {
+        cloudRecRef.current.cancel();
+      } else {
+        cloudRecRef.current.stop();
+      }
+      cloudRecRef.current = null;
+    }
+    if (discardAudio) {
+      webSpeechRef.current.cancel();
+    } else {
+      webSpeechRef.current.stop();
+    }
+    setIsListening(false);
+  }, [clearRearmTimer]);
+
   useEffect(() => {
     return () => {
-      cloudRecRef.current?.stop();
+      handsFreeActiveRef.current = false;
+      clearRearmTimer();
+      cloudRecRef.current?.cancel();
       webSpeechRef.current.cancel();
       stopSpeaking();
     };
-  }, []);
+  }, [clearRearmTimer]);
 
   const activeLangMeta = LANG_PILLS.find((p) => p.locale === language) || LANG_PILLS[2];
 
+  const closeHandsFreeCounter = useCallback(
+    (announceVoice: boolean, langOverride?: LanguageLocale, customMessage?: string) => {
+      const targetLang = langOverride || language;
+      handsFreeActiveRef.current = false;
+      setHandsFreeActive(false);
+      silentWaitCountRef.current = 0;
+      stopVoiceCapture(true);
+      preemptAutoVoice();
+      playCancelTone();
+      const closedText = customMessage || getCloseAnnouncement(targetLang);
+      setStatusNotice(closedText);
+      if (announceVoice) {
+        void speakSmart(closedText, targetLang, isOnline);
+      }
+    },
+    [isOnline, language, stopVoiceCapture]
+  );
+
   const startVoiceCapture = useCallback(
-    (langOverride?: LanguageLocale) => {
+    (langOverride?: LanguageLocale, keepHandsFree = autoListenRef.current) => {
       const activeLang = langOverride || language;
+      clearRearmTimer();
       setStatusNotice(null);
+      if (keepHandsFree && autoListenRef.current) {
+        handsFreeActiveRef.current = true;
+        setHandsFreeActive(true);
+      }
+
+      const handleSilentTurn = () => {
+        setIsListening(false);
+        if (!handsFreeActiveRef.current) return;
+        silentWaitCountRef.current += 1;
+        if (silentWaitCountRef.current >= 5) {
+          closeHandsFreeCounter(
+            false,
+            activeLang,
+            activeLang.startsWith("te")
+              ? "మాటలు వినిపించలేదు — మైక్ ఆపబడింది. అవసరమైతే మళ్ళీ నొక్కండి."
+              : activeLang.startsWith("hi")
+                ? "कोई आवाज़ नहीं सुनी — माइक बंद किया गया। ज़रूरत पर फिर दबाएं।"
+                : "No speech heard for a while — mic closed. Tap Speak Now when ready."
+          );
+          return;
+        }
+        setStatusNotice(
+          activeLang.startsWith("te")
+            ? "హ్యాండ్స్-ఫ్రీ సిద్ధంగా ఉంది — మాట్లాడండి లేదా 'క్లోజ్' అని చెప్పండి."
+            : activeLang.startsWith("hi")
+              ? "हैंड्स-फ़्री चालू है — बोलें या बंद करने के लिए 'बंद करो' कहें।"
+              : "Listening hands-free — speak your entry or say 'Close' when done."
+        );
+        rearmTimerRef.current = window.setTimeout(() => {
+          rearmTimerRef.current = null;
+          if (handsFreeActiveRef.current) {
+            startVoiceCapture(activeLang, true);
+          }
+        }, 320);
+      };
 
       if (isOnline && cloudSttAvailable) {
         void startCloudAudioRecording(activeLang, {
           onListeningChange: (l) => setIsListening(l),
           onProcessingStart: () => setIsProcessing(true),
+          onNoSpeech: handleSilentTurn,
           onTranscript: async (txt) => {
+            silentWaitCountRef.current = 0;
             setTranscript(txt);
             setQuickText(txt);
             await runInterpret(txt, activeLang, "online_voice");
           },
           onError: (msg) => {
+            handsFreeActiveRef.current = false;
+            setHandsFreeActive(false);
             setStatusNotice(msg);
             setIsProcessing(false);
           },
         }).then((session) => {
+          if (!handsFreeActiveRef.current && autoListenRef.current && session && keepHandsFree) {
+            session.cancel();
+            return;
+          }
           cloudRecRef.current = session;
         });
         return;
@@ -142,30 +308,40 @@ export const SimpleCounterPage: React.FC<Props> = ({
       webSpeechRef.current.start(activeLang, {
         onStateChange: (s) => setIsListening(s === "listening"),
         onInterim: (txt) => setTranscript(txt),
+        onNoSpeech: handleSilentTurn,
         onFinal: (finalText, conf) => {
+          silentWaitCountRef.current = 0;
           setTranscript(finalText);
           setQuickText(finalText);
           void runInterpret(finalText, activeLang, "online_voice", conf);
         },
         onError: (msg) => {
+          handsFreeActiveRef.current = false;
+          setHandsFreeActive(false);
           setIsListening(false);
           setStatusNotice(msg);
         },
       });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [language, isOnline, cloudSttAvailable]
+    [language, isOnline, cloudSttAvailable, clearRearmTimer, closeHandsFreeCounter]
   );
 
-  const stopVoiceCapture = () => {
-    if (cloudRecRef.current) {
-      cloudRecRef.current.stop();
-      cloudRecRef.current = null;
-      return;
-    }
-    webSpeechRef.current.stop();
-    setIsListening(false);
-  };
+  const scheduleHandsFreeRearm = useCallback(
+    (targetLang: LanguageLocale) => {
+      if (!handsFreeActiveRef.current || !autoListenRef.current) return;
+      if (!(sttSupported || cloudSttAvailable) || !isOnline) return;
+      clearRearmTimer();
+      rearmTimerRef.current = window.setTimeout(() => {
+        rearmTimerRef.current = null;
+        if (handsFreeActiveRef.current && autoListenRef.current) {
+          playPromptBeep();
+          startVoiceCapture(targetLang, true);
+        }
+      }, 320);
+    },
+    [clearRearmTimer, cloudSttAvailable, isOnline, startVoiceCapture, sttSupported]
+  );
 
   const runInterpret = async (
     text: string,
@@ -175,6 +351,10 @@ export const SimpleCounterPage: React.FC<Props> = ({
   ) => {
     const trimmed = text.trim();
     if (!trimmed) return;
+    if (isCloseVoiceCommand(trimmed)) {
+      closeHandsFreeCounter(true, lang);
+      return;
+    }
     setIsProcessing(true);
     setStatusNotice(null);
 
@@ -248,15 +428,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
       }
 
       const spokenRes = await speakSmart(res.readback_text, res.language || lang, isOnline, () => {
-        if (
-          res.state === "awaiting_confirmation" &&
-          autoListenYesNo &&
-          (sttSupported || cloudSttAvailable) &&
-          isOnline
-        ) {
-          playPromptBeep();
-          startVoiceCapture((res.language as LanguageLocale) || lang);
-        }
+        scheduleHandsFreeRearm((res.language as LanguageLocale) || lang);
       });
       if (!spokenRes.spoken && spokenRes.reason) {
         setStatusNotice(spokenRes.reason);
@@ -270,7 +442,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
 
   const handleDecision = async (decision: "confirm" | "cancel") => {
     if (!pipeline) return;
-    stopVoiceCapture();
+    stopVoiceCapture(true);
     stopSpeaking();
     setIsProcessing(true);
     try {
@@ -339,7 +511,9 @@ export const SimpleCounterPage: React.FC<Props> = ({
       } else {
         playCancelTone();
       }
-      await speakSmart(res.response_text, res.language || language, isOnline);
+      await speakSmart(res.response_text, res.language || language, isOnline, () => {
+        scheduleHandsFreeRearm((res.language as LanguageLocale) || language);
+      });
     } finally {
       setIsProcessing(false);
     }
@@ -477,10 +651,20 @@ export const SimpleCounterPage: React.FC<Props> = ({
           <input
             type="checkbox"
             checked={autoListenYesNo}
-            onChange={(e) => setAutoListenYesNo(e.target.checked)}
+            onChange={(e) => {
+              const checked = e.target.checked;
+              setAutoListenYesNo(checked);
+              if (!checked && handsFreeActiveRef.current) {
+                closeHandsFreeCounter(false);
+              }
+            }}
             className="rounded border-outline-variant text-primary focus:ring-primary"
           />
-          Auto-listen Yes/No after readback
+          {language.startsWith("te")
+            ? "హ్యాండ్స్-ఫ్రీ మోడ్ ('క్లోజ్' అనే వరకు వినండి)"
+            : language.startsWith("hi")
+              ? "हैंड्स-फ़्री मोड ('बंद करो' कहने तक चालू)"
+              : "Hands-free continuous mode (waits until you say 'Close')"}
         </label>
       </div>
 
@@ -490,35 +674,69 @@ export const SimpleCounterPage: React.FC<Props> = ({
         <div className="md:col-span-6 space-y-5">
           <div className="rounded-3xl bg-gradient-to-b from-primary-deep to-primary p-6 md:p-8 text-center text-white shadow-xl space-y-5">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-secondary-fixed">
-                Zero-Reading Voice Counter
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+                  handsFreeActive || isListening
+                    ? "bg-secondary-fixed text-primary animate-pulse"
+                    : "bg-white/10 text-secondary-fixed"
+                }`}
+              >
+                {handsFreeActive || isListening
+                  ? language.startsWith("te")
+                    ? "హ్యాండ్స్-ఫ్రీ ఆన్ · ఆపడానికి 'క్లోజ్' చెప్పండి"
+                    : language.startsWith("hi")
+                      ? "हैंड्स-फ़्री चालू · रोकने के लिए 'बंद करो' कहें"
+                      : "Hands-Free Active · Say 'Close' to stop"
+                  : "Zero-Reading Voice Counter"}
               </span>
               <h1 className="mt-2 text-xl md:text-2xl font-display font-extrabold">
                 {isListening
                   ? t.listening
                   : isProcessing
                     ? t.thinking
-                    : t.tapAndSpeak}
+                    : handsFreeActive
+                      ? language.startsWith("te")
+                        ? "జవాబు పూర్తయ్యాక మైక్ మళ్ళీ ఆన్ అవుతుంది..."
+                        : language.startsWith("hi")
+                          ? "बोलने के बाद माइक फिर चालू रहेगा..."
+                          : "Hands-free session open — waiting for next voice..."
+                      : t.tapAndSpeak}
               </h1>
             </div>
 
-            <div className="flex justify-center py-2">
+            <div className="flex flex-col items-center justify-center gap-3 py-2">
               <button
                 type="button"
                 disabled={isProcessing}
-                onClick={() => (isListening ? stopVoiceCapture() : startVoiceCapture())}
+                onClick={() => (isListening ? stopVoiceCapture(false) : startVoiceCapture())}
                 className={`flex h-40 w-40 flex-col items-center justify-center rounded-full border-4 shadow-2xl transition-all active:scale-95 ${
                   isListening
                     ? "border-tertiary-fixed bg-tertiary-container animate-pulse"
                     : "border-secondary-fixed bg-gradient-to-br from-secondary to-primary-container hover:brightness-110"
                 }`}
-                aria-label={isListening ? t.cancel : t.speakNow}
+                aria-label={isListening ? t.save : t.speakNow}
               >
                 {isListening ? <MicOff className="h-12 w-12" /> : <Mic className="h-12 w-12" />}
-                <span className="mt-2 text-xs font-extrabold uppercase tracking-wider">
-                  {isListening ? t.close : t.speakNow}
+                <span className="mt-2 px-2 text-xs font-extrabold uppercase tracking-wider">
+                  {isListening ? t.listening : t.speakNow}
                 </span>
               </button>
+
+              {(isListening || handsFreeActive) && (
+                <button
+                  type="button"
+                  onClick={() => closeHandsFreeCounter(false)}
+                  data-testid="close-voice-control"
+                  className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/15 px-5 py-2 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-tertiary-container transition-colors"
+                >
+                  <X className="h-4 w-4" />
+                  {language.startsWith("te")
+                    ? `${t.close} · వాయిస్ ఆపు`
+                    : language.startsWith("hi")
+                      ? `${t.close} · माइक बंद`
+                      : `${t.close} Voice`}
+                </button>
+              )}
             </div>
 
             {transcript && (

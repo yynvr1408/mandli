@@ -2,12 +2,21 @@ import { mandliApi } from "../api/client";
 import { playPromptBeep } from "./Earcons";
 
 export interface CloudRecordingSession {
+  /** Stop recording and send captured audio to /api/v1/voice/transcribe */
   stop: () => void;
+  /** Cancel recording immediately and discard buffer without transcribing */
+  cancel: () => void;
 }
 
+const VAD_SAMPLE_INTERVAL_MS = 80;
+const VAD_BEEP_GRACE_MS = 280;
+const VAD_SILENCE_STOP_MS = 1200;
+const VAD_NO_SPEECH_TIMEOUT_MS = 8500;
+const VAD_MAX_UTTERANCE_MS = 22000;
+
 /**
- * Shared cloud audio recorder using MediaRecorder -> /api/v1/voice/transcribe
- * (ElevenLabs Scribe / Groq Whisper) for both Voice Counter and Voice Desk.
+ * Shared cloud audio recorder using MediaRecorder + Web Audio VAD (silence auto-stop)
+ * -> /api/v1/voice/transcribe (ElevenLabs Scribe / Groq Whisper).
  */
 export function startCloudAudioRecording(
   language: string,
@@ -15,6 +24,7 @@ export function startCloudAudioRecording(
     onListeningChange: (listening: boolean) => void;
     onProcessingStart: () => void;
     onTranscript: (text: string) => Promise<void> | void;
+    onNoSpeech?: () => void;
     onError: (message: string) => void;
   }
 ): Promise<CloudRecordingSession | null> {
@@ -28,20 +38,62 @@ export function startCloudAudioRecording(
     .then((stream) => {
       const chunks: BlobPart[] = [];
       const recorder = new MediaRecorder(stream);
+      let cancelled = false;
+      let noSpeechTimedOut = false;
+      let vadTimer: number | null = null;
+      let audioCtx: AudioContext | null = null;
+
+      const cleanupMonitoring = () => {
+        if (vadTimer !== null && typeof window !== "undefined") {
+          window.clearInterval(vadTimer);
+          vadTimer = null;
+        }
+        if (audioCtx) {
+          audioCtx.close().catch(() => {});
+          audioCtx = null;
+        }
+        stream.getTracks().forEach((track) => track.stop());
+      };
+
+      const stopRecorder = (discard: boolean, timedOut = false) => {
+        if (discard) cancelled = true;
+        if (timedOut) noSpeechTimedOut = true;
+        if (recorder.state === "recording") {
+          recorder.stop();
+        } else {
+          cleanupMonitoring();
+        }
+      };
 
       recorder.ondataavailable = (e) => {
         if (e.data.size > 0) chunks.push(e.data);
       };
 
       recorder.onstop = async () => {
-        stream.getTracks().forEach((track) => track.stop());
+        cleanupMonitoring();
         callbacks.onListeningChange(false);
+
+        if (noSpeechTimedOut) {
+          if (callbacks.onNoSpeech) {
+            callbacks.onNoSpeech();
+          } else {
+            callbacks.onError("No speech detected — tap the mic and speak clearly.");
+          }
+          return;
+        }
+
+        if (cancelled || chunks.length === 0) {
+          return;
+        }
+
         const blob = new Blob(chunks, { type: "audio/webm" });
         callbacks.onProcessingStart();
         try {
           const res = await mandliApi.transcribeAudio(blob, language);
           if (res.available && res.transcript) {
             await callbacks.onTranscript(res.transcript);
+          } else if (res.available && !res.transcript && callbacks.onNoSpeech) {
+            callbacks.onNoSpeech();
           } else {
             callbacks.onError(res.notice || "Could not transcribe audio. Try typing below.");
           }
@@ -50,16 +102,69 @@ export function startCloudAudioRecording(
         }
       };
 
+      // Attach Web Audio RMS VAD so cloud recording stops hands-free when speaker pauses
+      try {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (AudioCtx) {
+          audioCtx = new AudioCtx();
+          const source = audioCtx.createMediaStreamSource(stream);
+          const analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 1024;
+          source.connect(analyser);
+          const buf = new Uint8Array(analyser.fftSize);
+
+          const startedAt = Date.now();
+          let speechStarted = false;
+          let lastSpeechAt = startedAt;
+          let noiseSamples = 0;
+          let noiseSum = 0;
+
+          vadTimer = window.setInterval(() => {
+            if (recorder.state !== "recording") return;
+            const now = Date.now();
+            const elapsed = now - startedAt;
+            if (elapsed < VAD_BEEP_GRACE_MS) return;
+
+            analyser.getByteTimeDomainData(buf);
+            let sumSq = 0;
+            for (let i = 0; i < buf.length; i += 1) {
+              const v = (buf[i] - 128) / 128;
+              sumSq += v * v;
+            }
+            const rms = Math.sqrt(sumSq / buf.length);
+
+            if (!speechStarted && noiseSamples < 6) {
+              noiseSamples += 1;
+              noiseSum += rms;
+            }
+            const avgNoise = noiseSamples > 0 ? noiseSum / noiseSamples : 0.01;
+            const threshold = Math.max(0.022, Math.min(0.06, avgNoise * 2.2));
+
+            if (rms >= threshold) {
+              speechStarted = true;
+              lastSpeechAt = now;
+            } else if (speechStarted && now - lastSpeechAt >= VAD_SILENCE_STOP_MS) {
+              stopRecorder(false);
+            } else if (!speechStarted && elapsed >= VAD_NO_SPEECH_TIMEOUT_MS) {
+              stopRecorder(true, true);
+            } else if (elapsed >= VAD_MAX_UTTERANCE_MS) {
+              stopRecorder(!speechStarted, !speechStarted);
+            }
+          }, VAD_SAMPLE_INTERVAL_MS);
+        }
+      } catch {
+        // Fallback safely to manual Stop/Close button if AudioContext is unavailable
+      }
+
       callbacks.onListeningChange(true);
       playPromptBeep();
       recorder.start();
 
       return {
-        stop: () => {
-          if (recorder.state === "recording") {
-            recorder.stop();
-          }
-        },
+        stop: () => stopRecorder(false),
+        cancel: () => stopRecorder(true),
       };
     })
     .catch(() => {
