@@ -71,8 +71,12 @@ class _UpiAlertsScreenState extends ConsumerState<UpiAlertsScreen> {
           language: voiceLang,
         );
     final evJson = res['event'] as Map<String, dynamic>?;
-    final spoken = evJson?['spoken_announcement']?.toString() ??
-        'Received ₹250 from Ramesh via PhonePe.';
+    final fallbackMsg = voiceLang.startsWith('te')
+        ? 'ఫోన్ పే ద్వారా రమేష్ నుండి ₹250 అందాయి.'
+        : voiceLang.startsWith('hi')
+            ? 'फ़ोनपे पर रमेश से ₹250 प्राप्त हुए।'
+            : 'Received ₹250 from Ramesh via PhonePe.';
+    final spoken = evJson?['announcement_text']?.toString() ?? fallbackMsg;
     if (_soundboxEnabled) {
       await ref.read(audioOutputBusProvider).speakSmart(
             spoken,

@@ -62,12 +62,12 @@ def build_soundbox_announcement(
     if language.startswith("hi"):
         base = f"{provider} पर {payer_name} से {amt} प्राप्त हुए।"
         if outstanding_paise and outstanding_paise > 0:
-            base += f" इनका {format_inr(outstanding_paise)} उधार बाकी है—खाते में जोड़ें?"
+            base += f" इनका {format_inr(outstanding_paise)} उधार बाकी है, खाते में जोड़ें?"
         return base
     if language.startswith("te"):
         base = f"{provider} ద్వారా {payer_name} నుండి {amt} అందాయి."
         if outstanding_paise and outstanding_paise > 0:
-            base += f" వీరి వద్ద {format_inr(outstanding_paise)} బాకీ ఉంది—ఖాతాలో జమ చేయాలా?"
+            base += f" వీరి వద్ద {format_inr(outstanding_paise)} బాకీ ఉంది, ఖాతాలో జమ చేయాలా?"
         return base
     base = f"Received {amt} from {payer_name} on {provider}."
     if outstanding_paise and outstanding_paise > 0:

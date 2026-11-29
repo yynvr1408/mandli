@@ -18,7 +18,7 @@ router = APIRouter(tags=["voice-ai-languages"])
 
 
 class TtsRequest(BaseModel):
-    text: str = Field(min_length=1, max_length=600)
+    text: str = Field(min_length=1, max_length=1500)
     language: str = "en-IN"
 
 

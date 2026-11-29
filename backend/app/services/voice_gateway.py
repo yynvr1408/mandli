@@ -9,6 +9,7 @@ from typing import Any, Dict, Tuple
 import httpx
 
 from app.core.config import get_settings
+from app.services.speech_normalizer import normalize_spoken_speech
 
 logger = logging.getLogger("mandli.voice_gateway")
 
@@ -16,55 +17,10 @@ logger = logging.getLogger("mandli.voice_gateway")
 _TTS_AUDIO_CACHE: "OrderedDict[Tuple[str, str, str, str], str]" = OrderedDict()
 _TTS_CACHE_MAX = 128
 
-_RUPEE_PATTERN = re.compile(r"(?:₹|rs\.?|inr)\s*(\d+(?:,\d+)*(?:\.\d+)?)(?:\s*/-)?", re.IGNORECASE)
-_FORMATTED_NUMBER_PATTERN = re.compile(r"(?<!\d)(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?)(?!\d)")
-_UNIT_PATTERNS = [
-    (re.compile(r"(\d+(?:\.\d+)?)\s*(?:kgs?|kilograms?)\b", re.IGNORECASE), (" kilograms", " किलो", " కిలోలు")),
-    (re.compile(r"(\d+(?:\.\d+)?)\s*(?:gms?|grams?)\b", re.IGNORECASE), (" grams", " ग्राम", " గ్రాములు")),
-    (re.compile(r"(\d+(?:\.\d+)?)\s*(?:ltrs?|litres?|liters?|l)\b", re.IGNORECASE), (" litres", " लीटर", " లీటర్లు")),
-    (re.compile(r"(\d+(?:\.\d+)?)\s*ml\b", re.IGNORECASE), (" millilitres", " मिलीलीटर", " మిల్లీలీటర్లు")),
-    (re.compile(r"(\d+(?:\.\d+)?)\s*(?:pcs|pieces?)\b", re.IGNORECASE), (" pieces", " पीस", " పీసులు")),
-    (re.compile(r"(\d+(?:\.\d+)?)\s*(?:pkts?|packets?)\b", re.IGNORECASE), (" packets", " पैकेट", " ప్యాకెట్లు")),
-    (re.compile(r"(\d+(?:\.\d+)?)\s*(?:doz|dozens?)\b", re.IGNORECASE), (" dozen", " दर्जन", " డజను")),
-]
-
 
 def _normalize_spoken_currency(text: str, language: str) -> str:
-    """Convert '₹9,200', 'Rs 500', comma-grouped numerals, and units into fluent speech."""
-    lang = (language or "").lower()
-    lang_idx = 2 if lang.startswith("te") else (1 if lang.startswith("hi") else 0)
-
-    def _replace_rupee(match: re.Match[str]) -> str:
-        num = match.group(1).replace(",", "")
-        if lang_idx == 2:
-            return f"{num} రూపాయలు"
-        if lang_idx == 1:
-            return f"{num} रुपये"
-        return f"{num} {'rupee' if num == '1' else 'rupees'}"
-
-    out = _RUPEE_PATTERN.sub(_replace_rupee, text)
-    # Strip grouping commas from any remaining numbers (e.g. "9,200" -> "9200", "1,25,000" -> "125000")
-    out = _FORMATTED_NUMBER_PATTERN.sub(lambda m: m.group(1).replace(",", ""), out)
-    if lang_idx == 2:
-        out = re.sub(r"\bRs\.?\b", "రూపాయలు", out, flags=re.IGNORECASE)
-        out = out.replace(" & ", " మరియు ")
-    elif lang_idx == 1:
-        out = re.sub(r"\bRs\.?\b", "रुपये", out, flags=re.IGNORECASE)
-        out = out.replace(" & ", " और ")
-    else:
-        out = re.sub(r"\bRs\.?\b", "rupees", out, flags=re.IGNORECASE)
-        out = out.replace(" & ", " and ")
-
-    out = re.sub(r"\bUPI\b", "U P I", out)
-
-    for pattern, labels in _UNIT_PATTERNS:
-        unit_word = labels[lang_idx]
-        out = pattern.sub(lambda m, u=unit_word: f"{m.group(1)}{u}", out)
-
-    out = re.sub(r"\s*[·•|]\s*", ", ", out)
-    out = out.replace("(", ", ").replace(")", "")
-    out = re.sub(r"\s*,\s*", ", ", out)
-    return re.sub(r"\s{2,}", " ", out).strip()
+    """Delegate currency, Indian numeral-to-words, date/time, and phonetic cleanup."""
+    return normalize_spoken_speech(text, language)
 
 
 def _lang_to_iso2(locale: str) -> str:
@@ -109,8 +65,15 @@ def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
                 "notice": "Using instant browser/text fallback for Telugu.",
             }
 
+    iso_lang = _lang_to_iso2(language)
     voice_id = settings.elevenlabs_voice_id.strip() or "21m00Tcm4TlvDq8ikWAM"
-    clean_text = _normalize_spoken_currency(text, language)[:600].strip()
+    if iso_lang == "te" and settings.elevenlabs_voice_id_te.strip():
+        voice_id = settings.elevenlabs_voice_id_te.strip()
+    elif iso_lang == "hi" and settings.elevenlabs_voice_id_hi.strip():
+        voice_id = settings.elevenlabs_voice_id_hi.strip()
+
+    normalized = _normalize_spoken_currency(text, language).strip()
+    clean_text = normalized[:1400].rsplit(" ", 1)[0].strip() if len(normalized) > 1400 else normalized
     cache_key = (voice_id, model_id, language, clean_text)
 
     if cache_key in _TTS_AUDIO_CACHE:
@@ -127,23 +90,28 @@ def synthesize_speech(text: str, language: str = "en-IN") -> Dict[str, Any]:
     is_fast_model = "flash" in model_id or "turbo" in model_id
     latency_qs = "?optimize_streaming_latency=4" if is_fast_model else ""
     url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}{latency_qs}"
-    # eleven_v3 Indic synthesis (Telugu) takes ~6-12s for full Hisaab briefings
+    # eleven_v3 Indic synthesis (Telugu) takes ~6-12s and requires discrete stability (0.0 / 0.5 / 1.0)
     req_timeout = httpx.Timeout(12.0 if is_fast_model else 25.0, connect=6.0)
+    headers = {
+        "xi-api-key": settings.elevenlabs_api_key.strip(),
+        "Content-Type": "application/json",
+        "Accept": "audio/mpeg",
+    }
+    payload: Dict[str, Any] = {
+        "text": clean_text,
+        "model_id": model_id,
+        "language_code": iso_lang,
+        "voice_settings": {"stability": 0.5, "similarity_boost": 0.75},
+    }
     try:
         with httpx.Client(timeout=req_timeout) as client:
-            resp = client.post(
-                url,
-                headers={
-                    "xi-api-key": settings.elevenlabs_api_key.strip(),
-                    "Content-Type": "application/json",
-                    "Accept": "audio/mpeg",
-                },
-                json={
-                    "text": clean_text,
-                    "model_id": model_id,
-                    "voice_settings": {"stability": 0.45, "similarity_boost": 0.75},
-                },
-            )
+            resp = client.post(url, headers=headers, json=payload)
+            if resp.status_code == 400 and "language_code" in resp.text:
+                logger.info("ElevenLabs %s rejected language_code=%s; retrying without it.", model_id, iso_lang)
+                payload.pop("language_code", None)
+                resp = client.post(url, headers=headers, json=payload)
+            if resp.status_code >= 400:
+                logger.warning("ElevenLabs TTS HTTP %s: %s", resp.status_code, resp.text[:300])
             resp.raise_for_status()
             encoded = base64.b64encode(resp.content).decode("ascii")
             _TTS_AUDIO_CACHE[cache_key] = encoded

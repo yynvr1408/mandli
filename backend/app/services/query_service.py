@@ -15,6 +15,7 @@ from app.core.config import get_settings
 from app.models.entities import Transaction, utc_now
 from app.repositories import ledger_repo
 from app.services import ledger_service
+from app.services.speech_normalizer import translate_item_for_locale, translate_unit_for_locale
 
 logger = logging.getLogger("mandli.query")
 
@@ -62,11 +63,13 @@ def answer_spoken_query(
             )
         else:
             top = debtors[0]
+            count = len(debtors)
+            count_te = "ఒక కస్టమర్ వద్ద" if count == 1 else f"{count} మంది కస్టమర్ల వద్ద"
             msg = _localize(
                 language,
-                en=f"{top.name} owes the most at {format_inr(top.outstanding_paise)}. {len(debtors)} customers have pending balances.",
-                hi=f"{top.name} पर सबसे ज्यादा {format_inr(top.outstanding_paise)} बाकी है। कुल {len(debtors)} ग्राहकों का उधार बाकी है।",
-                te=f"{top.name} వద్ద అత్యధికంగా {format_inr(top.outstanding_paise)} బాకీ ఉంది. మొత్తం {len(debtors)} మందికి బాకీ ఉంది.",
+                en=f"{top.name} owes the most at {format_inr(top.outstanding_paise)}. {count} customers have pending balances.",
+                hi=f"{top.name} पर सबसे ज्यादा {format_inr(top.outstanding_paise)} बाकी है। कुल {count} ग्राहकों का उधार बाकी है।",
+                te=f"{top.name} వద్ద అత్యధికంగా {format_inr(top.outstanding_paise)} బాకీ ఉంది. మొత్తం {count_te} బాకీ ఉంది.",
             )
         return {"query_type": intent, "records": data, "response_text": msg}
 
@@ -85,12 +88,13 @@ def answer_spoken_query(
                 te="కస్టమర్లందరి ఖాతాలు సెటిల్ అయ్యాయి.",
             )
         else:
-            names = ", ".join(f"{d.name} ({format_inr(d.outstanding_paise)})" for d in debtors[:3])
+            names_en = ", ".join(f"{d.name} ({format_inr(d.outstanding_paise)})" for d in debtors[:3])
+            names_indic = ", ".join(f"{d.name} {format_inr(d.outstanding_paise)}" for d in debtors[:3])
             msg = _localize(
                 language,
-                en=f"{len(debtors)} customers owe {format_inr(total_pending)} in total. Top pending: {names}.",
-                hi=f"{len(debtors)} ग्राहकों पर कुल {format_inr(total_pending)} बाकी है। प्रमुख: {names}।",
-                te=f"{len(debtors)} మంది కస్టమర్ల వద్ద మొత్తం {format_inr(total_pending)} బాకీ ఉంది. ముఖ్యంగా: {names}.",
+                en=f"{len(debtors)} customers owe {format_inr(total_pending)} in total. Top pending: {names_en}.",
+                hi=f"{len(debtors)} ग्राहकों पर कुल {format_inr(total_pending)} बाकी है। प्रमुख नाम: {names_indic}।",
+                te=f"{len(debtors)} మంది కస్టమర్ల వద్ద మొత్తం {format_inr(total_pending)} బాకీ ఉంది. ముఖ్యంగా: {names_indic}.",
             )
         return {"query_type": intent, "records": data, "response_text": msg}
 
@@ -145,22 +149,22 @@ def answer_spoken_query(
             msg = _localize(
                 language,
                 en=f"Today's total sales are {format_inr(summary.total_sales_paise)} ({format_inr(summary.cash_sales_paise)} cash and {format_inr(summary.credit_given_paise)} credit).",
-                hi=f"आज की कुल बिक्री {format_inr(summary.total_sales_paise)} है (नकद {format_inr(summary.cash_sales_paise)} और उधार {format_inr(summary.credit_given_paise)})।",
-                te=f"ఈరోజు మొత్తం అమ్మకాలు {format_inr(summary.total_sales_paise)} (నగదు {format_inr(summary.cash_sales_paise)}, అప్పు {format_inr(summary.credit_given_paise)}).",
+                hi=f"आज की कुल बिक्री {format_inr(summary.total_sales_paise)} है, इसमें नकद {format_inr(summary.cash_sales_paise)} और उधार {format_inr(summary.credit_given_paise)} है।",
+                te=f"ఈరోజు మొత్తం అమ్మకాలు {format_inr(summary.total_sales_paise)}, అందులో నగదు {format_inr(summary.cash_sales_paise)}, అప్పు {format_inr(summary.credit_given_paise)}.",
             )
         elif intent == "query_daily_expenses":
             msg = _localize(
                 language,
                 en=f"Today's recorded expenses are {format_inr(summary.total_expenses_paise)}.",
                 hi=f"आज का कुल खर्च {format_inr(summary.total_expenses_paise)} दर्ज हुआ है।",
-                te=f"ఈరోజు నమోదైన ఖర్చులు {format_inr(summary.total_expenses_paise)}.",
+                te=f"ఈరోజు నమోదైన ఖర్చు {format_inr(summary.total_expenses_paise)}.",
             )
         else:
             msg = _localize(
                 language,
                 en=f"You collected {format_inr(summary.cash_collected_paise)} today across cash sales and credit repayments.",
-                hi=f"आज नकद बिक्री और उधार वसूली मिलाकर {format_inr(summary.cash_collected_paise)} प्राप्त हुए।",
-                te=f"ఈరోజు నగదు అమ్మకాలు మరియు బాకీ వసూళ్లతో కలిపి {format_inr(summary.cash_collected_paise)} వసూలైంది.",
+                hi=f"आज नकद बिक्री और उधार वसूली मिलाकर {format_inr(summary.cash_collected_paise)} मिले हैं।",
+                te=f"ఈరోజు నగదు అమ్మకాలు, బాకీ వసూళ్లతో కలిపి {format_inr(summary.cash_collected_paise)} వచ్చాయి.",
             )
         return {"query_type": intent, "summary": summary.model_dump(mode="json"), "response_text": msg}
 
@@ -172,16 +176,20 @@ def answer_spoken_query(
                 language,
                 en="All products are adequately stocked.",
                 hi="सभी सामान पर्याप्त स्टॉक में हैं।",
-                te="అన్ని సరుకులు తగినంత స్టాక్‌లో ఉన్నాయి.",
+                te="అన్ని సరుకులు సరిపడా స్టాక్ లో ఉన్నాయి.",
             )
         else:
-            preview = ", ".join(f"{it.name} ({it.stock_quantity} {it.unit})" for it in low[:4])
+            preview_en = ", ".join(f"{it.name} ({it.stock_quantity} {it.unit})" for it in low[:4])
+            preview_loc = ", ".join(
+                f"{translate_item_for_locale(it.name, language)} {it.stock_quantity} {translate_unit_for_locale(it.unit, language)}"
+                for it in low[:4]
+            )
             suffix = f" and {len(low) - 4} more" if len(low) > 4 else ""
             msg = _localize(
                 language,
-                en=f"{len(low)} items are running low: {preview}{suffix}.",
-                hi=f"{len(low)} सामान कम स्टॉक में हैं: {preview}।",
-                te=f"{len(low)} సరుకుల స్టాక్ తక్కువగా ఉంది: {preview}.",
+                en=f"{len(low)} items are running low: {preview_en}{suffix}.",
+                hi=f"{len(low)} सामान कम बचे हैं: {preview_loc}।",
+                te=f"{len(low)} సరుకుల నిల్వ తక్కువగా ఉంది: {preview_loc}.",
             )
         return {
             "query_type": intent,
@@ -195,16 +203,18 @@ def answer_spoken_query(
             msg = _localize(
                 language,
                 en=f"Item '{item_name or ''}' was not found in your inventory.",
-                hi=f"स्टॉक में '{item_name or ''}' नहीं मिला।",
-                te=f"ఇన్వెంటరీలో '{item_name or ''}' కనబడలేదు.",
+                hi=f"स्टॉक में {item_name or ''} नहीं मिला।",
+                te=f"దుకాణం స్టాక్ లో {item_name or ''} కనబడలేదు.",
             )
             return {"query_type": intent, "records": [], "response_text": msg}
         qty = ledger_service.decimal_to_str(found.stock_quantity)
+        item_loc = translate_item_for_locale(found.name, language)
+        unit_loc = translate_unit_for_locale(found.unit, language)
         msg = _localize(
             language,
             en=f"You have {qty} {found.unit} of {found.name} in stock.",
-            hi=f"आपके पास {found.name} का {qty} {found.unit} स्टॉक उपलब्ध है।",
-            te=f"మీ వద్ద {found.name} స్టాక్ {qty} {found.unit} ఉంది.",
+            hi=f"आपके पास {item_loc} का {qty} {unit_loc} स्टॉक उपलब्ध है।",
+            te=f"మీ వద్ద {item_loc} నిల్వ {qty} {unit_loc} ఉంది.",
         )
         return {
             "query_type": intent,
@@ -263,11 +273,13 @@ def answer_spoken_query(
             )
         else:
             top = serialized[0]
+            top_item_loc = translate_item_for_locale(top["item_name"], language)
+            top_unit_loc = translate_unit_for_locale(top["unit"], language)
             msg = _localize(
                 language,
                 en=f"{top['item_name']} sold the most this week ({top['quantity']} {top['unit']}, {format_inr(top['revenue_paise'])}).",
-                hi=f"इस हफ्ते सबसे ज्यादा {top['item_name']} बिका ({top['quantity']} {top['unit']}, {format_inr(top['revenue_paise'])})।",
-                te=f"ఈ వారం అత్యధికంగా {top['item_name']} అమ్ముడైంది ({top['quantity']} {top['unit']}, {format_inr(top['revenue_paise'])}).",
+                hi=f"इस हफ्ते सबसे ज्यादा {top_item_loc} बिका, कुल {top['quantity']} {top_unit_loc}, {format_inr(top['revenue_paise'])}।",
+                te=f"ఈ వారం ఎక్కువగా {top_item_loc} అమ్ముడైంది, మొత్తం {top['quantity']} {top_unit_loc}, విలువ {format_inr(top['revenue_paise'])}.",
             )
         return {"query_type": intent, "records": serialized, "response_text": msg}
 
@@ -364,20 +376,44 @@ def _answer_last_transaction(
             candidates = filtered_i
 
     if not candidates:
-        label = filter_norm.replace("_", " ") if filter_norm != "all" else "transaction"
+        type_labels_hi = {
+            "all": "लेनदेन",
+            "sale": "नकद बिक्री",
+            "credit_sale": "उधार बिक्री",
+            "purchase": "सामान खरीद",
+            "repayment": "उधार वसूली",
+            "expense": "खर्च",
+        }
+        type_labels_te = {
+            "all": "లావాదేవీ",
+            "sale": "నగదు అమ్మకం",
+            "credit_sale": "బాకీ అమ్మకం",
+            "purchase": "కొనుగోలు",
+            "repayment": "బాకీ చెల్లింపు",
+            "expense": "ఖర్చు",
+        }
+        label_en = filter_norm.replace("_", " ") if filter_norm != "all" else "transaction"
+        label_hi = type_labels_hi.get(filter_norm, "लेनदेन")
+        label_te = type_labels_te.get(filter_norm, "లావాదేవీ")
         msg = _localize(
             language,
-            en=f"No {label} entries have been recorded yet.",
-            hi=f"अभी तक कोई {label} लेनदेन दर्ज नहीं हुआ है।",
-            te=f"ఇప్పటివరకు ఎలాంటి {label} లావాదేవీ నమోదు కాలేదు.",
+            en=f"No {label_en} entries have been recorded yet.",
+            hi=f"अभी तक कोई {label_hi} दर्ज नहीं हुई है।",
+            te=f"ఇప్పటివరకు ఎలాంటి {label_te} నమోదు కాలేదు.",
         )
         return {"query_type": "query_last_transaction", "records": [], "response_text": msg}
 
     latest = candidates[0]
     rec = _serialize_tx_record(latest, cust_map)
     amt_str = rec["amount_display"]
-    time_str = latest.created_at.strftime("%d %b, %I:%M %p") if latest.created_at else ""
-    item_desc = f" for {rec['items_summary']}" if rec["items_summary"] else ""
+    time_str_en = latest.created_at.strftime("%d %b, %I:%M %p") if latest.created_at else ""
+    time_str_loc = _format_spoken_datetime(latest.created_at, language)
+    item_desc_en = f" for {rec['items_summary']}" if rec["items_summary"] else ""
+    loc_item_parts = [
+        f"{ledger_service.decimal_to_str(it.quantity)} {translate_unit_for_locale(it.unit, language)} {translate_item_for_locale(it.item_name, language)}"
+        for it in (latest.items or [])
+    ]
+    items_loc = ", ".join(loc_item_parts)
     cust_desc = f" with {rec['customer_name']}" if rec["customer_name"] else ""
     type_en = latest.type.replace("_", " ")
     type_hi = {
@@ -395,26 +431,48 @@ def _answer_last_transaction(
         "expense": "ఖర్చు",
     }.get(latest.type, type_en)
 
-    items_bracket = f" ({rec['items_summary']})" if rec["items_summary"] else ""
     cust_name = rec["customer_name"] or ""
     pay_part_en = f" via {latest.payment_method.upper()}" if latest.payment_method else ""
-    time_part_en = f" on {time_str}" if time_str else ""
-    time_part_hi = f", {time_str} को" if time_str else ""
-    time_part_te = f", {time_str}" if time_str else ""
-    cust_part_hi = f" ग्राहक {cust_name} के साथ" if cust_name else ""
-    cust_part_te = f" కస్టమర్ {cust_name} తో" if cust_name else ""
+    time_part_en = f" on {time_str_en}" if time_str_en else ""
+    time_part_hi = f", {time_str_loc} को" if time_str_loc else ""
+    time_part_te = f", {time_str_loc} న" if time_str_loc else ""
+    items_part_hi = f", {items_loc}" if items_loc else ""
+    items_part_te = f", {items_loc}" if items_loc else ""
+    cust_part_hi = f", ग्राहक {cust_name}" if cust_name else ""
+    cust_part_te = f", కస్టమర్ {cust_name}" if cust_name else ""
 
     msg = _localize(
         language,
-        en=f"Your last {type_en} was {amt_str}{item_desc}{cust_desc}{pay_part_en}{time_part_en}.",
-        hi=f"आपका आखिरी {type_hi} सौदा {amt_str} का था{items_bracket}{cust_part_hi}{time_part_hi}।",
-        te=f"మీ చివరి {type_te} {amt_str} నమోదైంది{items_bracket}{cust_part_te}{time_part_te}.",
+        en=f"Your last {type_en} was {amt_str}{item_desc_en}{cust_desc}{pay_part_en}{time_part_en}.",
+        hi=f"आपकी आखिरी {type_hi} {amt_str} की थी{items_part_hi}{cust_part_hi}{time_part_hi}।",
+        te=f"మీ చివరి {type_te} {amt_str} కు జరిగింది{items_part_te}{cust_part_te}{time_part_te}.",
     )
     return {
         "query_type": "query_last_transaction",
         "records": [_serialize_tx_record(t, cust_map) for t in candidates[:5]],
         "response_text": msg,
     }
+
+
+def _format_spoken_datetime(dt: Any, language: str) -> str:
+    if not dt:
+        return ""
+    months_hi = ["", "जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"]
+    months_te = ["", "జనవరి", "ఫిబ్రవరి", "మార్చి", "ఏప్రిల్", "మే", "జూన్", "జులై", "ఆగస్టు", "సెప్టెంబర్", "అక్టోబర్", "నవంబర్", "డిసెంబర్"]
+    day = dt.day
+    mo = dt.month
+    hr24 = dt.hour
+    mn = dt.minute
+    hr12 = hr24 % 12 or 12
+    if language.startswith("hi"):
+        period = "रात" if (hr24 >= 20 or hr24 < 4) else ("सुबह" if hr24 < 12 else ("दोपहर" if hr24 < 17 else "शाम"))
+        t_part = f"{period} {hr12} बजे" if mn == 0 else f"{period} {hr12}:{mn:02d}"
+        return f"{day} {months_hi[mo]}, {t_part}"
+    if language.startswith("te"):
+        period = "రాత్రి" if (hr24 >= 20 or hr24 < 4) else ("ఉదయం" if hr24 < 12 else ("మధ్యాహ్నం" if hr24 < 16 else "సాయంత్రం"))
+        t_part = f"{period} {hr12} గంటలకు" if mn == 0 else f"{period} {hr12}:{mn:02d}"
+        return f"{day} {months_te[mo]}, {t_part}"
+    return dt.strftime("%d %b, %I:%M %p")
 
 
 def _build_shop_qa_snapshot(db: Session, shop_id: str) -> Dict[str, Any]:
@@ -484,11 +542,12 @@ def _call_llm_grounded_qa(utterance: str, language: str, snapshot: Dict[str, Any
     )
     prompt = (
         f"You are Mandli, an intelligent voice shop assistant for an Indian retail store.\n"
-        f"Reply in {lang_name} using 1 to 3 clear, friendly spoken sentences.\n"
+        f"Reply in {lang_name} using 1 to 3 clear, natural spoken sentences.\n"
         "STRICT RULES:\n"
         "1. Answer ONLY using facts in SHOP_DATA below. Never invent transactions, names, or prices.\n"
-        "2. Write amounts naturally without commas in digits (for example write '9200 rupees' or '9200 रुपये' or '9200 రూపాయలు', NOT '9,200').\n"
-        "3. If the question is a greeting or general help request, briefly answer and suggest 1-2 examples of what the user can speak.\n\n"
+        "2. For voice clarity in Hindi or Telugu: spell numbers and amounts out cleanly in native words or write ₹ amounts cleanly without parentheses, markdown bullets, asterisks, or English date codes.\n"
+        "3. Translate item names, payment modes (cash/credit/UPI), and dates into natural everyday Hindi or Telugu when replying in those languages.\n"
+        "4. If the question is a greeting or general help request, briefly answer and suggest 1-2 examples of what the user can speak.\n\n"
         f"SHOP_DATA:\n{json.dumps(snapshot, ensure_ascii=False)}\n\n"
         f"User question: {utterance}\n"
         "Response text only:"
@@ -607,11 +666,13 @@ def _answer_general_question(
         if found:
             price = format_inr(found.default_price_paise)
             qty = ledger_service.decimal_to_str(found.stock_quantity)
+            item_loc = translate_item_for_locale(found.name, language)
+            unit_loc = translate_unit_for_locale(found.unit, language)
             msg = _localize(
                 language,
                 en=f"{found.name} is priced at {price} per {found.unit}, with {qty} {found.unit} in stock.",
-                hi=f"{found.name} का भाव {price} प्रति {found.unit} है और स्टॉक में {qty} {found.unit} उपलब्ध है।",
-                te=f"{found.name} ధర {found.unit} కి {price}, ప్రస్తుతం {qty} {found.unit} స్టాక్‌లో ఉంది.",
+                hi=f"{item_loc} का भाव {price} प्रति {unit_loc} है और स्टॉक में {qty} {unit_loc} उपलब्ध है।",
+                te=f"{item_loc} ధర {unit_loc} కు {price}, ప్రస్తుతం {qty} {unit_loc} స్టాక్ లో ఉంది.",
             )
             return {"query_type": "query_general", "records": [found.name], "response_text": msg}
 
@@ -625,9 +686,9 @@ def _answer_general_question(
             bal = format_inr(match.outstanding_paise)
             msg = _localize(
                 language,
-                en=f"{match.name}'s current pending udhaar is {bal}. Say '{match.name} paid ...' or '{match.name} took ... on credit' to update.",
-                hi=f"{match.name} पर अभी {bal} उधार बाकी है। अपडेट करने के लिए बोलें '{match.name} ने ... दिए' या '... उधार लिया'।",
-                te=f"{match.name} వద్ద ప్రస్తుతం {bal} బాకీ ఉంది. మార్చడానికి '{match.name} ... ఇచ్చాడు' అని చెప్పండి.",
+                en=f"{match.name}'s current pending udhaar is {bal}. You can say '{match.name} paid' or '{match.name} took on credit' to update.",
+                hi=f"{match.name} पर अभी {bal} उधार बाकी है। अपडेट करने के लिए बोलें कि {match.name} ने पैसे दिए या सामान उधार लिया।",
+                te=f"{match.name} వద్ద ప్రస్తుతం {bal} బాకీ ఉంది. మార్చడానికి {match.name} డబ్బులు కట్టారు అని చెప్పండి.",
             )
             return {"query_type": "query_general", "records": [match.model_dump(mode="json")], "response_text": msg}
 
@@ -636,11 +697,13 @@ def _answer_general_question(
         if found:
             price = format_inr(found.default_price_paise)
             qty = ledger_service.decimal_to_str(found.stock_quantity)
+            item_loc = translate_item_for_locale(found.name, language)
+            unit_loc = translate_unit_for_locale(found.unit, language)
             msg = _localize(
                 language,
                 en=f"You have {qty} {found.unit} of {found.name} at {price} per {found.unit}.",
-                hi=f"आपके पास {found.name} का {qty} {found.unit} स्टॉक है ({price} प्रति {found.unit})।",
-                te=f"మీ వద్ద {found.name} {qty} {found.unit} ఉంది ({found.unit} ధర {price}).",
+                hi=f"आपके पास {item_loc} का {qty} {unit_loc} स्टॉक है, भाव {price} प्रति {unit_loc} है।",
+                te=f"మీ వద్ద {item_loc} {qty} {unit_loc} ఉంది, ధర {unit_loc} కు {price}.",
             )
             return {"query_type": "query_general", "records": [found.name], "response_text": msg}
 
@@ -678,8 +741,9 @@ def build_spoken_briefing(db: Session, shop_id: str, language: str = "en-IN") ->
     udhaar_str = format_inr(summary.outstanding_credit_paise)
 
     if language.startswith("hi"):
+        first_low_hi = translate_item_for_locale(low_items[0].name, "hi-IN") if low_items else ""
         low_part = (
-            f"{low_items[0].name} जैसे {len(low_items)} सामान कम हैं।"
+            f"{first_low_hi} जैसे {len(low_items)} सामान कम हैं।"
             if low_items
             else "सारा स्टॉक पर्याप्त है।"
         )
@@ -693,15 +757,16 @@ def build_spoken_briefing(db: Session, shop_id: str, language: str = "en-IN") ->
             f"कुल उधार {udhaar_str} बाकी है। {debtor_part} {low_part}"
         )
     elif language.startswith("te"):
+        first_low_te = translate_item_for_locale(low_items[0].name, "te-IN") if low_items else ""
         low_part = (
-            f"{low_items[0].name} సహా {len(low_items)} సరుకుల స్టాక్ తక్కువగా ఉంది."
+            f"{first_low_te} తో కలిపి {len(low_items)} సరుకుల నిల్వ తక్కువగా ఉంది."
             if low_items
-            else "అన్ని సరుకుల స్టాక్ సరిపడా ఉంది."
+            else "అన్ని సరుకుల నిల్వ సరిపడా ఉంది."
         )
         debtor_part = (
             f"అత్యధికంగా {top_debtor.name} వద్ద {format_inr(top_debtor.outstanding_paise)} బాకీ ఉంది."
             if top_debtor
-            else "ఎవరి వద్దా బాకీ లేదు."
+            else "ఎవరి దగ్గరా బాకీ లేదు."
         )
         briefing = (
             f"నమస్కారం! ఈరోజు మొత్తం అమ్మకాలు {sales_str}, చేతికి వచ్చిన నగదు {collected_str}, ఖర్చు {exp_str}. "

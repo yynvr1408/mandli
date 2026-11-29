@@ -615,11 +615,11 @@ def parse_with_rules(
     # Payment method
     pay_method = "credit" if intent == "credit_sale" else ("upi" if "upi" in norm_lower or "phonepe" in norm_lower or "gpay" in norm_lower else "cash")
 
-    # Expense notes extraction
+    # Expense notes extraction (ignore trailing punctuation like "." or "।")
     notes = None
     if intent == "expense":
-        m_exp = re.search(r"(?:on|for)\s+([a-zA-Z\s]+)$", norm_lower)
-        notes = m_exp.group(1).strip() if m_exp else raw
+        m_exp = re.search(r"(?:on|for)\s+([a-zA-Z\s]+?)[.!?,।\s]*$", norm_lower)
+        notes = m_exp.group(1).strip() if m_exp else re.sub(r"[.!?,।]+$", "", raw).strip()
 
     cmd = ExtractedCommand(
         intent=intent,

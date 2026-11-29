@@ -12,46 +12,71 @@ void main() {
   });
 
   group('SpeechFormatter.formatForSpeech', () {
-    test('expands English currency and weight units naturally', () {
+    test('expands English currency, Indian lakhs, and weight units cleanly', () {
       final spoken = SpeechFormatter.formatForSpeech(
         'Cash/UPI Sale · ₹9,200 for 2 kg Sugar',
         'en-IN',
       );
       expect(spoken, 'Cash/U P I Sale, 9200 rupees for 2 kilograms Sugar');
       expect(spoken, isNot(contains('9,200')));
-    });
 
-    test('strips Indian formatting commas from multi-digit lakh totals', () {
       expect(
         SpeechFormatter.formatForSpeech('Total sales ₹1,25,000 today', 'en-IN'),
-        'Total sales 125000 rupees today',
+        'Total sales 1 lakh 25 thousand rupees today',
       );
-      expect(
-        SpeechFormatter.formatForSpeech('బిల్లు మొత్తం ₹9,200', 'te-IN'),
-        'బిల్లు మొత్తం 9200 రూపాయలు',
-      );
+    });
+
+    test('converts Hindi numbers (including lakhs, paise, and irregulars), units, and names to Devanagari', () {
+      expect(SpeechFormatter.formatForSpeech('₹1', 'hi-IN'), 'एक रुपया');
       expect(
         SpeechFormatter.formatForSpeech('कुल बिक्री ₹9,200', 'hi-IN'),
-        'कुल बिक्री 9200 रुपये',
+        'कुल बिक्री नौ हज़ार दो सौ रुपये',
       );
-    });
-
-    test('expands Hindi currency and units naturally', () {
-      final spoken = SpeechFormatter.formatForSpeech(
-        'रमेश को ₹500 रुपये और 5 kg चावल उधार',
+      expect(
+        SpeechFormatter.formatForSpeech('₹1,25,000 और ₹89', 'hi-IN'),
+        'एक लाख पच्चीस हज़ार रुपये और नवासी रुपये',
+      );
+      expect(
+        SpeechFormatter.formatForSpeech('₹450.50', 'hi-IN'),
+        'चार सौ पचास रुपये पचास पैसे',
+      );
+      final hiMixed = SpeechFormatter.formatForSpeech(
+        'UPI पर Ramesh से 3 bags Basmati Rice और ₹500',
         'hi-IN',
       );
-      expect(spoken, contains('500 रुपये'));
-      expect(spoken, contains('5 किलो'));
+      expect(hiMixed, contains('यूपीआई'));
+      expect(hiMixed, isNot(contains('U P I')));
+      expect(hiMixed, contains('रमेश'));
+      expect(hiMixed, contains('तीन बोरियां बासमती चावल'));
+      expect(hiMixed, contains('पाँच सौ रुपये'));
     });
 
-    test('expands Telugu currency and units naturally', () {
-      final spoken = SpeechFormatter.formatForSpeech(
-        'ఈరోజు అమ్మకం ₹250 · 2 l నూనె',
+    test('converts Telugu numbers, sandhi, half-units, dates, and payment names cleanly', () {
+      expect(SpeechFormatter.formatForSpeech('₹1', 'te-IN'), 'ఒక రూపాయి');
+      expect(
+        SpeechFormatter.formatForSpeech('బిల్లు మొత్తం ₹9,200', 'te-IN'),
+        'బిల్లు మొత్తం తొమ్మిది వేల రెండు వందల రూపాయలు',
+      );
+      expect(
+        SpeechFormatter.formatForSpeech('₹1,25,000', 'te-IN'),
+        'ఒక లక్ష ఇరవై ఐదు వేల రూపాయలు',
+      );
+      expect(
+        SpeechFormatter.formatForSpeech('₹450.50', 'te-IN'),
+        'నాలుగు వందల యాభై రూపాయల యాభై పైసలు',
+      );
+      final teMixed = SpeechFormatter.formatForSpeech(
+        'PhonePe ద్వారా Ramesh నుండి 0.5 kg Sugar · 2 l నూనె',
         'te-IN',
       );
-      expect(spoken, contains('250 రూపాయలు'));
-      expect(spoken, contains('2 లీటర్లు'));
+      expect(teMixed, contains('ఫోన్ పే'));
+      expect(teMixed, contains('రమేష్'));
+      expect(teMixed, contains('అర కిలో చక్కెర'));
+      expect(teMixed, contains('రెండు లీటర్లు నూనె'));
+
+      final teTime = SpeechFormatter.formatForSpeech('29 Nov, 10:30 PM', 'te-IN');
+      expect(teTime, contains('ఇరవై తొమ్మిది నవంబర్'));
+      expect(teTime, contains('రాత్రి పది గంటల ముప్పై నిమిషాలు'));
     });
   });
 }

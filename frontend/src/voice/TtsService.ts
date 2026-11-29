@@ -1,5 +1,6 @@
 import { mandliApi } from "../api/client";
 import { unlockAudioContext } from "./Earcons";
+import { formatTextForSpeech } from "./speechFormatter";
 
 export interface TtsResult {
   spoken: boolean;
@@ -120,6 +121,20 @@ export function warmUpBrowserVoices(): void {
   }
 }
 
+function scoreBrowserVoice(voice: SpeechSynthesisVoice, target: string, prefix: string): number {
+  const vLang = voice.lang.replace(/_/g, "-").toLowerCase();
+  const vName = voice.name.toLowerCase();
+  if (vLang !== target && !vLang.startsWith(prefix)) return -1;
+
+  let score = vLang === target ? 40 : 20;
+  if (vName.includes("natural") || vName.includes("neural") || vName.includes("online")) score += 30;
+  if (vName.includes("google")) score += 25;
+  if (vName.includes("shruti") || vName.includes("mohan") || vName.includes("swara") || vName.includes("madhur")) score += 15;
+  if (vName.includes("microsoft")) score += 5;
+  if (vName.includes("espeak")) score -= 50;
+  return score;
+}
+
 export function detectBestVoice(locale: string): SpeechSynthesisVoice | null {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) {
     return null;
@@ -128,14 +143,17 @@ export function detectBestVoice(locale: string): SpeechSynthesisVoice | null {
   if (!voices.length) return null;
 
   const target = locale.replace(/_/g, "-").toLowerCase();
-  const exact = voices.find((v) => v.lang.replace(/_/g, "-").toLowerCase() === target);
-  if (exact) return exact;
-
   const prefix = target.split("-")[0];
-  const prefixMatch = voices.find((v) =>
-    v.lang.replace(/_/g, "-").toLowerCase().startsWith(prefix)
-  );
-  return prefixMatch || null;
+  let best: SpeechSynthesisVoice | null = null;
+  let bestScore = -1;
+  for (const v of voices) {
+    const sc = scoreBrowserVoice(v, target, prefix);
+    if (sc > bestScore) {
+      bestScore = sc;
+      best = v;
+    }
+  }
+  return best;
 }
 
 function stopActiveMediaOnly(): void {
@@ -174,51 +192,6 @@ function supersededResult(): TtsResult {
     voiceName: null,
     provider: "superseded",
   };
-}
-
-function formatTextForSpeech(text: string, locale: string): string {
-  const lang = (locale || "en-IN").toLowerCase();
-  const isTe = lang.startsWith("te");
-  const isHi = lang.startsWith("hi");
-
-  let out = text.replace(
-    /(?:₹|rs\.?|inr)\s*(\d+(?:,\d+)*(?:\.\d+)?)(?:\s*\/-)?/gi,
-    (_m, rawNum: string) => {
-      const num = rawNum.replace(/,/g, "");
-      if (isTe) return `${num} రూపాయలు`;
-      if (isHi) return `${num} रुपये`;
-      return `${num} ${num === "1" ? "rupee" : "rupees"}`;
-    }
-  );
-
-  // Strip Indian/Western formatting commas from standalone numbers (e.g. "9,200" -> "9200")
-  out = out.replace(/\b(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?)\b/g, (_m, n: string) => n.replace(/,/g, ""));
-
-  const unitMap: Array<[RegExp, [string, string, string]]> = [
-    [/(\d+(?:\.\d+)?)\s*(?:kgs?|kilograms?)\b/gi, [" kilograms", " किलो", " కిలోలు"]],
-    [/(\d+(?:\.\d+)?)\s*(?:gms?|grams?)\b/gi, [" grams", " ग्राम", " గ్రాములు"]],
-    [/(\d+(?:\.\d+)?)\s*(?:ltrs?|litres?|liters?|l)\b/gi, [" litres", " लीटर", " లీటర్లు"]],
-    [/(\d+(?:\.\d+)?)\s*ml\b/gi, [" millilitres", " मिलीलीटर", " మిల్లీలీటర్లు"]],
-    [/(\d+(?:\.\d+)?)\s*(?:pcs|pieces?)\b/gi, [" pieces", " पीस", " పీసులు"]],
-    [/(\d+(?:\.\d+)?)\s*(?:pkts?|packets?)\b/gi, [" packets", " पैकेट", " ప్యాకెట్లు"]],
-    [/(\d+(?:\.\d+)?)\s*(?:doz|dozens?)\b/gi, [" dozen", " दर्जन", " డజను"]],
-  ];
-  const idx = isTe ? 2 : isHi ? 1 : 0;
-  for (const [pat, labels] of unitMap) {
-    out = out.replace(pat, (_m, qty: string) => `${qty}${labels[idx]}`);
-  }
-
-  out = out
-    .replace(/\bRs\.?\b/gi, isTe ? "రూపాయలు" : isHi ? "रुपये" : "rupees")
-    .replace(/\s*&\s*/g, isTe ? " మరియు " : isHi ? " और " : " and ")
-    .replace(/\bUPI\b/g, "U P I")
-    .replace(/\s*[·•|]\s*/g, ", ")
-    .replace(/\(/g, ", ")
-    .replace(/\)/g, "")
-    .replace(/\s*,\s*/g, ", ")
-    .replace(/\s{2,}/g, " ")
-    .trim();
-  return out;
 }
 
 export function speakText(
@@ -265,7 +238,8 @@ export function speakText(
     if (matchedVoice) {
       utter.voice = matchedVoice;
     }
-    utter.rate = 0.98;
+    const lowerLoc = locale.toLowerCase();
+    utter.rate = lowerLoc.startsWith("te") || lowerLoc.startsWith("hi") ? 0.93 : 0.98;
     activeOnEnd = onEnd || null;
     const finish = () => {
       if (activeOnEnd === (onEnd || null)) {

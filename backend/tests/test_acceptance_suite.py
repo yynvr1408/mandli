@@ -1100,13 +1100,13 @@ def test_27_sandbox_isolation_and_language_registry(client: TestClient) -> None:
 def test_28_intelligent_last_sale_general_qa_and_tts_comma_normalization(client: TestClient) -> None:
     from app.services.voice_gateway import _normalize_spoken_currency
 
-    # 1. TTS speech normalization strips comma grouping so "₹9,200" speaks as "9200 rupees"
+    # 1. TTS speech normalization converts commas/currency cleanly and speaks Hindi/Telugu numbers in native words
     assert "9200 rupees" in _normalize_spoken_currency("Last sale was ₹9,200.", "en-IN")
     assert "9,200" not in _normalize_spoken_currency("Last sale was ₹9,200.", "en-IN")
-    assert "125000 today" in _normalize_spoken_currency("Total sales 1,25,000 today.", "en-IN")
-    assert "125000 rupees" in _normalize_spoken_currency("Total sales ₹1,25,000 today.", "en-IN")
-    assert "9200 रुपये" in _normalize_spoken_currency("कुल ₹9,200 है।", "hi-IN")
-    assert "9200 రూపాయలు" in _normalize_spoken_currency("మొత్తం ₹9,200 ఉంది.", "te-IN")
+    assert "1 lakh 25 thousand today" in _normalize_spoken_currency("Total sales 1,25,000 today.", "en-IN")
+    assert "1 lakh 25 thousand rupees" in _normalize_spoken_currency("Total sales ₹1,25,000 today.", "en-IN")
+    assert "नौ हज़ार दो सौ रुपये" in _normalize_spoken_currency("कुल ₹9,200 है।", "hi-IN")
+    assert "తొమ్మిది వేల రెండు వందల రూపాయలు" in _normalize_spoken_currency("మొత్తం ₹9,200 ఉంది.", "te-IN")
 
     # 2. Seed/commit a distinct ₹9,200 cash sale then ask "What is the last transaction sale that we did?"
     interp_sale = client.post(
@@ -1162,6 +1162,118 @@ def test_28_intelligent_last_sale_general_qa_and_tts_comma_normalization(client:
         assert r_gen.status_code == 200
         assert r_gen.json()["state"] == "query_answered"
         assert len(r_gen.json()["response_text"]) > 10
+
+
+def test_29_hindi_telugu_pronunciation_numbers_units_names_and_elevenlabs_v3(
+    client: TestClient, monkeypatch
+) -> None:
+    from app.core.config import get_settings
+    from app.services import voice_gateway
+    from app.services.voice_gateway import _normalize_spoken_currency
+
+    # Telugu numbers, paise, singular/plural, units, dates/times, items, & names
+    assert _normalize_spoken_currency("₹1", "te-IN") == "ఒక రూపాయి"
+    assert _normalize_spoken_currency("₹1,25,000", "te-IN") == "ఒక లక్ష ఇరవై ఐదు వేల రూపాయలు"
+    assert _normalize_spoken_currency("₹450.50", "te-IN") == "నాలుగు వందల యాభై రూపాయల యాభై పైసలు"
+    te_item = _normalize_spoken_currency("0.5 kg Sona Masoori Rice · 1 bag Sugar", "te-IN")
+    assert "అర కిలో సోనా మసూరి బియ్యం" in te_item
+    assert "ఒక బస్తా చక్కెర" in te_item
+    te_upi = _normalize_spoken_currency("PhonePe ద్వారా Ramesh నుండి ₹350 అందాయి—ఖాతాలో జమ చేయాలా?", "te-IN")
+    assert "ఫోన్ పే" in te_upi
+    assert "రమేష్" in te_upi
+    assert "మూడు వందల యాభై రూపాయలు" in te_upi
+    assert "—" not in te_upi
+    te_dt = _normalize_spoken_currency("29 Nov, 10:30 PM", "te-IN")
+    assert "ఇరవై తొమ్మిది నవంబర్" in te_dt
+    assert "రాత్రి పది గంటల ముప్పై నిమిషాలు" in te_dt
+
+    # Hindi irregular numbers (79, 89, 1,25,000), units, UPI/names, paise
+    assert _normalize_spoken_currency("₹1", "hi-IN") == "एक रुपया"
+    assert _normalize_spoken_currency("₹79 और ₹89", "hi-IN") == "उनासी रुपये और नवासी रुपये"
+    assert _normalize_spoken_currency("₹1,25,000", "hi-IN") == "एक लाख पच्चीस हज़ार रुपये"
+    assert _normalize_spoken_currency("₹450.50", "hi-IN") == "चार सौ पचास रुपये पचास पैसे"
+    hi_mixed = _normalize_spoken_currency("UPI पर Ramesh से 3 bags Basmati Rice मिला", "hi-IN")
+    assert "यूपीआई" in hi_mixed
+    assert "U P I" not in hi_mixed
+    assert "रमेश" in hi_mixed
+    assert "तीन बोरियां बासमती चावल" in hi_mixed
+
+    # Expense readbacks & spoken briefings localize reasons/items cleanly (no "for transport" leak)
+    exp_te = client.post(
+        "/api/v1/voice/interpret",
+        json={
+            "shop_id": DEFAULT_SHOP_ID,
+            "session_id": "exp-te-1",
+            "utterance": "ఖర్చు 250 రూపాయలు",
+            "language": "te-IN",
+            "output_language": "te-IN",
+        },
+    )
+    assert exp_te.status_code == 200
+    assert " for " not in exp_te.json()["readback_text"]
+
+    exp_en_to_hi = client.post(
+        "/api/v1/voice/interpret",
+        json={
+            "shop_id": DEFAULT_SHOP_ID,
+            "session_id": "exp-hi-2",
+            "utterance": "Spent 250 rupees on transport.",
+            "language": "en-IN",
+            "output_language": "hi-IN",
+        },
+    )
+    assert exp_en_to_hi.status_code == 200
+    assert " for " not in exp_en_to_hi.json()["readback_text"]
+    assert "यातायात" in exp_en_to_hi.json()["readback_text"]
+
+    # Verify ElevenLabs HTTP payload uses discrete stability=0.5 & language_code="te" for eleven_v3
+    recorded_payloads = []
+
+    class _FakeResp:
+        status_code = 200
+        content = b"ID3-fake-mp3"
+        text = ""
+
+        def raise_for_status(self) -> None:
+            return None
+
+    class _FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def post(self, url, headers=None, json=None):
+            recorded_payloads.append({"url": url, "json": json})
+            return _FakeResp()
+
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "sk_test_mock_key_999")
+    get_settings.cache_clear()
+    voice_gateway._TTS_AUDIO_CACHE.clear()
+    try:
+        with monkeypatch.context() as mp:
+            mp.setattr(voice_gateway.httpx, "Client", _FakeClient)
+            res_te = voice_gateway.synthesize_speech("మొత్తం ₹9,200 ఉంది.", "te-IN")
+            res_hi = voice_gateway.synthesize_speech("कुल ₹9,200 है।", "hi-IN")
+            assert res_te["available"] is True
+            assert res_te["provider"] == "elevenlabs:eleven_v3"
+            assert recorded_payloads[0]["json"]["language_code"] == "te"
+            assert recorded_payloads[0]["json"]["voice_settings"]["stability"] == 0.5
+            assert "తొమ్మిది వేల రెండు వందల రూపాయలు" in recorded_payloads[0]["json"]["text"]
+
+            assert res_hi["available"] is True
+            assert res_hi["provider"] == "elevenlabs:eleven_flash_v2_5"
+            assert recorded_payloads[1]["json"]["language_code"] == "hi"
+            assert recorded_payloads[1]["json"]["voice_settings"]["stability"] == 0.5
+            assert "नौ हज़ार दो सौ रुपये" in recorded_payloads[1]["json"]["text"]
+    finally:
+        monkeypatch.delenv("ELEVENLABS_API_KEY", raising=False)
+        get_settings.cache_clear()
+
 
 
 

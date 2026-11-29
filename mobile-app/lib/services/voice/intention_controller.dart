@@ -228,7 +228,7 @@ class IntentionBuilders {
             voiceLang,
             '${debtors.length} customers owe $totalStr total. Highest due is ${top.name} with $topStr.',
             '${debtors.length} ग्राहकों पर कुल $totalStr उधार बाकी है। सबसे ज़्यादा ${top.name} के $topStr हैं।',
-            '${debtors.length} కస్టమర్ల నుండి మొత్తం $totalStr బాకీ ఉంది. ఎక్కువగా ${top.name} నుండి $topStr రావాలి.',
+            '${debtors.length == 1 ? "ఒక కస్టమర్ నుండి" : "${debtors.length} మంది కస్టమర్ల నుండి"} మొత్తం $totalStr బాకీ ఉంది. ఎక్కువగా ${top.name} వద్ద $topStr ఉంది.',
           )
         : _pick(
             voiceLang,

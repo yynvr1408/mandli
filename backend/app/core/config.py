@@ -77,6 +77,8 @@ class Settings(BaseSettings):
     # Unified Single ElevenLabs Key (Fast Flash v2.5 EN/HI + v3 Telugu + Scribe Indic STT)
     elevenlabs_api_key: str = Field(default="")
     elevenlabs_voice_id: str = Field(default="21m00Tcm4TlvDq8ikWAM")
+    elevenlabs_voice_id_hi: str = Field(default="")
+    elevenlabs_voice_id_te: str = Field(default="")
     elevenlabs_tts_model: str = Field(default="eleven_flash_v2_5")
     elevenlabs_telugu_model: str = Field(default="eleven_v3")
 

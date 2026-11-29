@@ -143,8 +143,11 @@ export const VoiceAssistantPage: React.FC<Props> = ({
       setIsProcessing(false);
       if (cmd.is_query) {
         setOfflinePendingCmd(null);
-        const offlineQaMsg =
-          "History and open-ended shop questions require internet access. Switch online to query past sales or stock, or speak new transactions offline.";
+        const offlineQaMsg = activeLang.startsWith("hi")
+          ? "पिछले लेनदेन या खुले सवालों के लिए इंटरनेट ज़रूरी है। अभी आप नया सौदा ऑफ़लाइन दर्ज कर सकते हैं।"
+          : activeLang.startsWith("te")
+            ? "పాత లెక్కలు లేదా ఇతర ప్రశ్నలకు ఇంటర్నెట్ అవసరం. ఇప్పుడు మీరు కొత్త అమ్మకాలు, బాకీలు ఆఫ్లైన్ లో నమోదు చేయవచ్చు."
+            : "History and open-ended shop questions require internet access. Switch online to query past sales or stock, or speak new transactions offline.";
         setPipeline({
           state: "query_answered",
           language: activeLang,
@@ -166,13 +169,17 @@ export const VoiceAssistantPage: React.FC<Props> = ({
       }
       if (cmd.missing_fields.length > 0) {
         setOfflinePendingCmd(null);
-        const msg = `Please tell me the ${cmd.missing_fields.join(" and ")}.`;
+        const msg = activeLang.startsWith("hi")
+          ? `कृपया ${cmd.missing_fields.join(" और ")} बताएं।`
+          : activeLang.startsWith("te")
+            ? "దయచేసి కస్టమర్ పేరు మరియు రూపాయల మొత్తం చెప్పండి."
+            : `Please tell me the ${cmd.missing_fields.join(" and ")}.`;
         setPipeline({
           state: "clarifying",
           language: activeLang,
           command: cmd,
           command_hash: null,
-          clarification_question: `Please include customer name & amount (for example: Ramesh, 850 rupees).`,
+          clarification_question: msg,
           readback_text: msg,
           response_text: msg,
           transaction: null,
@@ -186,9 +193,14 @@ export const VoiceAssistantPage: React.FC<Props> = ({
         return;
       }
       setOfflinePendingCmd(cmd);
-      const readback = `Offline Entry: Record ${cmd.intent.replace("_", " ")} of ${formatINR(
-        cmd.total_amount_paise
-      )}${cmd.customer ? ` for ${cmd.customer}` : ""}. Confirm to save?`;
+      const offlineAmt = formatINR(cmd.total_amount_paise);
+      const readback = activeLang.startsWith("hi")
+        ? `ऑफ़लाइन एंट्री: ${cmd.customer ? `${cmd.customer} के लिए ` : ""}${offlineAmt}। सेव करें?`
+        : activeLang.startsWith("te")
+          ? `ఆఫ్లైన్ నమోదు: ${cmd.customer ? `${cmd.customer} పేరుతో ` : ""}${offlineAmt}. సేవ్ చేయాలా?`
+          : `Offline Entry: Record ${cmd.intent.replace("_", " ")} of ${offlineAmt}${
+              cmd.customer ? ` for ${cmd.customer}` : ""
+            }. Confirm to save?`;
       setPipeline({
         state: "awaiting_confirmation",
         language: activeLang,

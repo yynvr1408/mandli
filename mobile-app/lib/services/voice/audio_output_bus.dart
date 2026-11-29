@@ -129,7 +129,35 @@ class NativeAudioTransportBackend implements AudioTransportBackend {
     _activeComplete = onComplete;
     final tts = _ensureTts();
     await tts.setLanguage(locale);
-    await tts.setSpeechRate(kIsWeb ? 0.96 : 0.49);
+    try {
+      final rawVoices = await tts.getVoices;
+      if (rawVoices is List && rawVoices.isNotEmpty) {
+        final target = locale.replaceAll('_', '-').toLowerCase();
+        final prefix = target.split('-').first;
+        Map<String, String>? bestVoice;
+        var bestScore = -1;
+        for (final item in rawVoices) {
+          if (item is! Map) continue;
+          final name = (item['name'] ?? '').toString();
+          final vLocale = (item['locale'] ?? '').toString().replaceAll('_', '-').toLowerCase();
+          if (vLocale != target && !vLocale.startsWith(prefix)) continue;
+          var score = vLocale == target ? 40 : 20;
+          final lowerName = name.toLowerCase();
+          if (lowerName.contains('network') || lowerName.contains('natural') || lowerName.contains('google')) score += 25;
+          if (score > bestScore) {
+            bestScore = score;
+            bestVoice = {'name': name, 'locale': (item['locale'] ?? locale).toString()};
+          }
+        }
+        if (bestVoice != null) {
+          await tts.setVoice(bestVoice);
+        }
+      }
+    } catch (_) {
+      // Safe fallback when platform engine does not expose getVoices/setVoice
+    }
+    final isIndic = locale.toLowerCase().startsWith('te') || locale.toLowerCase().startsWith('hi');
+    await tts.setSpeechRate(kIsWeb ? (isIndic ? 0.93 : 0.97) : (isIndic ? 0.47 : 0.50));
     await tts.setVolume(1.0);
     await tts.speak(spokenText);
   }

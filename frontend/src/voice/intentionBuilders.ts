@@ -123,7 +123,7 @@ export function buildPaymentsIntention(
           voiceLang,
           `All ${events.length} UPI payments totaling ${formatINR(totalPaise)} are already matched in your ledger.`,
           `सभी ${events.length} UPI भुगतान कुल ${formatINR(totalPaise)} खाते में जुड़ चुके हैं।`,
-          `మొత్తం ${events.length} UPI చెల్లింపులు (${formatINR(totalPaise)}) ఖాతాలో జమ అయ్యాయి.`
+          `మొత్తం ${events.length} UPI చెల్లింపులు ${formatINR(totalPaise)} ఖాతాలో జమ అయ్యాయి.`
         );
 
   if (["en-IN", "hi-IN", "te-IN"].includes(uiLanguage)) {
@@ -257,7 +257,7 @@ export function buildUdhaarIntention(
           voiceLang,
           `${formatINR(total)} pending across ${debtors.length} customers. Highest due is ${top.name} with ${formatINR(top.outstanding_paise)}. Tap Record Payment or Draft Reminder.`,
           `${debtors.length} ग्राहकों पर कुल ${formatINR(total)} बाकी हैं। सबसे ज़्यादा ${top.name} के ${formatINR(top.outstanding_paise)} बाकी हैं।`,
-          `${debtors.length} మంది కస్టమర్ల నుండి మొత్తం ${formatINR(total)} రావాలి. అత్యధిక బాకీ ${top.name} (${formatINR(top.outstanding_paise)}).`
+          `${debtors.length === 1 ? "ఒక కస్టమర్ నుండి" : `${debtors.length} మంది కస్టమర్ల నుండి`} మొత్తం ${formatINR(total)} రావాలి. అత్యధిక బాకీ ${top.name} వద్ద ${formatINR(top.outstanding_paise)} ఉంది.`
         );
 
   if (["en-IN", "hi-IN", "te-IN"].includes(uiLanguage)) {

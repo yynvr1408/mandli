@@ -423,7 +423,7 @@ export const PRIMARY_PACKS: ScheduledLanguagePack[] = [
       listening: "सुन रहा हूँ... अब बोलें",
       thinking: "समझ रहा हूँ...",
       voiceDeskTitle: "बोलकर मदद",
-      voiceDeskSubtitle: "सहज भाषा में बोलें या लिखें — मंडीली पढ़कर सुनाएगा और आपकी हाँ के बाद ही सेव करेगा।",
+      voiceDeskSubtitle: "सहज भाषा में बोलें या लिखें — मंडली पढ़कर सुनाएगा और आपकी हाँ के बाद ही सेव करेगा।",
       confirmEntry: "सौदा पक्का करें",
       readAloud: "बोलकर सुनाएं",
       editFields: "सुधार करें",
@@ -435,7 +435,7 @@ export const PRIMARY_PACKS: ScheduledLanguagePack[] = [
       notesLabel: "टिप्पणी",
 
       paymentsTitle: "UPI आवाज़ सूचना (साउंड अलर्ट)",
-      paymentsSubtitle: "अपने किसी भी पेमेंट ऐप (PhonePe, Google Pay, Paytm, BHIM) की UPI ID डालें। पैसा आते ही मंडीली बोलकर बताएगा और खाते में जोड़ेगा।",
+      paymentsSubtitle: "अपने किसी भी पेमेंट ऐप (PhonePe, Google Pay, Paytm, BHIM) की UPI ID डालें। पैसा आते ही मंडली बोलकर बताएगा और खाते में जोड़ेगा।",
       yourShopUpiId: "आपकी दुकान की UPI ID",
       shopUpiLabel: "दुकान की UPI ID (कोई भी ऐप)",
       speakerVoiceLanguage: "बोलने की भाषा",

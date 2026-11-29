@@ -231,7 +231,11 @@ class _VoiceCounterScreenState extends ConsumerState<VoiceCounterScreen> {
       final catalog = await LocalDatabase.instance.loadCatalog(session.shopId);
       final parsed = OfflineCommandParser.parse(cleaned, voiceLang, catalog: catalog);
       final amtStr = MandliFormatters.formatInr(parsed.totalAmountPaise ?? 0);
-      final speakBack = 'Offline entry parsed: ${repo.translateIntent(parsed.intent, voiceLang)}, $amtStr. Confirm to queue for sync.';
+      final speakBack = voiceLang.startsWith('hi')
+          ? 'ऑफ़लाइन एंट्री: ${parsed.customer != null ? "${parsed.customer} के लिए " : ""}$amtStr। सेव करें?'
+          : voiceLang.startsWith('te')
+              ? 'ఆఫ్లైన్ నమోదు: ${parsed.customer != null ? "${parsed.customer} పేరుతో " : ""}$amtStr. సేవ్ చేయాలా?'
+              : 'Offline entry parsed: ${repo.translateIntent(parsed.intent, voiceLang)}, $amtStr. Confirm to queue for sync.';
       resp = VoicePipelineResponse(
         operationId: _uuid.v4(),
         commandHash: 'offline-${DateTime.now().millisecondsSinceEpoch}',

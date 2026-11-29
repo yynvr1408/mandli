@@ -108,12 +108,13 @@ export const CustomerReceiptModal: React.FC<Props> = ({
   };
 
   const handleSpeakBill = () => {
+    const formattedAmt = formatINR(totalAmountPaise);
     const summary =
       voiceLang === "hi-IN"
-        ? `${recipientName} जी, कुल राशि ${Math.round(totalAmountPaise / 100)} रुपये है। धन्यवाद।`
+        ? `${recipientName} जी, कुल राशि ${formattedAmt} है। धन्यवाद।`
         : voiceLang === "te-IN"
-          ? `${recipientName} గారు, మొత్తం బిల్లు ${Math.round(totalAmountPaise / 100)} రూపాయలు. ధన్యవాదాలు.`
-          : `${recipientName}, your receipt total is ${formatINR(totalAmountPaise)}. Thank you.`;
+          ? `${recipientName} గారు, మొత్తం బిల్లు ${formattedAmt}. ధన్యవాదాలు.`
+          : `${recipientName}, your receipt total is ${formattedAmt}. Thank you.`;
     void speakSmart(summary, voiceLang, navigator.onLine);
   };
 
