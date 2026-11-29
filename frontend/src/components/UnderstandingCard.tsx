@@ -84,7 +84,7 @@ export const UnderstandingCard: React.FC<Props> = ({
   };
 
   return (
-    <div className="rounded-3xl border-2 border-primary bg-surface-lowest p-5 shadow-xl" dir={pack.direction}>
+    <div className="rounded-xl border-2 border-primary bg-surface-lowest p-5 shadow-card" dir={pack.direction}>
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-outline-variant/40 pb-3">
         <div>
           <span
@@ -234,16 +234,16 @@ export const UnderstandingCard: React.FC<Props> = ({
           type="button"
           disabled={busy}
           onClick={handleConfirmClick}
-          className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-primary to-primary-container px-5 py-3.5 text-base font-extrabold text-white shadow-sm hover:opacity-95 disabled:opacity-50 transition-opacity"
+          className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white shadow-card hover:bg-primary-container disabled:opacity-50 transition-colors"
         >
-          <Check className="h-5 w-5" />
+          <Check className="h-4 w-4" />
           {busy ? t.thinking : t.save}
         </button>
         <button
           type="button"
           disabled={busy}
           onClick={onCancel}
-          className="inline-flex items-center justify-center gap-2 rounded-2xl border border-udhaar/40 bg-tertiary-fixed/70 px-5 py-3.5 text-base font-bold text-tertiary hover:bg-tertiary-fixed disabled:opacity-50 transition-colors"
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-udhaar/30 bg-tertiary-fixed px-5 py-3 text-sm font-semibold text-tertiary hover:bg-tertiary-fixed/80 disabled:opacity-50 transition-colors"
         >
           <X className="h-5 w-5" />
           {t.cancel}

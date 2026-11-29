@@ -127,9 +127,9 @@ export const CustomerReceiptModal: React.FC<Props> = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-primary-deep/75 p-4 backdrop-blur-sm"
       dir={pack.direction}
     >
-      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl bg-surface-lowest shadow-2xl border border-outline-variant/60">
-        {/* Top Green Brand Banner */}
-        <div className="bg-gradient-to-br from-primary to-primary-container px-5 py-5 text-white relative">
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-surface-lowest shadow-xl border border-outline-variant">
+        {/* Top Store Brand Header */}
+        <div className="bg-primary px-5 py-4 text-white relative">
           <button
             type="button"
             onClick={onClose}

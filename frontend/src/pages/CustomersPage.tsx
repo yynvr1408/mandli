@@ -154,7 +154,7 @@ export const CustomersPage: React.FC<{
 
       {/* KPI Strip */}
       <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-2xl bg-surface-lowest border border-outline-variant/60 p-3.5 text-center shadow-sm">
+        <div className="rounded-xl bg-surface-lowest border border-outline-variant p-3.5 text-center shadow-sm">
           <div className="flex items-center justify-center gap-1 mb-0.5">
             <Users className="h-4 w-4 text-primary" />
             <div className="text-xl md:text-2xl font-display font-extrabold text-on-surface tabular-nums">
@@ -172,7 +172,7 @@ export const CustomersPage: React.FC<{
           </div>
           <div className="text-xs font-semibold text-tertiary">{t.withUdhaar}</div>
         </div>
-        <div className="rounded-2xl bg-surface-lowest border border-outline-variant/60 p-3.5 text-center shadow-sm">
+        <div className="rounded-xl bg-surface-lowest border border-outline-variant p-3.5 text-center shadow-sm">
           <div className="text-base md:text-xl font-display font-extrabold text-udhaar tabular-nums">
             {formatINR(totalDebt)}
           </div>
@@ -183,7 +183,7 @@ export const CustomersPage: React.FC<{
       {showAddForm && (
         <form
           onSubmit={handleAdd}
-          className="rounded-3xl border border-primary/25 bg-secondary-container/25 p-4 space-y-3 shadow-sm"
+          className="rounded-xl border border-primary/25 bg-secondary-container/25 p-4 space-y-3 shadow-sm"
         >
           <div className="text-sm font-display font-extrabold text-primary">{t.addCustomer}</div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -247,11 +247,11 @@ export const CustomersPage: React.FC<{
       <div className="flex flex-col lg:flex-row gap-5 items-start">
         <div className="w-full lg:flex-1 min-w-0">
           {visible.length === 0 ? (
-            <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest py-12 text-center text-sm text-on-surface-variant">
+            <div className="rounded-xl border border-outline-variant bg-surface-lowest py-12 text-center text-sm text-on-surface-variant">
               {t.totalCustomers}: 0
             </div>
           ) : (
-            <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest overflow-hidden divide-y divide-outline-variant/40 shadow-sm">
+            <div className="rounded-xl border border-outline-variant bg-surface-lowest overflow-hidden divide-y divide-outline-variant/40 shadow-sm">
               {visible.map((c) => {
                 const isSelected = selected?.id === c.id;
                 const hasDebt = c.outstanding_paise > 0;
@@ -309,7 +309,7 @@ export const CustomersPage: React.FC<{
 
         {selected && (
           <div className="w-full lg:w-96 shrink-0">
-            <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 space-y-4 shadow-sm lg:sticky lg:top-24">
+            <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 space-y-4 shadow-sm lg:sticky lg:top-24">
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-display font-extrabold text-on-surface">

@@ -29,7 +29,7 @@ export const LanguagePickerModal: React.FC<Props> = ({
       className="fixed inset-0 z-50 flex items-center justify-center bg-primary-deep/70 p-4 backdrop-blur-sm"
       dir={pack.direction}
     >
-      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-surface-lowest border border-outline-variant/60 p-6 shadow-2xl space-y-5">
+      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-surface-lowest border border-outline-variant p-6 shadow-xl space-y-5">
         <div className="flex items-start justify-between gap-4 border-b border-outline-variant/40 pb-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-secondary-container text-primary">

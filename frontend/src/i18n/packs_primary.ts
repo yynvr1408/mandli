@@ -160,7 +160,7 @@ export const EN_STRINGS: UiStrings = {
   autoVoiceGuideOff: "Voice Guide Muted",
   tapToHear: "Hear Page Brief",
 
-  startCoreFlow: "Demo Core Flow (Speak → Save)",
+  startCoreFlow: "Start Voice Entry",
   moreModules: "More Modules",
   stepSpeak: "1. Speak",
   stepReadBack: "2. Read Back",
@@ -347,7 +347,7 @@ export const PRIMARY_PACKS: ScheduledLanguagePack[] = [
       autoVoiceGuideOff: "మాటల సహాయం ఆఫ్",
       tapToHear: "వివరాలు వినండి",
 
-      startCoreFlow: "ముఖ్య వాయిస్ నమోదు (మాట్లాడు → సేవ్)",
+      startCoreFlow: "వాయిస్ ఎంట్రీ ప్రారంభించండి",
       moreModules: "మరిన్ని విభాగాలు",
       stepSpeak: "1. మాట్లాడండి",
       stepReadBack: "2. తిరిగి వినండి",
@@ -524,7 +524,7 @@ export const PRIMARY_PACKS: ScheduledLanguagePack[] = [
       autoVoiceGuideOff: "बोलकर मदद बंद",
       tapToHear: "इस पेज का सारांश सुनें",
 
-      startCoreFlow: "मुख्य बोलकर बिल (बोलें → सेव)",
+      startCoreFlow: "बोलकर एंट्री शुरू करें",
       moreModules: "अन्य विभाग",
       stepSpeak: "1. बोलें",
       stepReadBack: "2. सुनकर जांचें",

@@ -209,102 +209,97 @@ export const DashboardPage: React.FC<Props> = ({
 
   return (
     <div className="space-y-6">
-      {/* Start-of-App 23-Language Quick Setup Strip */}
-      <div className="rounded-2xl border border-outline-variant/60 bg-surface-lowest px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs font-bold text-on-surface">
-          <Globe className="h-4 w-4 text-primary shrink-0" />
-          <span>{t.languageLabel}</span>
-          <button
-            type="button"
-            onClick={() => void handleLocationAutoLang()}
-            className="inline-flex items-center gap-1 rounded-xl bg-surface-container px-2.5 py-1 text-[11px] font-bold text-primary border border-outline-variant/60 hover:bg-surface-high transition-colors"
-          >
-            <MapPin className="h-3 w-3" /> {t.useLocation}
-          </button>
-          {locHint && <span className="text-[11px] font-semibold text-secondary">{locHint}</span>}
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {["en-IN", "te-IN", "hi-IN", "ta-IN", "kn-IN", "bn-IN", "mr-IN", "gu-IN", "ur-IN"].map((loc) => {
-            const p = getLanguagePack(loc);
-            const active = uiLanguage === loc;
-            return (
-              <button
-                key={loc}
-                type="button"
-                onClick={() => onSelectUiLanguage(loc)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
-                  active
-                    ? "bg-primary text-white shadow-sm"
-                    : "bg-surface-low text-on-surface hover:bg-surface-container"
-                }`}
-              >
-                {p.nativeName}
-              </button>
-            );
-          })}
-          <select
-            aria-label="Choose App Language"
-            value={uiLanguage}
-            onChange={(e) => onSelectUiLanguage(e.target.value)}
-            className="rounded-lg border border-outline-variant bg-surface-low px-2.5 py-1 text-xs font-bold text-on-surface"
-          >
-            {SCHEDULED_LANGUAGES.map((l) => (
-              <option key={l.locale} value={l.locale}>
-                {l.nativeName} ({l.name})
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Stitch Deep Forest Green Hero Voice CTA */}
-      <div className="rounded-3xl bg-gradient-to-br from-primary via-primary to-primary-container p-6 text-white shadow-lg relative overflow-hidden">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between relative z-10">
-          <div className="space-y-2">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-secondary-fixed">
-              <span className="flex items-end gap-0.5 h-3">
-                <span className="w-0.5 h-2 bg-secondary-fixed rounded-full" />
-                <span className="w-0.5 h-3 bg-secondary-fixed rounded-full" />
-                <span className="w-0.5 h-1.5 bg-secondary-fixed rounded-full" />
-                <span className="w-0.5 h-2.5 bg-secondary-fixed rounded-full" />
-              </span>
-              తెలుగు · हिन्दी · English
-            </span>
-            <h1 className="text-2xl md:text-3xl font-display font-extrabold tracking-tight">
+      {/* Executive Store Workspace Header + Inline Language Selector */}
+      <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 shadow-card space-y-4">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-secondary">
+              <span>తెలుగు · हिन्दी · English</span>
+            </div>
+            <h1 className="text-xl md:text-2xl font-display font-bold tracking-tight text-on-surface">
               {t.heroTitle}
             </h1>
-            <p className="text-sm text-secondary-container/90 max-w-xl">{t.heroSubtitle}</p>
+            <p className="text-sm text-on-surface-variant max-w-2xl">{t.heroSubtitle}</p>
           </div>
 
-          <div className="flex flex-wrap gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <Link
               to="/simple"
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-secondary-fixed px-5 py-3.5 text-sm font-extrabold text-primary shadow-md hover:brightness-95 transition-all"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-container transition-colors"
             >
-              <Mic className="h-5 w-5" />
+              <Mic className="h-4 w-4" />
               {t.startCoreFlow}
             </Link>
             <button
               type="button"
               disabled={hisaabBusy}
               onClick={() => void hearHisaab()}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-white/15 border border-white/25 px-5 py-3.5 text-sm font-extrabold text-white hover:bg-white/25 disabled:opacity-60 transition-colors"
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-outline-variant bg-surface-lowest px-4 py-2.5 text-sm font-semibold text-on-surface hover:bg-surface-low disabled:opacity-60 transition-colors"
             >
-              <Volume2 className="h-4 w-4" />
+              <Volume2 className="h-4 w-4 text-primary" />
               {hisaabBusy ? t.thinking : t.hearHisaab}
             </button>
             <Link
               to="/voice"
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-surface-lowest px-4 py-3.5 text-sm font-extrabold text-primary shadow-md hover:bg-surface-low transition-colors"
+              className="inline-flex items-center justify-center gap-1 rounded-lg px-3 py-2.5 text-sm font-semibold text-primary hover:bg-surface-low transition-colors"
             >
               {t.navVoice}
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-outline-variant pt-3">
+          <div className="flex items-center gap-2 text-xs font-semibold text-on-surface-variant">
+            <Globe className="h-3.5 w-3.5 text-primary shrink-0" />
+            <span>{t.languageLabel}</span>
+            <button
+              type="button"
+              onClick={() => void handleLocationAutoLang()}
+              className="inline-flex items-center gap-1 rounded-md border border-outline-variant bg-surface-low px-2 py-1 text-[11px] font-semibold text-on-surface hover:bg-surface-container transition-colors"
+            >
+              <MapPin className="h-3 w-3 text-primary" /> {t.useLocation}
+            </button>
+            {locHint && <span className="text-[11px] font-medium text-secondary">{locHint}</span>}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1">
+            {["en-IN", "te-IN", "hi-IN", "ta-IN", "kn-IN", "bn-IN", "mr-IN", "gu-IN", "ur-IN"].map((loc) => {
+              const p = getLanguagePack(loc);
+              const active = uiLanguage === loc;
+              return (
+                <button
+                  key={loc}
+                  type="button"
+                  onClick={() => onSelectUiLanguage(loc)}
+                  className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
+                    active
+                      ? "bg-primary text-white"
+                      : "text-on-surface-variant hover:bg-surface-low hover:text-on-surface"
+                  }`}
+                >
+                  {p.nativeName}
+                </button>
+              );
+            })}
+            <select
+              aria-label="Choose App Language"
+              value={uiLanguage}
+              onChange={(e) => onSelectUiLanguage(e.target.value)}
+              className="ml-1 rounded-md border border-outline-variant bg-surface-low px-2 py-1 text-xs font-semibold text-on-surface focus:outline-none focus:border-primary"
+            >
+              {SCHEDULED_LANGUAGES.map((l) => (
+                <option key={l.locale} value={l.locale}>
+                  {l.nativeName} ({l.name})
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       </div>
 
       {briefingBanner && (
-        <div className="rounded-2xl border border-secondary/30 bg-secondary-container/40 px-4 py-3 text-sm font-semibold text-primary flex items-center gap-2.5">
+        <div className="rounded-xl border border-secondary/30 bg-secondary-container px-4 py-2.5 text-xs md:text-sm font-medium text-primary flex items-center gap-2.5">
           <Volume2 className="h-4 w-4 text-secondary shrink-0" />
           <span>{briefingBanner}</span>
         </div>
@@ -312,136 +307,130 @@ export const DashboardPage: React.FC<Props> = ({
 
       <LoadErrorBanner message={error} retryLabel={t.retryAction} onRetry={load} />
 
-      {/* 4 Tap-to-Hear KPI Cards (2x2 on mobile, 4-up on xl desktop) */}
+      {/* 4 Tap-to-Hear KPI Cards */}
       {summary && (
         <div className="grid grid-cols-2 gap-3.5 md:gap-4 xl:grid-cols-4">
-          <div className="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 md:p-5 shadow-sm">
-            <div className="flex items-start justify-between gap-1 text-xs font-bold text-on-surface-variant">
-              <span className="leading-tight pr-1">{t.todaySales}</span>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => void speakMetric(t.todaySales, summary.total_sales_paise)}
-                  className="text-on-surface-variant hover:text-primary"
-                  aria-label="Hear today's sales"
-                >
-                  <Volume2 className="h-4 w-4" />
-                </button>
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-secondary-container/60 text-primary">
-                  <TrendingUp className="h-4 w-4" />
-                </span>
-              </div>
+          <div className="rounded-xl border border-outline-variant bg-surface-lowest p-4 shadow-card">
+            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-on-surface-variant">
+              <span className="flex items-start gap-1.5 leading-snug">
+                <TrendingUp className="h-3.5 w-3.5 text-secondary shrink-0" />
+                {t.todaySales}
+              </span>
+              <button
+                type="button"
+                onClick={() => void speakMetric(t.todaySales, summary.total_sales_paise)}
+                className="rounded-md p-1 text-on-surface-variant hover:bg-surface-low hover:text-primary shrink-0"
+                aria-label="Hear today's sales"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+              </button>
             </div>
-            <div className="mt-2 text-xl md:text-2xl font-display font-extrabold text-primary tabular-nums">
+            <div className="mt-2 text-2xl font-display font-bold text-on-surface tabular-nums">
               {formatINR(summary.total_sales_paise)}
             </div>
-            <div className="mt-1 text-[11px] md:text-xs text-on-surface-variant">
+            <div className="mt-1.5 text-[11px] text-on-surface-variant">
               {t.cashInLabel}: {formatINR(summary.cash_sales_paise)} · {t.filterUdhaar}: {formatINR(summary.credit_given_paise)}
             </div>
           </div>
 
-          <div className="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 md:p-5 shadow-sm">
-            <div className="flex items-start justify-between gap-1 text-xs font-bold text-on-surface-variant">
-              <span className="leading-tight pr-1">{t.cashCollected}</span>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => void speakMetric(t.cashCollected, summary.cash_collected_paise)}
-                  className="text-on-surface-variant hover:text-primary"
-                  aria-label={t.cashCollected}
-                >
-                  <Volume2 className="h-4 w-4" />
-                </button>
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-container text-secondary">
-                  <Wallet className="h-4 w-4" />
-                </span>
-              </div>
+          <div className="rounded-xl border border-outline-variant bg-surface-lowest p-4 shadow-card">
+            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-on-surface-variant">
+              <span className="flex items-start gap-1.5 leading-snug">
+                <Wallet className="h-3.5 w-3.5 text-primary shrink-0" />
+                {t.cashCollected}
+              </span>
+              <button
+                type="button"
+                onClick={() => void speakMetric(t.cashCollected, summary.cash_collected_paise)}
+                className="rounded-md p-1 text-on-surface-variant hover:bg-surface-low hover:text-primary shrink-0"
+                aria-label={t.cashCollected}
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+              </button>
             </div>
-            <div className="mt-2 text-xl md:text-2xl font-display font-extrabold text-on-surface tabular-nums">
+            <div className="mt-2 text-2xl font-display font-bold text-on-surface tabular-nums">
               {formatINR(summary.cash_collected_paise)}
             </div>
-            <div className="mt-1 text-[11px] md:text-xs text-on-surface-variant">
+            <div className="mt-1.5 text-[11px] text-on-surface-variant">
               {t.kpiCashSub}
             </div>
           </div>
 
-          <div className="rounded-2xl border border-udhaar/30 bg-tertiary-fixed/40 p-4 md:p-5 shadow-sm">
-            <div className="flex items-start justify-between gap-1 text-xs font-bold text-tertiary">
-              <span className="leading-tight pr-1">{t.pendingUdhaar}</span>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => void speakMetric(t.pendingUdhaar, summary.outstanding_credit_paise)}
-                  className="text-tertiary hover:text-primary"
-                  aria-label={t.pendingUdhaar}
-                >
-                  <Volume2 className="h-4 w-4" />
-                </button>
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-tertiary-fixed text-tertiary-container">
-                  <CreditCard className="h-4 w-4" />
-                </span>
-              </div>
+          <div className="rounded-xl border border-outline-variant border-l-4 border-l-udhaar bg-surface-lowest p-4 shadow-card">
+            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-tertiary">
+              <span className="flex items-start gap-1.5 leading-snug">
+                <CreditCard className="h-3.5 w-3.5 text-udhaar shrink-0" />
+                {t.pendingUdhaar}
+              </span>
+              <button
+                type="button"
+                onClick={() => void speakMetric(t.pendingUdhaar, summary.outstanding_credit_paise)}
+                className="rounded-md p-1 text-on-surface-variant hover:bg-surface-low hover:text-primary shrink-0"
+                aria-label={t.pendingUdhaar}
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+              </button>
             </div>
-            <div className="mt-2 text-xl md:text-2xl font-display font-extrabold text-tertiary-container tabular-nums">
+            <div className="mt-2 text-2xl font-display font-bold text-tertiary-container tabular-nums">
               {formatINR(summary.outstanding_credit_paise)}
             </div>
             <Link
               to="/udhaar"
-              className="mt-1 inline-flex items-center gap-1 text-[11px] md:text-xs font-bold text-tertiary hover:underline"
+              className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-tertiary hover:underline"
             >
               {t.navUdhaar} <ArrowRight className="h-3 w-3" />
             </Link>
           </div>
 
-          <div className="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 md:p-5 shadow-sm">
-            <div className="flex items-start justify-between gap-1 text-xs font-bold text-on-surface-variant">
-              <span className="leading-tight pr-1">{t.todayExpenses}</span>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => void speakMetric(t.todayExpenses, summary.total_expenses_paise)}
-                  className="text-on-surface-variant hover:text-primary"
-                  aria-label={t.todayExpenses}
-                >
-                  <Volume2 className="h-4 w-4" />
-                </button>
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-surface-high text-on-surface">
-                  <Receipt className="h-4 w-4" />
-                </span>
-              </div>
+          <div className="rounded-xl border border-outline-variant bg-surface-lowest p-4 shadow-card">
+            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-on-surface-variant">
+              <span className="flex items-start gap-1.5 leading-snug">
+                <Receipt className="h-3.5 w-3.5 text-on-surface-variant shrink-0" />
+                {t.todayExpenses}
+              </span>
+              <button
+                type="button"
+                onClick={() => void speakMetric(t.todayExpenses, summary.total_expenses_paise)}
+                className="rounded-md p-1 text-on-surface-variant hover:bg-surface-low hover:text-primary shrink-0"
+                aria-label={t.todayExpenses}
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+              </button>
             </div>
-            <div className="mt-2 text-xl md:text-2xl font-display font-extrabold text-on-surface tabular-nums">
+            <div className="mt-2 text-2xl font-display font-bold text-on-surface tabular-nums">
               {formatINR(summary.total_expenses_paise)}
             </div>
-            <div className="mt-1 text-[11px] md:text-xs text-on-surface-variant">
+            <div className="mt-1.5 text-[11px] text-on-surface-variant">
               {t.kpiPurchasesToday}: {formatINR(summary.total_purchases_paise)}
             </div>
           </div>
         </div>
       )}
 
-      {/* Middle Bento Row: Real 7-Day Cashflow Chart + Soundbox / Low Stock Alert */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      {/* Middle Row: 7-Day Cashflow Chart + Soundbox / Low Stock Alert */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* 7-Day Cashflow Bar Chart derived strictly from ledger transactions */}
-        <div className="lg:col-span-7 rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm flex flex-col justify-between">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-outline-variant/40">
+        <div className="lg:col-span-7 rounded-xl border border-outline-variant bg-surface-lowest p-5 shadow-card flex flex-col justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-outline-variant">
             <div>
-              <h2 className="text-base font-display font-extrabold text-on-surface">
+              <h2 className="text-sm font-display font-bold text-on-surface">
                 {t.cashflowTitle}
               </h2>
               <p className="text-xs text-on-surface-variant">{t.cashflowSubtitle}</p>
             </div>
-            <div className="flex items-center gap-3 text-[11px] font-bold">
-              <span className="inline-flex items-center gap-1.5 text-primary">
+            <div className="flex items-center gap-3 text-[11px] font-semibold">
+              <span className="inline-flex items-center gap-1.5 text-on-surface">
                 <span className="h-2.5 w-2.5 rounded-sm bg-primary" /> {t.cashInLabel}
               </span>
-              <span className="inline-flex items-center gap-1.5 text-tertiary-container">
+              <span className="inline-flex items-center gap-1.5 text-on-surface-variant">
                 <span className="h-2.5 w-2.5 rounded-sm bg-udhaar" /> {t.udhaarGivenLabel}
               </span>
             </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-7 gap-2 items-end h-44 pt-4">
+          <div className="relative mt-5 grid grid-cols-7 gap-2 items-end h-44 pt-4 border-b border-outline-variant pb-2">
+            <div className="pointer-events-none absolute inset-x-0 top-6 border-t border-dashed border-outline-variant/70" />
+            <div className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-outline-variant/70" />
             {cashflowDays.days.map((d) => {
               const cashPct = Math.max(d.cashPaise > 0 ? 12 : 4, Math.round((d.cashPaise / cashflowDays.maxVal) * 100));
               const udhaarPct = Math.max(
@@ -472,17 +461,17 @@ export const DashboardPage: React.FC<Props> = ({
         {/* Right Stack: Pending Soundbox Alerts + Low Stock Items */}
         <div className="lg:col-span-5 space-y-5">
           {/* Live Soundbox Reconciler Preview */}
-          <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-3">
+          <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 shadow-card space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-secondary-container text-primary">
-                  <BellRing className="h-4 w-4" />
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-secondary-container text-primary">
+                  <BellRing className="h-3.5 w-3.5" />
                 </span>
-                <h2 className="text-sm font-display font-extrabold text-on-surface">
+                <h2 className="text-sm font-display font-bold text-on-surface">
                   {t.liveUpiFeed}
                 </h2>
               </div>
-              <Link to="/payments" className="text-xs font-bold text-primary hover:underline">
+              <Link to="/payments" className="text-xs font-semibold text-primary hover:underline">
                 {t.navUpi} →
               </Link>
             </div>
@@ -526,15 +515,15 @@ export const DashboardPage: React.FC<Props> = ({
           </div>
 
           {/* Low Stock Items Alert */}
-          <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm">
-            <div className="flex items-center justify-between border-b border-outline-variant/40 pb-3">
+          <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 shadow-card">
+            <div className="flex items-center justify-between border-b border-outline-variant pb-3">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="h-5 w-5 text-udhaar" />
-                <h2 className="text-sm font-display font-extrabold text-on-surface">
+                <AlertTriangle className="h-4 w-4 text-udhaar" />
+                <h2 className="text-sm font-display font-bold text-on-surface">
                   {t.lowStockItems} ({summary?.low_stock_items.length ?? 0})
                 </h2>
               </div>
-              <Link to="/inventory" className="text-xs font-bold text-primary hover:underline">
+              <Link to="/inventory" className="text-xs font-semibold text-primary hover:underline">
                 {t.navStock} →
               </Link>
             </div>
@@ -569,11 +558,11 @@ export const DashboardPage: React.FC<Props> = ({
       </div>
 
       {/* Live Ledger Stream with Quick Filter Chips + Digital Bill Receipt */}
-      <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/40 pb-3">
+      <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 shadow-card space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant pb-3">
           <div className="flex items-center gap-3 flex-wrap">
-            <h2 className="text-base font-display font-extrabold text-on-surface">{t.recentTx}</h2>
-            <div className="flex items-center gap-1.5 flex-wrap">
+            <h2 className="text-sm font-display font-bold text-on-surface">{t.recentTx}</h2>
+            <div className="flex items-center gap-1 flex-wrap">
               {[
                 { key: "all", label: t.all },
                 { key: "sale", label: t.filterSales },
@@ -584,10 +573,10 @@ export const DashboardPage: React.FC<Props> = ({
                   key={tab.key}
                   type="button"
                   onClick={() => setTxFilter(tab.key as any)}
-                  className={`rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                     txFilter === tab.key
                       ? "bg-primary text-white"
-                      : "bg-surface-low text-on-surface-variant hover:bg-surface-container"
+                      : "text-on-surface-variant hover:bg-surface-low hover:text-on-surface"
                   }`}
                 >
                   {tab.label}
@@ -596,7 +585,7 @@ export const DashboardPage: React.FC<Props> = ({
             </div>
           </div>
 
-          <Link to="/transactions" className="text-xs font-bold text-primary hover:underline">
+          <Link to="/transactions" className="text-xs font-semibold text-primary hover:underline">
             {t.navLedger} →
           </Link>
         </div>

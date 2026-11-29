@@ -10,7 +10,7 @@ import {
   QrCode,
   ArrowRight,
   CheckCircle2,
-  Sparkles,
+  BookOpen,
 } from "lucide-react";
 import { getActiveShopId, mandliApi } from "../api/client";
 import { LoadErrorBanner } from "../components/LoadErrorBanner";
@@ -182,7 +182,7 @@ export const SettingsPage: React.FC<Props> = ({
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Store Profile — ONLY place shopName appears */}
-        <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-4">
+        <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 shadow-sm space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-base font-display font-extrabold text-on-surface">
               <Store className="h-5 w-5 text-primary" />
@@ -224,7 +224,7 @@ export const SettingsPage: React.FC<Props> = ({
         </div>
 
         {/* UPI Sound Outbox Shortcut */}
-        <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm flex flex-col justify-between gap-4">
+        <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 shadow-sm flex flex-col justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-base font-display font-extrabold text-on-surface">
               <QrCode className="h-5 w-5 text-primary" />
@@ -245,7 +245,7 @@ export const SettingsPage: React.FC<Props> = ({
       </div>
 
       {/* 23-Language Picker */}
-      <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-4">
+      <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 shadow-sm space-y-4">
         <div className="flex items-center gap-2">
           <Globe className="h-5 w-5 text-primary" />
           <div>
@@ -299,7 +299,7 @@ export const SettingsPage: React.FC<Props> = ({
                 className={`rounded-2xl border p-3 text-left transition-all ${
                   uiLanguage === lang.locale
                     ? "border-primary bg-primary text-white shadow-sm"
-                    : "border-outline-variant/60 bg-surface-low text-on-surface hover:border-primary/50"
+                    : "border-outline-variant bg-surface-low text-on-surface hover:border-primary/50"
                 }`}
               >
                 <div className="truncate text-sm font-extrabold">{lang.nativeName}</div>
@@ -317,9 +317,9 @@ export const SettingsPage: React.FC<Props> = ({
       </div>
 
       {/* Self-Learning Per-Shop Dialect Vocabulary */}
-      <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-4">
+      <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 shadow-sm space-y-4">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-primary" />
+          <BookOpen className="h-4 w-4 text-primary" />
           <h2 className="text-base font-display font-extrabold text-on-surface">
             {t.learnedWordsTitle} ({aliases.length})
           </h2>
@@ -355,7 +355,7 @@ export const SettingsPage: React.FC<Props> = ({
         </form>
 
         {aliases.length > 0 && (
-          <div className="divide-y divide-outline-variant/40 rounded-2xl border border-outline-variant/60 overflow-hidden">
+          <div className="divide-y divide-outline-variant/40 rounded-xl border border-outline-variant overflow-hidden">
             {aliases.map((al) => (
               <div key={al.id} className="flex items-center justify-between px-4 py-3 text-xs bg-surface-low">
                 <div>

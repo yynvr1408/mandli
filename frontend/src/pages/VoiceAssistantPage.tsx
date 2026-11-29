@@ -5,7 +5,7 @@ import {
   Send,
   Volume2,
   Maximize2,
-  Sparkles,
+  ListChecks,
   Keyboard,
   AlertCircle,
   CheckCircle2,
@@ -395,7 +395,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
         <div className="lg:col-span-6 space-y-5">
           {/* Controls Bar */}
-          <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-4">
+          <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 shadow-sm space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
                 <label className="block text-xs font-bold text-on-surface-variant mb-1">Language</label>
@@ -456,7 +456,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({
                 className={`flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full border-4 shadow-lg transition-all active:scale-95 ${
                   isListening
                     ? "border-tertiary-fixed bg-tertiary-container text-white animate-pulse"
-                    : "border-secondary-fixed bg-gradient-to-br from-primary to-primary-container text-white hover:brightness-110"
+                    : "border-secondary/60 bg-primary text-white hover:bg-primary-container"
                 }`}
                 aria-label={isListening ? "Stop Recording" : "Start Recording"}
               >
@@ -520,8 +520,8 @@ export const VoiceAssistantPage: React.FC<Props> = ({
             {/* Sample Voice Chips */}
             <div className="pt-1 border-t border-outline-variant/30">
               <div className="flex items-center gap-1.5 text-xs font-bold text-on-surface-variant mb-2">
-                <Sparkles className="h-3.5 w-3.5 text-secondary" />
-                Try instant demo commands (English, हिन्दी, తెలుగు):
+                <ListChecks className="h-3.5 w-3.5 text-primary" />
+                Sample commands (English, हिन्दी, తెలుగు):
               </div>
               <div className="flex flex-wrap gap-2">
                 {samples.map((s) => (
@@ -535,7 +535,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({
                       setSpeechConfidence(null);
                       void submitUtterance(s.utterance, "manual_entry", null, targetLang);
                     }}
-                    className="rounded-full border border-outline-variant/60 bg-surface-low px-3 py-1.5 text-xs font-semibold text-on-surface hover:border-primary hover:bg-surface-container text-left transition-colors"
+                    className="rounded-full border border-outline-variant bg-surface-low px-3 py-1.5 text-xs font-semibold text-on-surface hover:border-primary hover:bg-surface-container text-left transition-colors"
                   >
                     <span className="font-extrabold text-primary mr-1">{s.label}:</span>
                     {s.utterance}
@@ -546,7 +546,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({
           </div>
 
           {history.length > 0 && (
-            <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-4 shadow-sm space-y-2.5">
+            <div className="rounded-xl border border-outline-variant bg-surface-lowest p-4 shadow-sm space-y-2.5">
               <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                 <MessageSquare className="h-3.5 w-3.5 text-primary" />
                 Recent Voice Desk Turns
@@ -572,7 +572,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({
           )}
 
           {ttsNotice && (
-            <div className="rounded-xl border border-outline-variant/60 bg-surface-low px-4 py-2.5 text-xs text-on-surface-variant">
+            <div className="rounded-xl border border-outline-variant bg-surface-low px-4 py-2.5 text-xs text-on-surface-variant">
               {ttsNotice}
             </div>
           )}
@@ -592,7 +592,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({
 
           {pipeline && pipeline.state !== "awaiting_confirmation" && (
             <div
-              className={`rounded-3xl border p-5 shadow-sm ${
+              className={`rounded-xl border p-5 shadow-sm ${
                 pipeline.state === "committed"
                   ? "border-secondary/30 bg-secondary-container/40"
                   : pipeline.state === "cancelled"
@@ -601,7 +601,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({
                       ? "border-udhaar/40 bg-tertiary-fixed/50"
                       : pipeline.state === "error"
                         ? "border-udhaar bg-tertiary-fixed"
-                        : "border-outline-variant/60 bg-surface-lowest"
+                        : "border-outline-variant bg-surface-lowest"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -627,7 +627,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({
               {pipeline.query_result?.records &&
                 Array.isArray(pipeline.query_result.records) &&
                 pipeline.query_result.records.length > 0 && (
-                  <div className="mt-4 overflow-x-auto rounded-2xl border border-outline-variant/60 bg-surface-lowest">
+                  <div className="mt-4 overflow-x-auto rounded-xl border border-outline-variant bg-surface-lowest">
                     <table className="min-w-full text-left text-xs">
                       <thead className="bg-surface-low text-on-surface-variant">
                         <tr>
@@ -657,7 +657,7 @@ export const VoiceAssistantPage: React.FC<Props> = ({
           )}
 
           {!pipeline && !errorMsg && (
-            <div className="hidden lg:flex rounded-3xl border border-dashed border-outline-variant bg-surface-lowest p-10 text-center flex-col items-center justify-center text-on-surface-variant">
+            <div className="hidden lg:flex rounded-xl border border-dashed border-outline-variant bg-surface-lowest p-10 text-center flex-col items-center justify-center text-on-surface-variant">
               <Mic className="h-10 w-10 text-secondary mb-3" />
               <div className="text-sm font-bold text-on-surface">
                 Ready for Your Voice or Text Instruction

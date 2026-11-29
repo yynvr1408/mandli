@@ -50,7 +50,7 @@ async function runCoreFlowE2E() {
 
     // Verify focused 5-tab core strip + "More Modules" dropdown on desktop
     await page.waitForSelector("nav button:has-text('More Modules')");
-    const startFlowLink = page.locator("a:has-text('Demo Core Flow')").first();
+    const startFlowLink = page.locator("main a[href='/simple']").first();
     await startFlowLink.click();
 
     // 2. Arrived on /simple -> verify 4-Step Live Pipeline Indicator starts at Step 1 (Speak)

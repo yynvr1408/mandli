@@ -199,7 +199,7 @@ export const InventoryPage: React.FC<{
 
       {/* KPI Strip */}
       <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-2xl bg-surface-lowest border border-outline-variant/60 p-3.5 text-center shadow-sm">
+        <div className="rounded-xl bg-surface-lowest border border-outline-variant p-3.5 text-center shadow-sm">
           <div className="text-xl md:text-2xl font-display font-extrabold text-on-surface tabular-nums">
             {items.length}
           </div>
@@ -211,7 +211,7 @@ export const InventoryPage: React.FC<{
           className={`rounded-2xl border p-3.5 text-center transition-colors shadow-sm ${
             lowOnly
               ? "bg-tertiary-fixed border-udhaar"
-              : "bg-surface-lowest border-outline-variant/60 hover:border-udhaar"
+              : "bg-surface-lowest border-outline-variant hover:border-udhaar"
           }`}
         >
           <div className="flex items-center justify-center gap-1">
@@ -224,7 +224,7 @@ export const InventoryPage: React.FC<{
             {t.lowStockItems} {lowOnly ? "✓" : ""}
           </div>
         </button>
-        <div className="rounded-2xl bg-surface-lowest border border-outline-variant/60 p-3.5 text-center shadow-sm">
+        <div className="rounded-xl bg-surface-lowest border border-outline-variant p-3.5 text-center shadow-sm">
           <div className="text-base md:text-xl font-display font-extrabold text-secondary tabular-nums">
             {formatINR(totalValue)}
           </div>
@@ -272,7 +272,7 @@ export const InventoryPage: React.FC<{
       </div>
 
       {/* Stock Register */}
-      <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest overflow-hidden shadow-sm">
+      <div className="rounded-xl border border-outline-variant bg-surface-lowest overflow-hidden shadow-sm">
         {visible.length === 0 ? (
           <div className="py-12 text-center text-sm text-on-surface-variant">
             {loadError ? t.offlineLocal : items.length === 0 ? "—" : t.noMatchingEntries}
@@ -369,7 +369,7 @@ export const InventoryPage: React.FC<{
       {/* Group Buying SPA Link */}
       <Link
         to="/group-buying"
-        className="flex items-center justify-between rounded-2xl border border-outline-variant/60 bg-surface-lowest px-5 py-4 hover:bg-surface-low transition-colors group shadow-sm"
+        className="flex items-center justify-between rounded-xl border border-outline-variant bg-surface-lowest px-5 py-4 hover:bg-surface-low transition-colors group shadow-sm"
       >
         <div>
           <div className="text-sm font-bold text-on-surface">{t.groupBuyTitle}</div>
@@ -380,7 +380,7 @@ export const InventoryPage: React.FC<{
 
       {/* Recent Stock Movements */}
       {movements.length > 0 && (
-        <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-3">
+        <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 shadow-sm space-y-3">
           <div className="flex items-center gap-2 border-b border-outline-variant/40 pb-3">
             <ArrowUpDown className="h-4 w-4 text-primary" />
             <h2 className="text-base font-display font-extrabold text-on-surface">
@@ -427,7 +427,7 @@ export const InventoryPage: React.FC<{
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-4 bg-primary-deep/70 backdrop-blur-sm"
         >
-          <div className="w-full max-w-sm rounded-3xl bg-surface-lowest border border-outline-variant p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
+          <div className="w-full max-w-sm rounded-xl bg-surface-lowest border border-outline-variant p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-display font-extrabold text-on-surface flex items-center gap-2">
                 <Package className="h-5 w-5 text-primary" /> {t.addItem}
@@ -515,7 +515,7 @@ export const InventoryPage: React.FC<{
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-4 bg-primary-deep/70 backdrop-blur-sm"
         >
-          <div className="w-full max-w-sm rounded-3xl bg-surface-lowest border border-outline-variant p-5 space-y-4 shadow-2xl">
+          <div className="w-full max-w-sm rounded-xl bg-surface-lowest border border-outline-variant p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-display font-extrabold text-on-surface">
                 {translateItemLabel(adjustingItem.name, uiLanguage, dynamicMap)}

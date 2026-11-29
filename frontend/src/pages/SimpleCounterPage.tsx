@@ -10,7 +10,7 @@ import {
   BookOpen,
   Package,
   User,
-  Sparkles,
+  ListChecks,
   Send,
   FileText,
   X,
@@ -591,10 +591,10 @@ export const SimpleCounterPage: React.FC<Props> = ({
 
   return (
     <div className="space-y-5">
-      {/* 4-Step Live Core Flow Pipeline Indicator */}
+      {/* 4-Step Segmented Core Flow Progress Bar */}
       <div
         data-testid="core-flow-pipeline"
-        className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-2xl border border-outline-variant/60 bg-surface-lowest p-2.5 shadow-sm"
+        className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-xl border border-outline-variant bg-surface-lowest p-1.5 shadow-card"
       >
         {pipelineSteps.map((step) => {
           const isDone = activeStep > step.num || (step.num === 4 && activeStep === 4);
@@ -603,12 +603,12 @@ export const SimpleCounterPage: React.FC<Props> = ({
             <div
               key={step.num}
               data-step-state={isDone ? "done" : isCurrent ? "active" : "idle"}
-              className={`rounded-xl px-3 py-2 text-xs font-extrabold text-center transition-colors border ${
+              className={`rounded-lg px-3 py-2 text-xs font-semibold text-center transition-colors border ${
                 isDone
-                  ? "bg-secondary-container/70 border-secondary/40 text-primary"
+                  ? "bg-secondary-container border-secondary/30 text-primary"
                   : isCurrent
-                    ? "bg-primary border-primary text-white shadow-sm"
-                    : "bg-surface-low border-outline-variant/40 text-on-surface-variant"
+                    ? "bg-primary border-primary text-white"
+                    : "bg-surface-low border-transparent text-on-surface-variant"
               }`}
             >
               {step.label}
@@ -617,9 +617,9 @@ export const SimpleCounterPage: React.FC<Props> = ({
         })}
       </div>
 
-      {/* Top Language Pills + Auto-Listen Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 shadow-sm">
-        <div className="flex items-center gap-2">
+      {/* Language & Hands-Free Session Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-lowest p-3.5 shadow-card">
+        <div className="flex items-center gap-1.5">
           {LANG_PILLS.map((pill) => (
             <button
               key={pill.locale}
@@ -636,9 +636,9 @@ export const SimpleCounterPage: React.FC<Props> = ({
                   void runInterpret(pipeline.command.raw_utterance, pill.locale, "manual_entry");
                 }
               }}
-              className={`rounded-xl px-4 py-2 text-sm font-extrabold transition-colors ${
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 language === pill.locale
-                  ? "bg-primary text-white shadow-sm"
+                  ? "bg-primary text-white"
                   : "bg-surface-low text-on-surface hover:bg-surface-container"
               }`}
             >
@@ -647,7 +647,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
           ))}
         </div>
 
-        <label className="inline-flex items-center gap-2 text-xs font-bold text-on-surface-variant cursor-pointer">
+        <label className="inline-flex items-center gap-2 text-xs font-semibold text-on-surface-variant cursor-pointer">
           <input
             type="checkbox"
             checked={autoListenYesNo}
@@ -668,17 +668,17 @@ export const SimpleCounterPage: React.FC<Props> = ({
         </label>
       </div>
 
-      {/* Desktop 2-Column Web Workspace / Mobile Stacked App Counter */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-12 items-start">
-        {/* Left Column: Deep Forest Ambient Mic Console + Quick Phrases */}
-        <div className="md:col-span-6 space-y-5">
-          <div className="rounded-3xl bg-gradient-to-b from-primary-deep to-primary p-6 md:p-8 text-center text-white shadow-xl space-y-5">
+      {/* Desktop 2-Column Workspace / Mobile Counter */}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-12 items-start">
+        {/* Left Column: Hardware-Grade Counter Voice Console */}
+        <div className="md:col-span-6 space-y-4">
+          <div className="rounded-xl bg-primary-deep border border-primary-container/60 p-6 text-center text-white shadow-card space-y-5">
             <div>
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider ${
                   handsFreeActive || isListening
-                    ? "bg-secondary-fixed text-primary animate-pulse"
-                    : "bg-white/10 text-secondary-fixed"
+                    ? "bg-secondary-fixed text-primary"
+                    : "bg-white/10 text-secondary-container"
                 }`}
               >
                 {handsFreeActive || isListening
@@ -687,9 +687,9 @@ export const SimpleCounterPage: React.FC<Props> = ({
                     : language.startsWith("hi")
                       ? "हैंड्स-फ़्री चालू · रोकने के लिए 'बंद करो' कहें"
                       : "Hands-Free Active · Say 'Close' to stop"
-                  : "Zero-Reading Voice Counter"}
+                  : "Counter Voice Ready"}
               </span>
-              <h1 className="mt-2 text-xl md:text-2xl font-display font-extrabold">
+              <h1 className="mt-2.5 text-xl md:text-2xl font-display font-bold tracking-tight text-white">
                 {isListening
                   ? t.listening
                   : isProcessing
@@ -704,20 +704,20 @@ export const SimpleCounterPage: React.FC<Props> = ({
               </h1>
             </div>
 
-            <div className="flex flex-col items-center justify-center gap-3 py-2">
+            <div className="flex flex-col items-center justify-center gap-3 py-1">
               <button
                 type="button"
                 disabled={isProcessing}
                 onClick={() => (isListening ? stopVoiceCapture(false) : startVoiceCapture())}
-                className={`flex h-40 w-40 flex-col items-center justify-center rounded-full border-4 shadow-2xl transition-all active:scale-95 ${
+                className={`flex h-32 w-32 flex-col items-center justify-center rounded-full border-2 shadow-lg transition-all active:scale-95 ${
                   isListening
                     ? "border-tertiary-fixed bg-tertiary-container animate-pulse"
-                    : "border-secondary-fixed bg-gradient-to-br from-secondary to-primary-container hover:brightness-110"
+                    : "border-secondary/60 bg-primary hover:bg-primary-container"
                 }`}
                 aria-label={isListening ? t.save : t.speakNow}
               >
-                {isListening ? <MicOff className="h-12 w-12" /> : <Mic className="h-12 w-12" />}
-                <span className="mt-2 px-2 text-xs font-extrabold uppercase tracking-wider">
+                {isListening ? <MicOff className="h-9 w-9" /> : <Mic className="h-9 w-9" />}
+                <span className="mt-2 px-2 text-[11px] font-bold uppercase tracking-wider">
                   {isListening ? t.listening : t.speakNow}
                 </span>
               </button>
@@ -727,9 +727,9 @@ export const SimpleCounterPage: React.FC<Props> = ({
                   type="button"
                   onClick={() => closeHandsFreeCounter(false)}
                   data-testid="close-voice-control"
-                  className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-white/15 px-5 py-2 text-xs font-extrabold uppercase tracking-wider text-white hover:bg-tertiary-container transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-4 py-1.5 text-xs font-semibold text-white hover:bg-tertiary-container transition-colors"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-3.5 w-3.5" />
                   {language.startsWith("te")
                     ? `${t.close} · వాయిస్ ఆపు`
                     : language.startsWith("hi")
@@ -740,7 +740,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
             </div>
 
             {transcript && (
-              <div className="rounded-2xl bg-white/10 px-4 py-2.5 text-sm font-medium text-secondary-fixed">
+              <div className="rounded-lg bg-white/10 px-3.5 py-2 text-sm font-medium text-secondary-fixed">
                 “{transcript}”
               </div>
             )}
@@ -749,16 +749,16 @@ export const SimpleCounterPage: React.FC<Props> = ({
               type="button"
               disabled={hisaabBusy}
               onClick={() => void hearTodaysHisaab()}
-              className="w-full inline-flex items-center justify-center gap-2.5 rounded-2xl bg-secondary-fixed px-5 py-3.5 text-base font-extrabold text-primary shadow-md hover:brightness-95 disabled:opacity-60 transition-all"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-surface-lowest px-4 py-3 text-sm font-semibold text-primary hover:bg-surface-low disabled:opacity-60 transition-colors"
             >
-              <Volume2 className="h-5 w-5" />
+              <Volume2 className="h-4 w-4 text-primary" />
               {hisaabBusy ? t.thinking : t.hearHisaab}
             </button>
           </div>
 
-          <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-4 space-y-3 shadow-sm">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-on-surface-variant">
-              <Sparkles className="h-3.5 w-3.5 text-secondary" />
+          <div className="rounded-xl border border-outline-variant bg-surface-lowest p-4 space-y-3 shadow-card">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant">
+              <ListChecks className="h-3.5 w-3.5 text-primary" />
               {language === "te-IN"
                 ? "త్వరిత వాయిస్ ఉదాహరణలు (తెలుగు):"
                 : language === "hi-IN"
@@ -795,7 +795,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
                     setTranscript(chip.text);
                     void runInterpret(chip.text, chip.lang, "manual_entry");
                   }}
-                  className="rounded-full border border-outline-variant/60 bg-surface-low px-3 py-1.5 text-xs font-semibold text-on-surface hover:border-primary hover:bg-surface-container transition-colors"
+                  className="rounded-full border border-outline-variant bg-surface-low px-3 py-1.5 text-xs font-semibold text-on-surface hover:border-primary hover:bg-surface-container transition-colors"
                 >
                   {chip.text}
                 </button>
@@ -833,40 +833,40 @@ export const SimpleCounterPage: React.FC<Props> = ({
             const style = getVisualIntentStyle(pipeline.command.intent);
             const Icon = style.icon;
             return (
-              <div className={`rounded-3xl border-2 p-5 shadow-lg space-y-4 ${style.bg}`}>
+              <div className={`rounded-xl border border-outline-variant border-l-4 bg-surface-lowest p-5 shadow-card space-y-4 ${pipeline.command.intent === "credit_sale" || pipeline.command.intent === "expense" ? "border-l-udhaar" : "border-l-primary"}`}>
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold uppercase ${style.badge}`}
+                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold uppercase tracking-wide ${style.badge}`}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-3.5 w-3.5" />
                     {style.label}
                   </span>
                   <button
                     type="button"
                     onClick={() => void speakSmart(pipeline.readback_text, pipeline.language, isOnline)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-surface-lowest px-3 py-2 text-xs font-extrabold text-primary shadow-sm border border-outline-variant/60"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-surface-low px-3 py-1.5 text-xs font-semibold text-primary border border-outline-variant hover:bg-surface-container transition-colors"
                   >
-                    <Volume2 className="h-4 w-4" />
+                    <Volume2 className="h-3.5 w-3.5" />
                     Hear Again
                   </button>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-surface-lowest p-4 shadow-sm border border-outline-variant/40">
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-surface-low p-4 border border-outline-variant/80">
                   <div className="flex items-center gap-3">
                     {pipeline.command.item ? (
                       <ItemCategoryBadge name={pipeline.command.item} />
                     ) : (
-                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-surface-container text-primary">
-                        <User className="h-6 w-6" />
+                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-container text-primary">
+                        <User className="h-5 w-5" />
                       </div>
                     )}
                     <div>
-                      <div className="text-lg font-display font-extrabold text-on-surface">
+                      <div className="text-lg font-display font-bold text-on-surface">
                         {pipeline.command.customer ||
                           (pipeline.command.item ? translateItemLabel(pipeline.command.item, uiLanguage) : style.label)}
                       </div>
                       {pipeline.command.quantity != null && (
-                        <div className="text-sm font-bold text-on-surface-variant tabular-nums">
+                        <div className="text-sm font-medium text-on-surface-variant tabular-nums">
                           {pipeline.command.quantity} {pipeline.command.unit || ""}{" "}
                           {pipeline.command.item ? translateItemLabel(pipeline.command.item, uiLanguage) : ""}
                         </div>
@@ -874,23 +874,23 @@ export const SimpleCounterPage: React.FC<Props> = ({
                     </div>
                   </div>
                   {pipeline.command.total_amount_paise != null && (
-                    <div className="text-3xl font-display font-extrabold text-primary tabular-nums">
+                    <div className="text-3xl font-display font-bold text-primary tabular-nums">
                       {formatINR(pipeline.command.total_amount_paise)}
                     </div>
                   )}
                 </div>
 
-                <p className="text-sm font-bold text-on-surface text-center">{pipeline.readback_text}</p>
+                <p className="text-sm font-medium text-on-surface text-center">{pipeline.readback_text}</p>
 
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
                     disabled={isProcessing}
                     onClick={() => void handleDecision("confirm")}
-                    className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-primary py-4 text-white shadow-md hover:bg-primary-container active:scale-95 transition-all"
+                    className="flex items-center justify-center gap-2 rounded-lg bg-primary py-3.5 text-white hover:bg-primary-container active:scale-95 transition-all"
                   >
-                    <ThumbsUp className="h-7 w-7" />
-                    <span className="text-base font-extrabold">
+                    <ThumbsUp className="h-5 w-5" />
+                    <span className="text-sm font-semibold">
                       {activeLangMeta.yesWord} · {t.save}
                     </span>
                   </button>
@@ -898,10 +898,10 @@ export const SimpleCounterPage: React.FC<Props> = ({
                     type="button"
                     disabled={isProcessing}
                     onClick={() => void handleDecision("cancel")}
-                    className="flex flex-col items-center justify-center gap-1 rounded-2xl bg-tertiary-container py-4 text-white shadow-md hover:opacity-95 active:scale-95 transition-all"
+                    className="flex items-center justify-center gap-2 rounded-lg border border-udhaar/30 bg-tertiary-fixed py-3.5 text-tertiary hover:bg-tertiary-fixed/80 active:scale-95 transition-all"
                   >
-                    <ThumbsDown className="h-7 w-7" />
-                    <span className="text-base font-extrabold">
+                    <ThumbsDown className="h-5 w-5" />
+                    <span className="text-sm font-semibold">
                       {activeLangMeta.noWord} · {t.cancel}
                     </span>
                   </button>
@@ -912,23 +912,23 @@ export const SimpleCounterPage: React.FC<Props> = ({
 
           {pipeline && pipeline.state !== "awaiting_confirmation" && (
             <div
-              className={`rounded-2xl border p-4 shadow-sm space-y-3 ${
+              className={`rounded-xl border p-4 shadow-card space-y-3 ${
                 pipeline.state === "committed"
-                  ? "border-secondary/30 bg-secondary-container/40"
+                  ? "border-secondary/30 bg-secondary-container"
                   : pipeline.state === "cancelled"
-                    ? "border-outline-variant bg-surface-high"
-                    : "border-outline-variant/60 bg-surface-lowest"
+                    ? "border-outline-variant bg-surface-low"
+                    : "border-outline-variant bg-surface-lowest"
               }`}
             >
               <div className="flex items-center justify-between gap-3">
-                <p className="text-base font-bold text-on-surface">{pipeline.response_text}</p>
+                <p className="text-sm md:text-base font-semibold text-on-surface">{pipeline.response_text}</p>
                 <button
                   type="button"
                   onClick={() => void speakSmart(pipeline.response_text, pipeline.language, isOnline)}
-                  className="rounded-xl bg-surface-lowest p-2.5 shadow-sm border border-outline-variant/60 shrink-0 text-primary"
+                  className="rounded-lg bg-surface-lowest p-2 border border-outline-variant shrink-0 text-primary hover:bg-surface-low"
                   aria-label="Speak response"
                 >
-                  <Volume2 className="h-5 w-5" />
+                  <Volume2 className="h-4 w-4" />
                 </button>
               </div>
 
@@ -936,7 +936,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={() => setReceiptTx(pipeline.transaction)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-white hover:bg-primary-container"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-white hover:bg-primary-container"
                 >
                   <FileText className="h-4 w-4" />
                   {t.digitalBillReceipt}
@@ -946,15 +946,15 @@ export const SimpleCounterPage: React.FC<Props> = ({
           )}
 
           {!pipeline && (
-            <div className="hidden md:flex rounded-3xl border border-dashed border-outline-variant bg-surface-lowest p-8 text-center flex-col items-center justify-center text-on-surface-variant">
-              <Volume2 className="h-10 w-10 text-secondary mb-3" />
-              <div className="text-sm font-bold text-on-surface">{t.confirmEntry}</div>
+            <div className="hidden md:flex rounded-xl border border-dashed border-outline-variant bg-surface-lowest p-8 text-center flex-col items-center justify-center text-on-surface-variant">
+              <Volume2 className="h-8 w-8 text-secondary mb-2.5" />
+              <div className="text-sm font-semibold text-on-surface">{t.confirmEntry}</div>
               <p className="mt-1 text-xs max-w-sm">{t.voiceDeskSubtitle}</p>
             </div>
           )}
 
           {statusNotice && (
-            <div className="rounded-xl border border-outline-variant/60 bg-surface-lowest px-4 py-3 text-xs font-semibold text-on-surface-variant">
+            <div className="rounded-xl border border-outline-variant bg-surface-lowest px-4 py-3 text-xs font-semibold text-on-surface-variant">
               {statusNotice}
             </div>
           )}
@@ -978,7 +978,7 @@ export const SimpleCounterPage: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => void speakSingleNumber(t.cashCollected, summary.cash_collected_paise)}
-                className="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 text-left hover:bg-surface-container transition-colors"
+                className="rounded-xl border border-outline-variant bg-surface-lowest p-4 text-left hover:bg-surface-container transition-colors"
               >
                 <div className="flex items-center justify-between text-[11px] font-bold text-on-surface-variant">
                   <span className="truncate">{t.cashInLabel}</span>

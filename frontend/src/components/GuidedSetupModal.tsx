@@ -10,7 +10,7 @@ import {
   ArrowRight,
   ArrowLeft,
   CheckCircle2,
-  Sparkles,
+  SlidersHorizontal,
   MapPin,
   Phone,
 } from "lucide-react";
@@ -264,14 +264,14 @@ export const GuidedSetupModal: React.FC<Props> = ({
     >
       <div
         dir={pack.direction}
-        className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-surface-lowest border border-outline-variant/60 shadow-2xl overflow-hidden"
+        className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-surface-lowest border border-outline-variant shadow-xl overflow-hidden"
       >
-        {/* Top Forest Green Header */}
-        <div className="bg-gradient-to-r from-primary to-primary-container px-6 py-4 text-white">
+        {/* Top Header */}
+        <div className="bg-primary px-6 py-4 text-white">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/15 text-secondary-fixed">
-                <Sparkles className="h-5 w-5" />
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/15 text-secondary-fixed">
+                <SlidersHorizontal className="h-4 w-4" />
               </div>
               <div>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-secondary-fixed">
@@ -568,7 +568,7 @@ export const GuidedSetupModal: React.FC<Props> = ({
                     onClose();
                     navigate("/simple");
                   }}
-                  className="mt-2 inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-primary to-primary-container px-6 py-3.5 text-base font-extrabold text-white shadow-md hover:opacity-95"
+                  className="mt-2 inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-white shadow-card hover:bg-primary-container transition-colors"
                 >
                   <Mic className="h-5 w-5" />
                   Open Voice Counter Now

@@ -137,7 +137,7 @@ export const GroupBuyingPage: React.FC<{ refreshTrigger: number; uiLanguage: str
 
       {/* KPI strip */}
       <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-2xl bg-surface-lowest border border-outline-variant/60 p-3.5 text-center shadow-sm">
+        <div className="rounded-xl bg-surface-lowest border border-outline-variant p-3.5 text-center shadow-sm">
           <div className="text-xl md:text-2xl font-display font-extrabold text-on-surface tabular-nums">
             {data.opportunities.length}
           </div>
@@ -149,7 +149,7 @@ export const GroupBuyingPage: React.FC<{ refreshTrigger: number; uiLanguage: str
           </div>
           <div className="text-xs font-semibold text-primary mt-0.5">{t.youJoined}</div>
         </div>
-        <div className="rounded-2xl bg-surface-lowest border border-outline-variant/60 p-3.5 text-center shadow-sm">
+        <div className="rounded-xl bg-surface-lowest border border-outline-variant p-3.5 text-center shadow-sm">
           <div className="text-base md:text-xl font-display font-extrabold text-secondary tabular-nums">
             {formatINR(totalSavingsPaise)}
           </div>
@@ -157,8 +157,8 @@ export const GroupBuyingPage: React.FC<{ refreshTrigger: number; uiLanguage: str
         </div>
       </div>
 
-      {/* Forest green banner */}
-      <div className="rounded-3xl bg-gradient-to-br from-primary to-primary-container p-5 text-white shadow-md">
+      {/* Cooperative Pool Notice Banner */}
+      <div className="rounded-xl bg-primary-deep border border-primary-container/60 p-5 text-white shadow-card">
         <div className="flex items-center gap-2 mb-1.5">
           <Zap className="h-5 w-5 text-secondary-fixed" />
           <span className="text-base font-display font-extrabold">{t.groupBuyTitle}</span>
@@ -185,8 +185,8 @@ export const GroupBuyingPage: React.FC<{ refreshTrigger: number; uiLanguage: str
           return (
             <div
               key={opp.id}
-              className={`rounded-3xl border bg-surface-lowest overflow-hidden shadow-sm transition-colors ${
-                youApproved ? "border-secondary ring-1 ring-secondary/20" : "border-outline-variant/60"
+              className={`rounded-xl border bg-surface-lowest overflow-hidden shadow-sm transition-colors ${
+                youApproved ? "border-secondary ring-1 ring-secondary/20" : "border-outline-variant"
               }`}
             >
               <div className="p-5 space-y-4">
@@ -280,7 +280,7 @@ export const GroupBuyingPage: React.FC<{ refreshTrigger: number; uiLanguage: str
                 </div>
 
                 {isExpanded && (
-                  <div className="rounded-2xl border border-outline-variant/50 bg-surface-low p-3 max-h-56 overflow-y-auto space-y-1.5">
+                  <div className="rounded-xl border border-outline-variant/50 bg-surface-low p-3 max-h-56 overflow-y-auto space-y-1.5">
                     {opp.participating_shops.map((shop) => (
                       <div
                         key={shop.shop_code}
@@ -320,7 +320,7 @@ export const GroupBuyingPage: React.FC<{ refreshTrigger: number; uiLanguage: str
       </div>
 
       {/* Wholesale Bulk Slab Rates */}
-      <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-3">
+      <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 shadow-sm space-y-3">
         <h2 className="text-base font-display font-extrabold text-on-surface border-b border-outline-variant/40 pb-3">
           {t.slabRatesTitle}
         </h2>

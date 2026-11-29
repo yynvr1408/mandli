@@ -187,7 +187,7 @@ export const TransactionsPage: React.FC<{
 
       {/* KPI Strip */}
       <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-2xl bg-surface-lowest border border-outline-variant/60 p-3.5 text-center shadow-sm">
+        <div className="rounded-xl bg-surface-lowest border border-outline-variant p-3.5 text-center shadow-sm">
           <div className="text-base md:text-lg font-display font-extrabold tabular-nums text-secondary">
             {formatINR(totals.sales)}
           </div>
@@ -199,7 +199,7 @@ export const TransactionsPage: React.FC<{
           </div>
           <div className="text-xs font-semibold text-tertiary mt-0.5">{t.filterUdhaar}</div>
         </div>
-        <div className="rounded-2xl bg-surface-lowest border border-outline-variant/60 p-3.5 text-center shadow-sm">
+        <div className="rounded-xl bg-surface-lowest border border-outline-variant p-3.5 text-center shadow-sm">
           <div className="text-base md:text-lg font-display font-extrabold tabular-nums text-primary">
             {formatINR(totals.repaid)}
           </div>
@@ -238,7 +238,7 @@ export const TransactionsPage: React.FC<{
             </button>
           </div>
 
-          <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest overflow-hidden shadow-sm">
+          <div className="rounded-xl border border-outline-variant bg-surface-lowest overflow-hidden shadow-sm">
             {visible.length === 0 ? (
               <div className="py-12 text-center text-sm text-on-surface-variant">
                 {loadError ? t.offlineLocal : t.noMatchingEntries}
@@ -367,7 +367,7 @@ export const TransactionsPage: React.FC<{
         {/* Right: Audit Panel (desktop) */}
         {selectedTx && (
           <div className="hidden md:block w-80 shrink-0">
-            <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 space-y-4 shadow-sm sticky top-24">
+            <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 space-y-4 shadow-sm sticky top-24">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-display font-extrabold text-on-surface flex items-center gap-1.5">
                   <History className="h-4 w-4 text-primary" /> {t.entryDetails}
@@ -458,7 +458,7 @@ export const TransactionsPage: React.FC<{
 
       {/* Mobile action strip */}
       {selectedTx && (
-        <div className="md:hidden flex gap-2 sticky bottom-20 z-20 rounded-2xl border border-outline-variant bg-surface-lowest p-2.5 shadow-lg">
+        <div className="md:hidden flex gap-2 sticky bottom-20 z-20 rounded-xl border border-outline-variant bg-surface-lowest p-2.5 shadow-lg">
           <button
             type="button"
             onClick={() => setReceiptTx(selectedTx)}
@@ -485,7 +485,7 @@ export const TransactionsPage: React.FC<{
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-4 bg-primary-deep/70 backdrop-blur-sm"
         >
-          <div className="w-full max-w-sm rounded-3xl bg-surface-lowest border border-outline-variant p-5 space-y-4 shadow-2xl">
+          <div className="w-full max-w-sm rounded-xl bg-surface-lowest border border-outline-variant p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-display font-extrabold text-on-surface flex items-center gap-2">
                 <Edit3 className="h-5 w-5 text-primary" /> {t.reviseEntry}

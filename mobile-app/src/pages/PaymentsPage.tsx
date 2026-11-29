@@ -209,19 +209,19 @@ export const PaymentsPage: React.FC<{
 
       {/* Live Stats Strip */}
       <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">
-        <div className="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 shadow-sm">
+        <div className="rounded-xl border border-outline-variant bg-surface-lowest p-4 shadow-sm">
           <div className="text-xs font-bold text-on-surface-variant">{t.totalPaymentAlerts}</div>
           <div className="mt-1 text-2xl font-display font-extrabold text-on-surface tabular-nums">
             {stats.total}
           </div>
         </div>
-        <div className="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 shadow-sm">
+        <div className="rounded-xl border border-outline-variant bg-surface-lowest p-4 shadow-sm">
           <div className="text-xs font-bold text-on-surface-variant">{t.verifiedVolume}</div>
           <div className="mt-1 text-2xl font-display font-extrabold text-primary tabular-nums">
             {formatINR(stats.volumePaise)}
           </div>
         </div>
-        <div className="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-4 shadow-sm">
+        <div className="rounded-xl border border-outline-variant bg-surface-lowest p-4 shadow-sm">
           <div className="text-xs font-bold text-on-surface-variant">{t.appliedToUdhaar}</div>
           <div className="mt-1 text-2xl font-display font-extrabold text-secondary tabular-nums">
             {stats.udhaarMatched}
@@ -264,7 +264,7 @@ export const PaymentsPage: React.FC<{
       )}
 
       {ttsNotice && (
-        <div className="rounded-xl border border-outline-variant/60 bg-surface-low px-4 py-2 text-xs text-on-surface-variant">
+        <div className="rounded-xl border border-outline-variant bg-surface-low px-4 py-2 text-xs text-on-surface-variant">
           {ttsNotice}
         </div>
       )}
@@ -274,7 +274,7 @@ export const PaymentsPage: React.FC<{
         {account && (
           <form
             onSubmit={handleSaveAccount}
-            className="lg:col-span-5 rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-4 self-start"
+            className="lg:col-span-5 rounded-xl border border-outline-variant bg-surface-lowest p-5 shadow-sm space-y-4 self-start"
           >
             <div className="flex items-center justify-between border-b border-outline-variant/40 pb-3">
               <div className="flex items-center gap-2">
@@ -350,7 +350,7 @@ export const PaymentsPage: React.FC<{
 
         {/* Incoming UPI Payments & Quick Voice Alert Check */}
         <div className="lg:col-span-7 space-y-5">
-          <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-4">
+          <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-display font-extrabold text-on-surface">
                 {t.incomingPayments} ({visibleEvents.length})
@@ -381,7 +381,7 @@ export const PaymentsPage: React.FC<{
               {visibleEvents.map((ev) => (
                 <div
                   key={ev.id}
-                  className="rounded-2xl border border-outline-variant/60 bg-surface-low p-4 space-y-2.5"
+                  className="rounded-xl border border-outline-variant bg-surface-low p-4 space-y-2.5"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
@@ -452,7 +452,7 @@ export const PaymentsPage: React.FC<{
           </div>
 
           {/* Soundbox Speaker Check */}
-          <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-3">
+          <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 shadow-sm space-y-3">
             <div className="flex items-center gap-2 text-sm font-display font-extrabold text-on-surface">
               <Volume2 className="h-4 w-4 text-primary" />
               {t.testSoundboxAlert}

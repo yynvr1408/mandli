@@ -121,7 +121,7 @@ export const VoiceOnlyOverlay: React.FC<Props> = ({
           className={`flex h-44 w-44 flex-col items-center justify-center rounded-full border-4 shadow-2xl transition-all active:scale-95 ${
             isListening
               ? "border-tertiary-fixed bg-tertiary-container animate-pulse"
-              : "border-secondary-fixed bg-gradient-to-br from-secondary to-primary-container hover:brightness-110"
+              : "border-secondary/60 bg-primary hover:bg-primary-container"
           }`}
         >
           {isListening ? <MicOff className="h-14 w-14" /> : <Mic className="h-14 w-14" />}

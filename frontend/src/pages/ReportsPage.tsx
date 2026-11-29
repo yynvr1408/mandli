@@ -126,7 +126,7 @@ export const ReportsPage: React.FC<{ refreshTrigger: number; uiLanguage: string 
           ].map((kpi) => (
             <div
               key={kpi.label}
-              className="rounded-3xl bg-surface-lowest border border-outline-variant/60 p-4 shadow-sm"
+              className="rounded-xl bg-surface-lowest border border-outline-variant p-4 shadow-sm"
             >
               <div className="flex items-center gap-1.5 mb-2">
                 <kpi.icon className={`h-4 w-4 ${kpi.color}`} />
@@ -142,7 +142,7 @@ export const ReportsPage: React.FC<{ refreshTrigger: number; uiLanguage: string 
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {summary && (
-          <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-3">
+          <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 shadow-sm space-y-3">
             <div className="flex items-center justify-between border-b border-outline-variant/40 pb-3">
               <h2 className="text-base font-display font-extrabold text-on-surface">
                 {t.dailyFinancialSummary} ({summary.date})
@@ -185,7 +185,7 @@ export const ReportsPage: React.FC<{ refreshTrigger: number; uiLanguage: string 
           </div>
         )}
 
-        <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-4">
+        <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 shadow-sm space-y-4">
           <h2 className="text-base font-display font-extrabold text-on-surface flex items-center gap-2">
             <Shield className="h-4 w-4 text-primary" /> {t.balanceCheckTitle}
           </h2>
@@ -242,7 +242,7 @@ export const ReportsPage: React.FC<{ refreshTrigger: number; uiLanguage: string 
 
       {/* Printable Formatted Summary */}
       {exported && (
-        <div className="rounded-3xl border-2 border-primary/25 bg-surface-lowest p-6 shadow-md space-y-4">
+        <div className="rounded-xl border-2 border-primary/25 bg-surface-lowest p-6 shadow-md space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/40 pb-3">
             <div>
               <h2 className="text-lg font-display font-extrabold text-on-surface">

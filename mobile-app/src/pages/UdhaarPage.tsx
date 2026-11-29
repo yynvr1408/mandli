@@ -228,7 +228,7 @@ export const UdhaarPage: React.FC<{
           <p className="text-sm text-on-surface-variant">{t.udhaarSubtitle}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-surface-lowest border border-outline-variant/60 p-1.5 shadow-sm max-w-full">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-surface-lowest border border-outline-variant p-1.5 shadow-sm max-w-full">
           <Volume2 className="h-4 w-4 text-primary ml-1.5 shrink-0" />
           {VOICE_LANGS.map((l) => (
             <button
@@ -251,7 +251,7 @@ export const UdhaarPage: React.FC<{
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
-        <div className="min-w-0 rounded-3xl bg-tertiary-fixed/50 border border-udhaar/25 p-4 sm:p-5 shadow-sm">
+        <div className="min-w-0 rounded-xl bg-surface-lowest border border-outline-variant border-l-4 border-l-udhaar p-4 sm:p-5 shadow-card">
           <div className="flex items-center gap-1.5 mb-1 min-w-0">
             <IndianRupee className="h-4 w-4 text-udhaar shrink-0" />
             <span className="text-[11px] sm:text-xs font-bold text-tertiary uppercase tracking-wider truncate">
@@ -265,7 +265,7 @@ export const UdhaarPage: React.FC<{
             {debtors.length} {t.navCustomers}
           </div>
         </div>
-        <div className="min-w-0 rounded-3xl bg-surface-lowest border border-outline-variant/60 p-4 sm:p-5 shadow-sm">
+        <div className="min-w-0 rounded-xl bg-surface-lowest border border-outline-variant p-4 sm:p-5 shadow-sm">
           <div className="flex items-center gap-1.5 mb-1 min-w-0">
             <AlertCircle className="h-4 w-4 text-secondary shrink-0" />
             <span className="text-[11px] sm:text-xs font-bold text-on-surface-variant uppercase tracking-wider truncate">
@@ -289,7 +289,7 @@ export const UdhaarPage: React.FC<{
 
       <div className="flex gap-5 items-start">
         <div className="flex-1 min-w-0 space-y-6">
-          <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest overflow-hidden shadow-sm">
+          <div className="rounded-xl border border-outline-variant bg-surface-lowest overflow-hidden shadow-sm">
             <div className="flex items-center justify-between px-5 py-4 border-b border-outline-variant/40">
               <h2 className="text-base font-display font-extrabold text-on-surface flex items-center gap-2">
                 <Users className="h-4 w-4 text-primary" /> {t.pendingBalancesTitle}
@@ -374,7 +374,7 @@ export const UdhaarPage: React.FC<{
           </div>
 
           {/* Prepared Reminder Drafts Queue */}
-          <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 shadow-sm space-y-4">
+          <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 shadow-sm space-y-4">
             <h2 className="text-base font-display font-extrabold text-on-surface">
               {t.draftReminder} ({reminders.length})
             </h2>
@@ -384,7 +384,7 @@ export const UdhaarPage: React.FC<{
                 {reminders.map((rem) => (
                   <div
                     key={rem.id}
-                    className="rounded-2xl border border-outline-variant/60 bg-surface-low p-4 space-y-3"
+                    className="rounded-xl border border-outline-variant bg-surface-low p-4 space-y-3"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -471,7 +471,7 @@ export const UdhaarPage: React.FC<{
         {/* Right: Debtor ledger panel (desktop) */}
         {selectedDebtor && (
           <div className="hidden lg:block w-80 shrink-0">
-            <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest p-5 space-y-3 shadow-sm sticky top-24">
+            <div className="rounded-xl border border-outline-variant bg-surface-lowest p-5 space-y-3 shadow-sm sticky top-24">
               <div className="flex items-center justify-between">
                 <div>
                   <div className="text-sm font-display font-extrabold text-on-surface">
@@ -542,7 +542,7 @@ export const UdhaarPage: React.FC<{
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-4 bg-primary-deep/70 backdrop-blur-sm"
         >
-          <div className="w-full max-w-sm rounded-3xl bg-surface-lowest border border-outline-variant p-5 space-y-4 shadow-2xl">
+          <div className="w-full max-w-sm rounded-xl bg-surface-lowest border border-outline-variant p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-display font-extrabold text-on-surface">
                 {t.recordPayment} — {payingDebtor.name}

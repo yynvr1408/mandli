@@ -16,7 +16,7 @@ import {
   X,
   QrCode,
   Globe,
-  Sparkles,
+  SlidersHorizontal,
   ChevronDown,
 } from "lucide-react";
 import { mandliApi } from "../api/client";
@@ -104,34 +104,34 @@ export const Layout: React.FC<Props> = ({
   return (
     <div className="min-h-screen bg-surface text-on-surface flex flex-col" dir={pack.direction}>
       {/* DESKTOP WEBSITE TOP NAVIGATION (>= md) */}
-      <header className="hidden md:block sticky top-0 z-30 border-b border-outline-variant/50 bg-surface-lowest/95 backdrop-blur">
+      <header className="hidden md:block sticky top-0 z-30 border-b border-outline-variant bg-surface-lowest">
         <div className="mx-auto max-w-7xl px-6">
-          <div className="flex h-16 items-center justify-between gap-4 border-b border-outline-variant/30">
-            {/* Brand Wordmark ONLY (No store name in top-left header) */}
+          <div className="flex h-14 items-center justify-between gap-4 border-b border-outline-variant/60">
+            {/* Brand Wordmark */}
             <div className="flex items-center gap-3 shrink-0">
               <NavLink to="/" className="flex items-center gap-2.5 shrink-0">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary-container text-base font-display font-extrabold text-white shadow-sm">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm font-display font-extrabold text-white">
                   M
                 </div>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xl font-display font-extrabold tracking-tight text-primary">
+                  <span className="text-lg font-display font-bold tracking-tight text-on-surface">
                     Mandli
                   </span>
-                  <span className="hidden 2xl:inline text-[11px] font-semibold text-on-surface-variant">
+                  <span className="hidden 2xl:inline text-[11px] font-medium text-on-surface-variant">
                     {t.appTagline}
                   </span>
                 </div>
               </NavLink>
             </div>
 
-            <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={toggleAutoVoice}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                   autoVoiceEnabled
-                    ? "border-secondary/30 bg-secondary-container/50 text-primary"
-                    : "border-outline-variant/70 bg-surface-low text-on-surface-variant"
+                    ? "border-secondary/30 bg-secondary-container text-primary"
+                    : "border-outline-variant bg-surface-lowest text-on-surface-variant hover:bg-surface-low"
                 }`}
                 title={autoVoiceEnabled ? t.autoVoiceGuideOn : t.autoVoiceGuideOff}
               >
@@ -148,20 +148,19 @@ export const Layout: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setSetupOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-outline-variant/70 bg-surface-container px-2.5 py-1.5 text-xs font-bold text-primary hover:bg-surface-high transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-lowest px-2.5 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-low transition-colors"
               >
-                <Sparkles className="h-3.5 w-3.5 text-secondary shrink-0" />
+                <SlidersHorizontal className="h-3.5 w-3.5 text-on-surface-variant shrink-0" />
                 <span className="whitespace-nowrap">{t.guidedSetup}</span>
               </button>
               <button
                 type="button"
                 onClick={() => setLangModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-outline-variant/70 bg-surface-low px-2.5 py-1.5 text-xs font-bold text-on-surface hover:border-primary/40 hover:bg-surface-container transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-lowest px-2.5 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-low transition-colors"
                 title={t.chooseLanguage}
               >
                 <Globe className="h-3.5 w-3.5 text-primary shrink-0" />
                 <span className="whitespace-nowrap">{pack.nativeName}</span>
-                <span className="hidden 2xl:inline text-[10px] text-on-surface-variant">({t.chooseLanguage})</span>
               </button>
               <OnlineStatusBadge
                 isOnline={isOnline}
@@ -171,15 +170,15 @@ export const Layout: React.FC<Props> = ({
               />
               <NavLink
                 to="/simple"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-primary-container px-3.5 py-2 text-xs xl:text-sm font-bold text-white shadow-sm hover:opacity-95 transition-opacity whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-primary-container transition-colors whitespace-nowrap"
               >
-                <Mic className="h-4 w-4 shrink-0" />
+                <Mic className="h-3.5 w-3.5 shrink-0" />
                 {t.speakNow}
               </NavLink>
             </div>
           </div>
 
-          <nav className="flex flex-wrap items-center justify-between gap-2 py-2 relative">
+          <nav className="flex flex-wrap items-center justify-between gap-2 py-1.5 relative">
             <div className="flex flex-wrap items-center gap-1">
               {coreNavItems.map(({ to, label, icon: Icon }) => (
                 <NavLink
@@ -187,10 +186,10 @@ export const Layout: React.FC<Props> = ({
                   to={to}
                   end={to === "/"}
                   className={({ isActive }) =>
-                    `inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+                    `inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                       isActive
-                        ? "bg-primary text-white shadow-sm"
-                        : "text-on-surface-variant hover:bg-surface-container hover:text-primary"
+                        ? "bg-primary text-white"
+                        : "text-on-surface-variant hover:bg-surface-low hover:text-on-surface"
                     }`
                   }
                 >
@@ -204,10 +203,10 @@ export const Layout: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setMoreMenuOpen((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold whitespace-nowrap border transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap border transition-colors ${
                   isSecondaryActive || moreMenuOpen
-                    ? "border-primary/40 bg-secondary-container/60 text-primary"
-                    : "border-outline-variant/60 bg-surface-low text-on-surface-variant hover:bg-surface-container hover:text-primary"
+                    ? "border-primary/30 bg-secondary-container text-primary"
+                    : "border-outline-variant bg-surface-lowest text-on-surface-variant hover:bg-surface-low hover:text-on-surface"
                 }`}
               >
                 <span>{t.moreModules}</span>
@@ -215,17 +214,17 @@ export const Layout: React.FC<Props> = ({
               </button>
 
               {moreMenuOpen && (
-                <div className="absolute right-0 mt-2 w-60 rounded-2xl border border-outline-variant/70 bg-surface-lowest p-2 shadow-xl z-40 space-y-1">
+                <div className="absolute right-0 mt-2 w-60 rounded-xl border border-outline-variant bg-surface-lowest p-1.5 shadow-lg z-40 space-y-0.5">
                   {secondaryNavItems.map(({ to, label, icon: Icon }) => (
                     <NavLink
                       key={to}
                       to={to}
                       onClick={() => setMoreMenuOpen(false)}
                       className={({ isActive }) =>
-                        `flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition-colors ${
+                        `flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
                           isActive
                             ? "bg-primary text-white"
-                            : "text-on-surface hover:bg-surface-container hover:text-primary"
+                            : "text-on-surface hover:bg-surface-low hover:text-primary"
                         }`
                       }
                     >
@@ -256,10 +255,10 @@ export const Layout: React.FC<Props> = ({
       <header className="md:hidden sticky top-0 z-30 border-b border-outline-variant/50 bg-surface-lowest/95 backdrop-blur px-2.5">
         <div className="flex h-14 items-center justify-between gap-1">
           <NavLink to="/" className="flex items-center gap-1.5 shrink-0">
-            <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary-container text-xs font-display font-extrabold text-white shrink-0">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-xs font-display font-extrabold text-white shrink-0">
               M
             </div>
-            <span className="text-[15px] font-display font-extrabold tracking-tight text-primary">
+            <span className="text-[15px] font-display font-bold tracking-tight text-on-surface">
               Mandli
             </span>
           </NavLink>
@@ -287,7 +286,7 @@ export const Layout: React.FC<Props> = ({
               className="rounded-full border border-outline-variant/70 bg-surface-container p-1.5 text-primary shrink-0"
               aria-label={t.guidedSetup}
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <SlidersHorizontal className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
@@ -344,7 +343,7 @@ export const Layout: React.FC<Props> = ({
               }}
               className="inline-flex items-center gap-1.5 rounded-xl bg-primary-container px-3 py-1.5 text-xs font-bold text-white"
             >
-              <Sparkles className="h-3.5 w-3.5 text-secondary-fixed" />
+              <SlidersHorizontal className="h-3.5 w-3.5 text-secondary-fixed" />
               {t.guidedSetup}
             </button>
           </div>
@@ -373,25 +372,25 @@ export const Layout: React.FC<Props> = ({
 
       {/* MAIN CONTENT AREA */}
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 py-5 pb-24 md:px-6 md:py-7 md:pb-10 space-y-5">
-        {/* Intuitive Intention Voice Strip — speaks & previews why user opened this screen */}
+        {/* Quiet Context Voice Summary Strip */}
         {intention && (
-          <div className="no-print rounded-2xl border border-secondary/25 bg-surface-lowest px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div className="no-print rounded-xl border border-outline-variant border-l-4 border-l-primary bg-surface-lowest px-3.5 py-2.5 shadow-card flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
               <button
                 type="button"
                 onClick={replayCurrent}
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary-container/70 text-primary hover:bg-secondary-container transition-colors ${
-                  isSpeaking ? "ring-2 ring-secondary animate-pulse" : ""
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-outline-variant bg-surface-low text-primary hover:bg-surface-container transition-colors ${
+                  isSpeaking ? "border-secondary bg-secondary-container" : ""
                 }`}
                 aria-label={t.tapToHear}
               >
-                <Volume2 className="h-4 w-4" />
+                <Volume2 className="h-3.5 w-3.5" />
               </button>
               <div className="min-w-0">
-                <div className="text-[11px] font-extrabold uppercase tracking-wider text-secondary">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-secondary">
                   {intention.intentionLabel}
                 </div>
-                <p className="text-xs md:text-sm font-semibold text-on-surface leading-snug">
+                <p className="text-xs md:text-[13px] font-medium text-on-surface leading-snug">
                   {intention.displayText || intention.spokenText}
                 </p>
               </div>
@@ -400,9 +399,9 @@ export const Layout: React.FC<Props> = ({
             <button
               type="button"
               onClick={replayCurrent}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-surface-container px-3 py-1.5 text-xs font-bold text-primary hover:bg-surface-high shrink-0 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-lowest px-2.5 py-1 text-xs font-semibold text-on-surface hover:bg-surface-low shrink-0 transition-colors"
             >
-              <Volume2 className="h-3.5 w-3.5" />
+              <Volume2 className="h-3.5 w-3.5 text-primary" />
               {t.tapToHear}
             </button>
           </div>
@@ -432,7 +431,7 @@ export const Layout: React.FC<Props> = ({
           onClick={() => setMobileMenuOpen(false)}
           className="flex flex-col items-center justify-end pb-1.5 text-[10px] font-extrabold text-primary relative"
         >
-          <span className="-mt-6 flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary-container text-white shadow-lg ring-4 ring-surface">
+          <span className="-mt-5 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-white shadow-md ring-4 ring-surface">
             <Mic className="h-5 w-5" />
           </span>
           <span className="truncate max-w-full mt-0.5">{t.speakNow}</span>
