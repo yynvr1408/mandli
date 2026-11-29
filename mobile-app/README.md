@@ -22,6 +22,8 @@ VITE_API_BASE_URL=https://mandli-api.onrender.com
 ```
 For local testing against localhost (`npm run dev`), leave `VITE_API_BASE_URL` blank — Vite proxies `/api/*` -> `http://127.0.0.1:8000` on port `3001`.
 
-## Native Compilation Prerequisites (Outside This Machine)
-- **Android APK / AAB (`mobile-app/android/`):** Open in **Android Studio** (`npm run android:open`) or run `./gradlew assembleRelease` on a machine with **Android SDK** installed. Permissions for `RECORD_AUDIO`, `ACCESS_COARSE_LOCATION`, `POST_NOTIFICATIONS`, `MODIFY_AUDIO_SETTINGS`, and `VIBRATE` are pre-configured in `AndroidManifest.xml`.
-- **iOS IPA (`mobile-app/ios/`):** Open `ios/App/App.xcworkspace` / Xcode (`npm run ios:open`) on **macOS with Xcode**. Usage descriptions (`NSMicrophoneUsageDescription`, `NSSpeechRecognitionUsageDescription`, `NSLocationWhenInUseUsageDescription`) are pre-configured in `Info.plist`.
+## Native Compilation & Getting the `.apk` File
+- **Option 1 — Cloud Build via GitHub Actions (No Local Android SDK Needed):**
+  - Pushing changes (or clicking **Run workflow** under **GitHub Actions -> Build Mandli Android APK**, [build-android-apk.yml](../.github/workflows/build-android-apk.yml)) compiles `mobile-app/android/app/build/outputs/apk/debug/app-debug.apk` on Ubuntu + Java 21 + Android SDK 36 and attaches **`mandli-android-debug-apk`** directly for download. You can pass your Render `https://<your-render>.onrender.com` URL in the manual `api_base_url` input before downloading.
+- **Option 2 — Local Android APK / AAB (`mobile-app/android/`):** Open in **Android Studio** (`npm run android:open`) or install Android SDK (Platform 36 + Build-Tools 36) and run `./gradlew assembleDebug` to generate `mobile-app/android/app/build/outputs/apk/debug/app-debug.apk`. Permissions for `RECORD_AUDIO`, `ACCESS_COARSE_LOCATION`, `POST_NOTIFICATIONS`, `MODIFY_AUDIO_SETTINGS`, and `VIBRATE` are pre-configured in `AndroidManifest.xml`.
+- **Option 3 — iOS IPA (`mobile-app/ios/`):** Open `ios/App/App.xcworkspace` / Xcode (`npm run ios:open`) on **macOS with Xcode**. Usage descriptions (`NSMicrophoneUsageDescription`, `NSSpeechRecognitionUsageDescription`, `NSLocationWhenInUseUsageDescription`) are pre-configured in `Info.plist`.
