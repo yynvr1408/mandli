@@ -165,6 +165,8 @@ export const SCHEDULED_PACKS_B: ScheduledLanguagePack[] = [
       stepReadBack: "२. आयकात",
       stepConfirm: "३. पक्कें करात",
       stepSaved: "४. साठयलें आनी पावती",
+      noMatchingEntries: "ह्या फिल्टराक मेळपी खंयचोच वेव्हार अजून ना.",
+      retryAction: "परतून प्रयत्न करात",
     },
   },
   {
@@ -331,6 +333,8 @@ export const SCHEDULED_PACKS_B: ScheduledLanguagePack[] = [
       stepReadBack: "२. सुनू",
       stepConfirm: "३. पक्का करू",
       stepSaved: "४. राखल आ रसीद",
+      noMatchingEntries: "एहि फिल्टर सँ मिलैत कोनो लेनदेन एखन धरि नहि अछि।",
+      retryAction: "फेर प्रयास करू",
     },
   },
   {
@@ -497,6 +501,8 @@ export const SCHEDULED_PACKS_B: ScheduledLanguagePack[] = [
       stepReadBack: "2. കേൾക്കൂ",
       stepConfirm: "3. ഉറപ്പാക്കൂ",
       stepSaved: "4. സേവ് & രസീത്",
+      noMatchingEntries: "ഈ ഫിൽട്ടറുമായി പൊരുത്തപ്പെടുന്ന ഇടപാടുകളൊന്നും ഇതുവരെയില്ല.",
+      retryAction: "വീണ്ടും ശ്രമിക്കുക",
     },
   },
   {
@@ -663,6 +669,8 @@ export const SCHEDULED_PACKS_B: ScheduledLanguagePack[] = [
       stepReadBack: "2. ꯇꯥꯕꯤꯌꯨ",
       stepConfirm: "3. ꯆꯦꯠꯍꯟꯕꯤꯌꯨ",
       stepSaved: "4. ꯊꯝꯕ & ꯔꯁꯤꯗ",
+      noMatchingEntries: "ꯃꯁꯤꯒꯤ ꯐꯤꯜꯇꯔ ꯑꯁꯤꯒ ꯆꯥꯟꯅꯕ ꯂꯂꯣꯟ-ꯏꯇꯤꯛ ꯍꯧꯖꯤꯛꯐꯥꯎꯕ ꯂꯩꯇꯦ꯫",
+      retryAction: "ꯑꯃꯨꯛ ꯍꯣꯠꯅꯕꯤꯌꯨ",
     },
   },
   {
@@ -829,6 +837,8 @@ export const SCHEDULED_PACKS_B: ScheduledLanguagePack[] = [
       stepReadBack: "२. ऐकून तपासा",
       stepConfirm: "३. नक्की करा",
       stepSaved: "४. जतन व पावती",
+      noMatchingEntries: "या फिल्टरशी जुळणारा कोणताही व्यवहार अजून नाही.",
+      retryAction: "पुन्हा प्रयत्न करा",
     },
   },
   {
@@ -995,6 +1005,8 @@ export const SCHEDULED_PACKS_B: ScheduledLanguagePack[] = [
       stepReadBack: "२. सुन्नुहोस्",
       stepConfirm: "३. पक्का गर्नुहोस्",
       stepSaved: "४. बचत र रसिद",
+      noMatchingEntries: "यो फिल्टरसँग मिल्ने कुनै कारोबार अझै छैन।",
+      retryAction: "फेरि प्रयास गर्नुहोस्",
     },
   },
   {
@@ -1161,6 +1173,8 @@ export const SCHEDULED_PACKS_B: ScheduledLanguagePack[] = [
       stepReadBack: "୨. ଶୁଣନ୍ତୁ",
       stepConfirm: "୩. ନିଶ୍ଚିତ କରନ୍ତୁ",
       stepSaved: "୪. ସଞ୍ଚୟ ଓ ରସିଦ",
+      noMatchingEntries: "ଏହି ଫିଲ୍ଟର୍ ସହିତ ମେଳ ଖାଉଥିବା କୌଣସି କାରବାର ଏପର୍ଯ୍ୟନ୍ତ ନାହିଁ।",
+      retryAction: "ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ",
     },
   },
 ];

@@ -8,7 +8,6 @@ import {
   Receipt,
   AlertTriangle,
   ArrowRight,
-  RefreshCw,
   Volume2,
   Globe,
   MapPin,
@@ -18,6 +17,7 @@ import {
 } from "lucide-react";
 import { mandliApi } from "../api/client";
 import { CustomerReceiptModal } from "../components/CustomerReceiptModal";
+import { LoadErrorBanner } from "../components/LoadErrorBanner";
 import { ItemCategoryBadge } from "../components/StatusBadges";
 import { detectLanguageByGeolocation } from "../i18n/locationLanguage";
 import { getLanguagePack, SCHEDULED_LANGUAGES, translateItemLabel } from "../i18n/translations";
@@ -303,14 +303,7 @@ export const DashboardPage: React.FC<Props> = ({
         </div>
       )}
 
-      {error && (
-        <div className="rounded-2xl border border-udhaar/40 bg-tertiary-fixed p-4 text-sm text-tertiary flex items-center justify-between">
-          <span>{error}</span>
-          <button type="button" onClick={load} className="inline-flex items-center gap-1 font-bold underline">
-            <RefreshCw className="h-4 w-4" /> Retry
-          </button>
-        </div>
-      )}
+      <LoadErrorBanner message={error} retryLabel={t.retryAction} onRetry={load} />
 
       {/* 4 Tap-to-Hear KPI Cards (2x2 on mobile, 4-up on xl desktop) */}
       {summary && (
@@ -512,6 +505,11 @@ export const DashboardPage: React.FC<Props> = ({
                   </div>
                 ))}
               </div>
+            ) : error ? (
+              <div className="flex items-center gap-2 rounded-2xl bg-tertiary-fixed/50 px-3.5 py-2.5 text-xs font-semibold text-tertiary">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>{t.offlineLocal}</span>
+              </div>
             ) : (
               <div className="flex items-center gap-2 rounded-2xl bg-surface-low px-3.5 py-2.5 text-xs font-semibold text-on-surface-variant">
                 <CheckCircle2 className="h-4 w-4 text-secondary shrink-0" />
@@ -653,7 +651,7 @@ export const DashboardPage: React.FC<Props> = ({
           ))}
           {filteredTx.length === 0 && (
             <div className="py-6 text-center text-xs text-on-surface-variant">
-              No transactions match this filter yet.
+              {t.noMatchingEntries}
             </div>
           )}
         </div>

@@ -11,6 +11,7 @@ import {
   Shield,
 } from "lucide-react";
 import { mandliApi } from "../api/client";
+import { LoadErrorBanner } from "../components/LoadErrorBanner";
 import { getLanguagePack, translateItemLabel } from "../i18n/translations";
 import type { DailySummary } from "../types/mandli";
 import { formatINR } from "../utils/format";
@@ -32,13 +33,17 @@ export const ReportsPage: React.FC<{ refreshTrigger: number; uiLanguage: string 
   const [exported, setExported] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [s, r] = await Promise.all([mandliApi.getDailySummary(), mandliApi.reconcileLedger()]);
       setSummary(s);
       setReconcile(r);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not load reports.");
     } finally {
       setLoading(false);
     }
@@ -107,6 +112,8 @@ export const ReportsPage: React.FC<{ refreshTrigger: number; uiLanguage: string 
         </h1>
         <p className="text-sm text-on-surface-variant">{t.reportsSubtitle}</p>
       </div>
+
+      <LoadErrorBanner message={loadError} retryLabel={t.retryAction} onRetry={() => void load()} />
 
       {/* KPI summary strip */}
       {summary && (

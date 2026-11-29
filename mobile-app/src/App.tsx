@@ -93,7 +93,7 @@ export const App: React.FC = () => {
         elevenlabsTtsAvailable: Boolean(capsRes.elevenlabs_tts_available),
         elevenlabsTeluguAvailable: Boolean(capsRes.elevenlabs_telugu_tts_available),
       });
-      void mandliApi.refreshOfflineCatalog();
+      void mandliApi.refreshOfflineCatalog().catch(() => {});
     } catch {
       // Offline / unreachable backend handled gracefully
     }
@@ -135,7 +135,7 @@ export const App: React.FC = () => {
     setRefreshTrigger((t) => t + 1);
     void refreshPending();
     if (typeof navigator === "undefined" || navigator.onLine) {
-      void mandliApi.refreshOfflineCatalog();
+      void mandliApi.refreshOfflineCatalog().catch(() => {});
     }
   }, [refreshPending]);
 

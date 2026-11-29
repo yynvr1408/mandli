@@ -165,6 +165,8 @@ export const SCHEDULED_PACKS_C: ScheduledLanguagePack[] = [
       stepReadBack: "2. ਸੁਣ ਕੇ ਜਾਂਚੋ",
       stepConfirm: "3. ਪੱਕਾ ਕਰੋ",
       stepSaved: "4. ਸੰਭਾਲੋ ਤੇ ਰਸੀਦ",
+      noMatchingEntries: "ਇਸ ਫਿਲਟਰ ਨਾਲ ਮੇਲ ਖਾਂਦਾ ਕੋਈ ਲੈਣ-ਦੇਣ ਅਜੇ ਨਹੀਂ ਹੈ।",
+      retryAction: "ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
     },
   },
   {
@@ -331,6 +333,8 @@ export const SCHEDULED_PACKS_C: ScheduledLanguagePack[] = [
       stepReadBack: "२. शृणोतु",
       stepConfirm: "३. निश्चिनोतु",
       stepSaved: "४. रक्षितं रसीदं च",
+      noMatchingEntries: "अनेन शोधनेन सह मेलकं किमपि व्यवहारं नास्ति।",
+      retryAction: "पुनः प्रयतताम्",
     },
   },
   {
@@ -497,6 +501,8 @@ export const SCHEDULED_PACKS_C: ScheduledLanguagePack[] = [
       stepReadBack: "2. ᱟᱸᱡᱚᱢ ᱢᱮ",
       stepConfirm: "3. ᱴᱷᱤᱠ ᱢᱮ",
       stepSaved: "4. ᱥᱟᱧᱪᱟᱣ ᱟᱨ ᱨᱟᱹᱥᱤᱫᱽ",
+      noMatchingEntries: "ᱱᱚᱶᱟ ᱯᱷᱤᱞᱴᱟᱨ ᱥᱟᱶ ᱢᱤᱞᱟᱹᱣᱜ ᱞᱮᱠᱟᱱ ᱡᱟᱦᱟᱸᱱ ᱞᱮᱱᱫᱮᱱ ᱱᱤᱛ ᱦᱟᱹᱵᱤᱡ ᱵᱟᱹᱱᱩᱜᱼᱟ ᱾",
+      retryAction: "ᱫᱩᱦᱲᱟᱹ ᱨᱤᱠᱟᱹᱭ ᱢᱮ",
     },
   },
   {
@@ -663,6 +669,8 @@ export const SCHEDULED_PACKS_C: ScheduledLanguagePack[] = [
       stepReadBack: "2. ٻڌو",
       stepConfirm: "3. پڪو ڪريو",
       stepSaved: "4. محفوظ ۽ رسيد",
+      noMatchingEntries: "هن فلٽر سان ملندڙ ڪا به ڏي وٺ اڃا تائين ناهي.",
+      retryAction: "ٻيهر ڪوشش ڪريو",
     },
   },
   {
@@ -829,6 +837,8 @@ export const SCHEDULED_PACKS_C: ScheduledLanguagePack[] = [
       stepReadBack: "2. கேட்டுச் சரிபார்",
       stepConfirm: "3. உறுதி செய்",
       stepSaved: "4. சேமிப்பு & ரசீது",
+      noMatchingEntries: "இந்த வடிகட்டியுடன் பொருந்தும் பரிவர்த்தனைகள் இன்னும் இல்லை.",
+      retryAction: "மீண்டும் முயற்சிக்கவும்",
     },
   },
   {
@@ -995,6 +1005,8 @@ export const SCHEDULED_PACKS_C: ScheduledLanguagePack[] = [
       stepReadBack: "2. سن کر جانچیں",
       stepConfirm: "3. پکا کریں",
       stepSaved: "4. محفوظ و رسید",
+      noMatchingEntries: "اس فلٹر سے میل کھاتا کوئی لین دین ابھی نہیں ہے۔",
+      retryAction: "دوبارہ کوشش کریں",
     },
   },
 ];

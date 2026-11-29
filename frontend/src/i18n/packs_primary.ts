@@ -34,7 +34,7 @@ export const EN_STRINGS: UiStrings = {
   languageLabel: "Language:",
   voiceAndScreenReady: "Voice & Screen Ready",
   moreScreenLanguages: "More Screen Languages",
-  screenOnlyBanner: "screen active · Voice speaks Telugu, Hindi, and English.",
+  screenOnlyBanner: "Screen active · Voice speaks Telugu, Hindi, and English.",
   offlineDesktopBanner: "You are offline — entries saved on this device will sync automatically when your connection returns.",
   offlineMobileBanner: "Offline mode — new entries queue safely on this phone.",
 
@@ -166,6 +166,8 @@ export const EN_STRINGS: UiStrings = {
   stepReadBack: "2. Read Back",
   stepConfirm: "3. Confirm",
   stepSaved: "4. Saved & Receipt",
+  noMatchingEntries: "No transactions match this filter yet.",
+  retryAction: "Retry",
 };
 
 export const PRIMARY_PACKS: ScheduledLanguagePack[] = [
@@ -351,6 +353,8 @@ export const PRIMARY_PACKS: ScheduledLanguagePack[] = [
       stepReadBack: "2. తిరిగి వినండి",
       stepConfirm: "3. నిర్ధారించండి",
       stepSaved: "4. సేవ్ & రసీదు",
+      noMatchingEntries: "ఈ వడపోతకు సరిపోయే లావాదేవీలు ఇంకా లేవు.",
+      retryAction: "మళ్ళీ ప్రయత్నించు",
     },
   },
   {
@@ -526,6 +530,8 @@ export const PRIMARY_PACKS: ScheduledLanguagePack[] = [
       stepReadBack: "2. सुनकर जांचें",
       stepConfirm: "3. पक्का करें",
       stepSaved: "4. सेव व रसीद",
+      noMatchingEntries: "इस फ़िल्टर से मेल खाने वाला कोई सौदा अभी नहीं है।",
+      retryAction: "फिर से कोशिश करें",
     },
   },
 ];

@@ -41,11 +41,57 @@ export function getActiveShopId(): string {
 
 export const DEFAULT_SHOP_ID = getActiveShopId();
 
-const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
+function normalizeApiBase(raw: string | undefined): string {
+  const cleaned = (raw || "").trim().replace(/\/+$/, "");
+  if (!cleaned) return "";
+  if (/^https?:\/\//i.test(cleaned) || cleaned.startsWith("/")) return cleaned;
+  const scheme = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(cleaned) ? "http" : "https";
+  return `${scheme}://${cleaned}`;
+}
+
+const RAW_API_BASE = normalizeApiBase(import.meta.env.VITE_API_BASE_URL);
 
 export function apiUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
   return RAW_API_BASE ? `${RAW_API_BASE}${path}` : path;
+}
+
+async function parseApiResponse<T>(res: Response): Promise<T> {
+  const rawText = await res.text();
+  const contentType = (res.headers.get("content-type") || "").toLowerCase();
+  const looksLikeHtml = contentType.includes("text/html") || rawText.trimStart().startsWith("<");
+
+  if (looksLikeHtml) {
+    const isHostedStatic =
+      typeof window !== "undefined" && !/^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
+    if (!RAW_API_BASE && isHostedStatic) {
+      throw new Error(
+        "Backend API is not connected yet: add VITE_API_BASE_URL=https://<your-render-service>.onrender.com in Netlify Environment variables and redeploy with Clear cache."
+      );
+    }
+    throw new Error(
+      `API returned HTML instead of JSON (${res.status}). Check that VITE_API_BASE_URL points to your live Render backend.`
+    );
+  }
+
+  let parsed: any = null;
+  if (rawText) {
+    try {
+      parsed = JSON.parse(rawText);
+    } catch {
+      if (!res.ok) {
+        throw new Error(`Request failed (${res.status})`);
+      }
+      throw new Error("Server returned invalid JSON.");
+    }
+  }
+
+  if (!res.ok) {
+    const message = parsed?.detail?.message || parsed?.detail || `Request failed (${res.status})`;
+    throw new Error(typeof message === "string" ? message : `Request failed (${res.status})`);
+  }
+
+  return parsed as T;
 }
 
 async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
@@ -53,17 +99,7 @@ async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
     ...init,
   });
-  if (!res.ok) {
-    let message = `Request failed (${res.status})`;
-    try {
-      const errBody = await res.json();
-      message = errBody?.detail?.message || errBody?.detail || message;
-    } catch {
-      // ignore json parse error
-    }
-    throw new Error(message);
-  }
-  return res.json() as Promise<T>;
+  return parseApiResponse<T>(res);
 }
 
 export const mandliApi = {
@@ -103,8 +139,7 @@ export const mandliApi = {
     form.append("file", audioBlob, "recording.webm");
     form.append("language", language);
     const res = await fetch(apiUrl("/api/v1/voice/transcribe"), { method: "POST", body: form });
-    if (!res.ok) throw new Error(`Transcription request failed (${res.status})`);
-    return res.json();
+    return parseApiResponse(res);
   },
   getDialectAliases: (shopId = DEFAULT_SHOP_ID) =>
     apiFetch<DialectAlias[]>(`/api/v1/dialect-aliases?shop_id=${shopId}`),

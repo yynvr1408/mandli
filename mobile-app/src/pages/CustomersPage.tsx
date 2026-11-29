@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { mandliApi } from "../api/client";
 import { CustomerReceiptModal } from "../components/CustomerReceiptModal";
+import { LoadErrorBanner } from "../components/LoadErrorBanner";
 import { getLanguagePack } from "../i18n/translations";
 import type { CustomerBalance, Transaction } from "../types/mandli";
 import { formatDateTime, formatINR, intentLabel } from "../utils/format";
@@ -44,17 +45,23 @@ export const CustomersPage: React.FC<{
   const [newName, setNewName] = useState("");
   const [newPhone, setNewPhone] = useState("");
   const [addBusy, setAddBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = async () => {
-    const [data, shopsRes, payRes] = await Promise.all([
-      mandliApi.getCustomers(),
-      mandliApi.getShops().catch(() => ({ shops: [] })),
-      mandliApi.getPaymentsOverview().catch(() => ({ account: null })),
-    ]);
-    setCustomers(data);
-    setLoaded(true);
-    if (shopsRes.shops?.length) setShopName(shopsRes.shops[0].name);
-    if (payRes.account?.upi_id) setUpiId(payRes.account.upi_id);
+    setLoadError(null);
+    try {
+      const [data, shopsRes, payRes] = await Promise.all([
+        mandliApi.getCustomers(),
+        mandliApi.getShops().catch(() => ({ shops: [] })),
+        mandliApi.getPaymentsOverview().catch(() => ({ account: null })),
+      ]);
+      setCustomers(data);
+      setLoaded(true);
+      if (shopsRes.shops?.length) setShopName(shopsRes.shops[0].name);
+      if (payRes.account?.upi_id) setUpiId(payRes.account.upi_id);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not load customers.");
+    }
   };
 
   useEffect(() => {
@@ -85,14 +92,20 @@ export const CustomersPage: React.FC<{
       return;
     }
     setSelected(c);
-    const txs = await mandliApi.getCustomerTransactions(c.id);
-    setHistory(txs);
+    setLoadError(null);
+    try {
+      const txs = await mandliApi.getCustomerTransactions(c.id);
+      setHistory(txs);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not load customer history.");
+    }
   };
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
     setAddBusy(true);
+    setLoadError(null);
     try {
       await mandliApi.createCustomer(newName.trim(), newPhone.trim() || undefined);
       setNewName("");
@@ -100,6 +113,8 @@ export const CustomersPage: React.FC<{
       setShowAddForm(false);
       await load();
       onDataChanged();
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not add customer.");
     } finally {
       setAddBusy(false);
     }
@@ -134,6 +149,8 @@ export const CustomersPage: React.FC<{
           <UserPlus className="h-4 w-4" /> {t.addCustomer}
         </button>
       </div>
+
+      <LoadErrorBanner message={loadError} retryLabel={t.retryAction} onRetry={() => void load()} />
 
       {/* KPI Strip */}
       <div className="grid grid-cols-3 gap-3">

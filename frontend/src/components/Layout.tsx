@@ -241,7 +241,7 @@ export const Layout: React.FC<Props> = ({
 
         {!pack.voiceSupported && (
           <div className="border-t border-udhaar/30 bg-tertiary-fixed/60 px-6 py-1.5 text-center text-xs font-semibold text-tertiary">
-            {pack.nativeName}: {t.screenOnlyBanner}
+            {pack.nativeName} · {t.screenOnlyBanner}
           </div>
         )}
 
@@ -318,7 +318,7 @@ export const Layout: React.FC<Props> = ({
 
         {!pack.voiceSupported && (
           <div className="mb-1.5 rounded-lg bg-tertiary-fixed/70 border border-udhaar/30 px-3 py-1 text-[11px] font-semibold text-tertiary">
-            {pack.nativeName}: {t.screenOnlyBanner}
+            {pack.nativeName} · {t.screenOnlyBanner}
           </div>
         )}
 

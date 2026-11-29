@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { getActiveShopId, mandliApi } from "../api/client";
+import { LoadErrorBanner } from "../components/LoadErrorBanner";
 import { getLanguagePack, SCHEDULED_LANGUAGES } from "../i18n/translations";
 import type { DialectAlias } from "../types/mandli";
 import { useIntentionGuide } from "../voice/IntentionContext";
@@ -44,12 +45,14 @@ export const SettingsPage: React.FC<Props> = ({
   const [aliases, setAliases] = useState<DialectAlias[]>([]);
   const [resetMsg, setResetMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [newAliasPhrase, setNewAliasPhrase] = useState("");
   const [newAliasType, setNewAliasType] = useState<"item" | "customer">("item");
   const [newCanonical, setNewCanonical] = useState("");
 
   const loadSettings = async () => {
+    setLoadError(null);
     try {
       const [shops, aliasList] = await Promise.all([
         mandliApi.getShops(),
@@ -57,8 +60,8 @@ export const SettingsPage: React.FC<Props> = ({
       ]);
       setAvailableTypes(shops.available_business_types);
       setAliases(aliasList);
-    } catch {
-      // ignore offline
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not load store settings.");
     }
   };
 
@@ -83,8 +86,13 @@ export const SettingsPage: React.FC<Props> = ({
   }, [shopName, businessType, uiLanguage, voiceLang, publishIntention]);
 
   const switchBusinessType = async (newType: string) => {
-    await mandliApi.updateShopConfig(getActiveShopId(), newType, uiLanguage);
-    onConfigChanged();
+    setLoadError(null);
+    try {
+      await mandliApi.updateShopConfig(getActiveShopId(), newType, uiLanguage);
+      onConfigChanged();
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not update shop type.");
+    }
   };
 
   const switchLanguage = async (lang: string) => {
@@ -100,11 +108,14 @@ export const SettingsPage: React.FC<Props> = ({
   const resetDemo = async () => {
     setBusy(true);
     setResetMsg(null);
+    setLoadError(null);
     try {
       await mandliApi.resetDemoData();
       setResetMsg(t.synced);
       await loadSettings();
       onDataChanged();
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not reset demo data.");
     } finally {
       setBusy(false);
     }
@@ -113,17 +124,27 @@ export const SettingsPage: React.FC<Props> = ({
   const addAlias = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newAliasPhrase.trim() || !newCanonical.trim()) return;
-    await mandliApi.addDialectAlias(newAliasPhrase.trim(), newAliasType, newCanonical.trim());
-    setNewAliasPhrase("");
-    setNewCanonical("");
-    const updated = await mandliApi.getDialectAliases();
-    setAliases(updated);
+    setLoadError(null);
+    try {
+      await mandliApi.addDialectAlias(newAliasPhrase.trim(), newAliasType, newCanonical.trim());
+      setNewAliasPhrase("");
+      setNewCanonical("");
+      const updated = await mandliApi.getDialectAliases();
+      setAliases(updated);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not save dialect alias.");
+    }
   };
 
   const removeAlias = async (id: string) => {
-    await mandliApi.deleteDialectAlias(id);
-    const updated = await mandliApi.getDialectAliases();
-    setAliases(updated);
+    setLoadError(null);
+    try {
+      await mandliApi.deleteDialectAlias(id);
+      const updated = await mandliApi.getDialectAliases();
+      setAliases(updated);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not delete dialect alias.");
+    }
   };
 
   const voiceLangs = SCHEDULED_LANGUAGES.filter((l) => l.voiceSupported);
@@ -149,6 +170,8 @@ export const SettingsPage: React.FC<Props> = ({
           {busy ? t.thinking : t.resetSampleData}
         </button>
       </div>
+
+      <LoadErrorBanner message={loadError} retryLabel={t.retryAction} onRetry={() => void loadSettings()} />
 
       {resetMsg && (
         <div className="rounded-2xl border border-secondary/30 bg-secondary-container/40 px-4 py-3 text-sm font-bold text-primary flex items-center gap-2">

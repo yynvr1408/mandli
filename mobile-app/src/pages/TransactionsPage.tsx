@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { mandliApi } from "../api/client";
 import { CustomerReceiptModal } from "../components/CustomerReceiptModal";
+import { LoadErrorBanner } from "../components/LoadErrorBanner";
 import { ItemCategoryBadge } from "../components/StatusBadges";
 import { useDynamicTranslations } from "../hooks/useDynamicTranslations";
 import { getLanguagePack, translateItemLabel } from "../i18n/translations";
@@ -55,17 +56,23 @@ export const TransactionsPage: React.FC<{
   const [newTotalRupees, setNewTotalRupees] = useState("");
   const [reason, setReason] = useState("Manual ledger correction");
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = async () => {
-    const [data, shopsRes, payRes] = await Promise.all([
-      mandliApi.getTransactions(),
-      mandliApi.getShops().catch(() => ({ shops: [] })),
-      mandliApi.getPaymentsOverview().catch(() => ({ account: null })),
-    ]);
-    setTransactions(data);
-    setLoaded(true);
-    if (shopsRes.shops?.length) setShopName(shopsRes.shops[0].name);
-    if (payRes.account?.upi_id) setUpiId(payRes.account.upi_id);
+    setLoadError(null);
+    try {
+      const [data, shopsRes, payRes] = await Promise.all([
+        mandliApi.getTransactions(),
+        mandliApi.getShops().catch(() => ({ shops: [] })),
+        mandliApi.getPaymentsOverview().catch(() => ({ account: null })),
+      ]);
+      setTransactions(data);
+      setLoaded(true);
+      if (shopsRes.shops?.length) setShopName(shopsRes.shops[0].name);
+      if (payRes.account?.upi_id) setUpiId(payRes.account.upi_id);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not load ledger transactions.");
+    }
   };
 
   useEffect(() => {
@@ -118,6 +125,8 @@ export const TransactionsPage: React.FC<{
       setRevisingTx(null);
       await load();
       onDataChanged();
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not revise transaction.");
     } finally {
       setBusy(false);
     }
@@ -173,6 +182,8 @@ export const TransactionsPage: React.FC<{
           <option value="reversed">{t.updatedStatus}</option>
         </select>
       </div>
+
+      <LoadErrorBanner message={loadError} retryLabel={t.retryAction} onRetry={() => void load()} />
 
       {/* KPI Strip */}
       <div className="grid grid-cols-3 gap-3">
@@ -230,7 +241,7 @@ export const TransactionsPage: React.FC<{
           <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest overflow-hidden shadow-sm">
             {visible.length === 0 ? (
               <div className="py-12 text-center text-sm text-on-surface-variant">
-                {t.recentTx}: 0
+                {loadError ? t.offlineLocal : t.noMatchingEntries}
               </div>
             ) : (
               <div className="divide-y divide-outline-variant/40">

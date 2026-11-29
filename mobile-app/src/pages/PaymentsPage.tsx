@@ -9,6 +9,7 @@ import {
   BellRing,
 } from "lucide-react";
 import { mandliApi } from "../api/client";
+import { LoadErrorBanner } from "../components/LoadErrorBanner";
 import { getLanguagePack } from "../i18n/translations";
 import type { LanguageLocale } from "../types/mandli";
 import { formatDateTime, formatINR } from "../utils/format";
@@ -42,6 +43,7 @@ export const PaymentsPage: React.FC<{
   const [savingAccount, setSavingAccount] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const [ttsNotice, setTtsNotice] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [alertApp, setAlertApp] = useState("PhonePe");
   const [payerName, setPayerName] = useState("Ramesh");
@@ -49,11 +51,16 @@ export const PaymentsPage: React.FC<{
   const [latestAnnouncement, setLatestAnnouncement] = useState<string | null>(null);
 
   const load = async (langOverride?: string) => {
-    const res = await mandliApi.getPaymentsOverview(undefined, langOverride);
-    setAccount(res.account);
-    setEvents(res.events);
-    if (latestAnnouncement && res.events.length > 0) {
-      setLatestAnnouncement(res.events[0].announcement_text);
+    setLoadError(null);
+    try {
+      const res = await mandliApi.getPaymentsOverview(undefined, langOverride);
+      setAccount(res.account);
+      setEvents(res.events);
+      if (latestAnnouncement && res.events.length > 0) {
+        setLatestAnnouncement(res.events[0].announcement_text);
+      }
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not load UPI payments.");
     }
   };
 
@@ -130,21 +137,26 @@ export const PaymentsPage: React.FC<{
   };
 
   const triggerIncomingPayment = async (provider: string, payer: string, rupees: number) => {
+    setLoadError(null);
     const activeLang = account?.soundbox_language || fallbackVoiceLang;
-    const res = await mandliApi.simulateUpiWebhook({
-      provider,
-      payer_name: payer,
-      payer_vpa: `${payer.toLowerCase().replace(/\s+/g, "")}@upi`,
-      amount_paise: Math.round(rupees * 100),
-      language: activeLang,
-    });
-    const ev = res.event;
-    setLatestAnnouncement(ev.announcement_text);
-    if (account?.soundbox_enabled) {
-      playSuccessChime();
-      await speakAnnouncement(ev.announcement_text, activeLang);
+    try {
+      const res = await mandliApi.simulateUpiWebhook({
+        provider,
+        payer_name: payer,
+        payer_vpa: `${payer.toLowerCase().replace(/\s+/g, "")}@upi`,
+        amount_paise: Math.round(rupees * 100),
+        language: activeLang,
+      });
+      const ev = res.event;
+      setLatestAnnouncement(ev.announcement_text);
+      if (account?.soundbox_enabled) {
+        playSuccessChime();
+        await speakAnnouncement(ev.announcement_text, activeLang);
+      }
+      await load(activeLang);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not simulate UPI payment.");
     }
-    await load(activeLang);
   };
 
   const handleApply = async (
@@ -152,9 +164,14 @@ export const PaymentsPage: React.FC<{
     applyAs: "sale" | "repayment" | "dismiss",
     customerId?: string
   ) => {
-    await mandliApi.applyPaymentEvent(eventId, applyAs, customerId);
-    await load(account?.soundbox_language);
-    onDataChanged();
+    setLoadError(null);
+    try {
+      await mandliApi.applyPaymentEvent(eventId, applyAs, customerId);
+      await load(account?.soundbox_language);
+      onDataChanged();
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not apply payment.");
+    }
   };
 
   const stats = useMemo(() => {
@@ -187,6 +204,8 @@ export const PaymentsPage: React.FC<{
         </h1>
         <p className="text-sm text-on-surface-variant">{t.paymentsSubtitle}</p>
       </div>
+
+      <LoadErrorBanner message={loadError} retryLabel={t.retryAction} onRetry={() => void load()} />
 
       {/* Live Stats Strip */}
       <div className="grid grid-cols-2 gap-3.5 md:grid-cols-4">

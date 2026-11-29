@@ -11,6 +11,7 @@ import {
   Zap,
 } from "lucide-react";
 import { mandliApi } from "../api/client";
+import { LoadErrorBanner } from "../components/LoadErrorBanner";
 import { ItemCategoryBadge } from "../components/StatusBadges";
 import { useDynamicTranslations } from "../hooks/useDynamicTranslations";
 import { getLanguagePack, translateItemLabel } from "../i18n/translations";
@@ -33,12 +34,18 @@ export const GroupBuyingPage: React.FC<{ refreshTrigger: number; uiLanguage: str
   const [data, setData] = useState<GroupBuyingOverview | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [toggling, setToggling] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = async () => {
-    const res = await mandliApi.getGroupBuying();
-    setData(res);
-    if (!expandedId && res.opportunities.length > 0) {
-      setExpandedId(res.opportunities[0].id);
+    setLoadError(null);
+    try {
+      const res = await mandliApi.getGroupBuying();
+      setData(res);
+      if (!expandedId && res.opportunities.length > 0) {
+        setExpandedId(res.opportunities[0].id);
+      }
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not load group buying pools.");
     }
   };
 
@@ -85,12 +92,21 @@ export const GroupBuyingPage: React.FC<{ refreshTrigger: number; uiLanguage: str
     try {
       const updated = await mandliApi.toggleGroupApproval(orderId, !currentlyApproved);
       setData(updated);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not update approval.");
     } finally {
       setToggling(null);
     }
   };
 
   if (!data) {
+    if (loadError) {
+      return (
+        <div className="space-y-4" dir={pack.direction}>
+          <LoadErrorBanner message={loadError} retryLabel={t.retryAction} onRetry={() => void load()} />
+        </div>
+      );
+    }
     return (
       <div className="flex items-center justify-center py-20">
         <div className="text-center space-y-2">

@@ -13,6 +13,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import { mandliApi } from "../api/client";
+import { LoadErrorBanner } from "../components/LoadErrorBanner";
 import { ItemCategoryBadge } from "../components/StatusBadges";
 import { useDynamicTranslations } from "../hooks/useDynamicTranslations";
 import {
@@ -54,12 +55,18 @@ export const InventoryPage: React.FC<{
   const [newPrice, setNewPrice] = useState("");
   const [addBusy, setAddBusy] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = async () => {
-    const [its, movs] = await Promise.all([mandliApi.getItems(), mandliApi.getMovements()]);
-    setItems(its);
-    setMovements(movs);
-    setLoaded(true);
+    setLoadError(null);
+    try {
+      const [its, movs] = await Promise.all([mandliApi.getItems(), mandliApi.getMovements()]);
+      setItems(its);
+      setMovements(movs);
+      setLoaded(true);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not load inventory.");
+    }
   };
 
   useEffect(() => {
@@ -111,6 +118,8 @@ export const InventoryPage: React.FC<{
       setAdjustingItem(null);
       await load();
       onDataChanged();
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not adjust stock.");
     } finally {
       setAdjustBusy(false);
     }
@@ -184,6 +193,9 @@ export const InventoryPage: React.FC<{
           <Plus className="h-4 w-4" /> {t.addItem}
         </button>
       </div>
+
+      {/* Error Banner */}
+      <LoadErrorBanner message={loadError} retryLabel={t.retryAction} onRetry={() => void load()} />
 
       {/* KPI Strip */}
       <div className="grid grid-cols-3 gap-3">
@@ -262,7 +274,9 @@ export const InventoryPage: React.FC<{
       {/* Stock Register */}
       <div className="rounded-3xl border border-outline-variant/60 bg-surface-lowest overflow-hidden shadow-sm">
         {visible.length === 0 ? (
-          <div className="py-12 text-center text-sm text-on-surface-variant">{t.synced}</div>
+          <div className="py-12 text-center text-sm text-on-surface-variant">
+            {loadError ? t.offlineLocal : items.length === 0 ? "—" : t.noMatchingEntries}
+          </div>
         ) : (
           <div className="divide-y divide-outline-variant/40">
             <div className="hidden md:grid grid-cols-12 gap-2 px-4 py-2.5 text-xs font-bold text-on-surface-variant bg-surface-container/60">

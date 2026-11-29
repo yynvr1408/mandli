@@ -174,6 +174,8 @@ export type UiStrings = {
   stepReadBack: string;
   stepConfirm: string;
   stepSaved: string;
+  noMatchingEntries: string;
+  retryAction: string;
 };
 
 export interface ScheduledLanguagePack {

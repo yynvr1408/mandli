@@ -165,6 +165,8 @@ export const SCHEDULED_PACKS_A: ScheduledLanguagePack[] = [
       stepReadBack: "২. শুনি চাওক",
       stepConfirm: "৩. নিশ্চিত কৰক",
       stepSaved: "৪. ছেভ ও ৰচিদ",
+      noMatchingEntries: "এই ফিল্টাৰৰ সৈতে মিল থকা লেনদেন এতিয়াও নাই।",
+      retryAction: "পুনৰ চেষ্টা কৰক",
     },
   },
   {
@@ -331,6 +333,8 @@ export const SCHEDULED_PACKS_A: ScheduledLanguagePack[] = [
       stepReadBack: "২. শুনে দেখুন",
       stepConfirm: "৩. নিশ্চিত করুন",
       stepSaved: "৪. সেভ ও রসিদ",
+      noMatchingEntries: "এই ফিল্টারের সাথে মেলে এমন কোনো লেনদেন এখনো নেই।",
+      retryAction: "আবার চেষ্টা করুন",
     },
   },
   {
@@ -497,6 +501,8 @@ export const SCHEDULED_PACKS_A: ScheduledLanguagePack[] = [
       stepReadBack: "2. खोनासं",
       stepConfirm: "3. रोखा खालाम",
       stepSaved: "4. रेबथा आरो रसिद",
+      noMatchingEntries: "बे फिल्टरजों गोरोबनाय जेबो लेन्देन दासिम गैया।",
+      retryAction: "फिन नाजा",
     },
   },
   {
@@ -663,6 +669,8 @@ export const SCHEDULED_PACKS_A: ScheduledLanguagePack[] = [
       stepReadBack: "2. सुणो",
       stepConfirm: "3. पक्का करो",
       stepSaved: "4. सेव ते रसीद",
+      noMatchingEntries: "इस फिल्टर नाल मेल खांदा कोई सौदा अजें नेईं ऐ।",
+      retryAction: "परतियै कोशिश करो",
     },
   },
   {
@@ -829,6 +837,8 @@ export const SCHEDULED_PACKS_A: ScheduledLanguagePack[] = [
       stepReadBack: "૨. સાંભળો",
       stepConfirm: "૩. પાકું કરો",
       stepSaved: "૪. સાચવ્યું ને રસીદ",
+      noMatchingEntries: "આ ફિલ્ટર સાથે મેળ ખાતો કોઈ વ્યવહાર હજુ નથી.",
+      retryAction: "ફરી પ્રયાસ કરો",
     },
   },
   {
@@ -995,6 +1005,8 @@ export const SCHEDULED_PACKS_A: ScheduledLanguagePack[] = [
       stepReadBack: "೨. ಕೇಳಿ ನೋಡಿ",
       stepConfirm: "೩. ದೃಢಪಡಿಸಿ",
       stepSaved: "೪. ಉಳಿತಾಯ & ರಸೀದಿ",
+      noMatchingEntries: "ಈ ಫಿಲ್ಟರ್‌ಗೆ ಹೊಂದಿಕೆಯಾಗುವ ವಹಿವಾಟುಗಳು ಇನ್ನೂ ಇಲ್ಲ.",
+      retryAction: "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
     },
   },
   {
@@ -1161,6 +1173,8 @@ export const SCHEDULED_PACKS_A: ScheduledLanguagePack[] = [
       stepReadBack: "2. بوزِو",
       stepConfirm: "3. پکّہ کٔرِو",
       stepSaved: "4. محفوظ تہٕ رسید",
+      noMatchingEntries: "یتھ فلٹرس سۭتؠ مِلن وول کانہہ سودٕ چھُنہٕ وُنہِ۔",
+      retryAction: "بییہِ کوشش کٔرِو",
     },
   },
 ];

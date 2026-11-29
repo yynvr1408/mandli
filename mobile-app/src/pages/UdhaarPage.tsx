@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { mandliApi } from "../api/client";
 import { CustomerReceiptModal } from "../components/CustomerReceiptModal";
+import { LoadErrorBanner } from "../components/LoadErrorBanner";
 import { getLanguagePack } from "../i18n/translations";
 import type { CustomerBalance, LanguageLocale, Reminder, Transaction } from "../types/mandli";
 import { formatDateTime, formatINR, generateUuid, intentLabel } from "../utils/format";
@@ -62,23 +63,29 @@ export const UdhaarPage: React.FC<{
   const [payRupees, setPayRupees] = useState("");
   const [payMethod, setPayMethod] = useState<"cash" | "upi">("cash");
   const [payBusy, setPayBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     setRemLang(fallbackVoice);
   }, [fallbackVoice]);
 
   const load = async () => {
-    const [d, r, shopsRes, payRes] = await Promise.all([
-      mandliApi.getDebtors(),
-      mandliApi.getReminders(),
-      mandliApi.getShops().catch(() => ({ shops: [] })),
-      mandliApi.getPaymentsOverview().catch(() => ({ account: null })),
-    ]);
-    setDebtors(d);
-    setReminders(r);
-    setLoaded(true);
-    if (shopsRes.shops?.length) setShopName(shopsRes.shops[0].name);
-    if (payRes.account?.upi_id) setUpiId(payRes.account.upi_id);
+    setLoadError(null);
+    try {
+      const [d, r, shopsRes, payRes] = await Promise.all([
+        mandliApi.getDebtors(),
+        mandliApi.getReminders(),
+        mandliApi.getShops().catch(() => ({ shops: [] })),
+        mandliApi.getPaymentsOverview().catch(() => ({ account: null })),
+      ]);
+      setDebtors(d);
+      setReminders(r);
+      setLoaded(true);
+      if (shopsRes.shops?.length) setShopName(shopsRes.shops[0].name);
+      if (payRes.account?.upi_id) setUpiId(payRes.account.upi_id);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Could not load udhaar accounts.");
+    }
   };
 
   useEffect(() => {
@@ -103,20 +110,32 @@ export const UdhaarPage: React.FC<{
     });
   }, [loaded, debtors, remLang, uiLanguage, publishIntention]);
 
-  const selectDebtor = async (debtor: CustomerBalance) => {
+  const safeRun = async (fn: () => Promise<void>, fallbackMsg: string) => {
+    setLoadError(null);
+    try {
+      await fn();
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : fallbackMsg);
+    }
+  };
+
+  const selectDebtor = (debtor: CustomerBalance) => {
     if (selectedDebtor?.id === debtor.id) {
       setSelectedDebtor(null);
       return;
     }
     setSelectedDebtor(debtor);
-    const txs = await mandliApi.getCustomerTransactions(debtor.id);
-    setDebtorHistory(txs);
+    return safeRun(async () => {
+      const txs = await mandliApi.getCustomerTransactions(debtor.id);
+      setDebtorHistory(txs);
+    }, "Could not load customer history.");
   };
 
-  const openStatementReceipt = async (debtor: CustomerBalance) => {
-    const txs = await mandliApi.getCustomerTransactions(debtor.id);
-    setReceiptTarget({ customer: debtor, history: txs });
-  };
+  const openStatementReceipt = (debtor: CustomerBalance) =>
+    safeRun(async () => {
+      const txs = await mandliApi.getCustomerTransactions(debtor.id);
+      setReceiptTarget({ customer: debtor, history: txs });
+    }, "Could not load statement receipt.");
 
   const openCollectModal = (debtor: CustomerBalance) => {
     setPayingDebtor(debtor);
@@ -131,42 +150,47 @@ export const UdhaarPage: React.FC<{
     if (!Number.isFinite(rupees) || rupees <= 0) return;
     setPayBusy(true);
     try {
-      await mandliApi.createTransaction({
-        operation_id: generateUuid(),
-        type: "repayment",
-        customer_id: payingDebtor.id,
-        customer_name: payingDebtor.name,
-        total_amount_paise: Math.round(rupees * 100),
-        payment_method: payMethod,
-        language: remLang,
-        source_mode: "manual",
-        notes: `Udhaar collected (${payMethod.toUpperCase()})`,
-      });
-      setPayingDebtor(null);
-      await load();
-      onDataChanged();
+      await safeRun(async () => {
+        await mandliApi.createTransaction({
+          operation_id: generateUuid(),
+          type: "repayment",
+          customer_id: payingDebtor.id,
+          customer_name: payingDebtor.name,
+          total_amount_paise: Math.round(rupees * 100),
+          payment_method: payMethod,
+          language: remLang,
+          source_mode: "manual",
+          notes: `Udhaar collected (${payMethod.toUpperCase()})`,
+        });
+        setPayingDebtor(null);
+        await load();
+        onDataChanged();
+      }, "Could not save repayment.");
     } finally {
       setPayBusy(false);
     }
   };
 
-  const createDraft = async (customerId: string) => {
-    await mandliApi.createReminder(customerId, remLang);
-    await load();
-    onDataChanged();
-  };
+  const createDraft = (customerId: string) =>
+    safeRun(async () => {
+      await mandliApi.createReminder(customerId, remLang);
+      await load();
+      onDataChanged();
+    }, "Could not create reminder draft.");
 
-  const approve = async (id: string) => {
-    await mandliApi.approveReminder(id);
-    await load();
-    onDataChanged();
-  };
+  const approve = (id: string) =>
+    safeRun(async () => {
+      await mandliApi.approveReminder(id);
+      await load();
+      onDataChanged();
+    }, "Could not approve reminder.");
 
-  const cancel = async (id: string) => {
-    await mandliApi.cancelReminder(id);
-    await load();
-    onDataChanged();
-  };
+  const cancel = (id: string) =>
+    safeRun(async () => {
+      await mandliApi.cancelReminder(id);
+      await load();
+      onDataChanged();
+    }, "Could not cancel reminder.");
 
   const copyDraft = async (id: string, text: string) => {
     try {
@@ -222,6 +246,8 @@ export const UdhaarPage: React.FC<{
           ))}
         </div>
       </div>
+
+      <LoadErrorBanner message={loadError} retryLabel={t.retryAction} onRetry={() => void load()} />
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
