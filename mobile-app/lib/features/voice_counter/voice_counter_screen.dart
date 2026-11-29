@@ -225,7 +225,7 @@ class _VoiceCounterScreenState extends ConsumerState<VoiceCounterScreen> {
             utterance: cleaned,
             language: voiceLang,
             outputLanguage: session.uiLocale,
-            inputSource: fromMic ? 'voice_mic' : 'typed',
+            inputSource: fromMic ? 'online_voice' : 'manual_entry',
           );
     } catch (_) {
       final catalog = await LocalDatabase.instance.loadCatalog(session.shopId);
@@ -246,12 +246,26 @@ class _VoiceCounterScreenState extends ConsumerState<VoiceCounterScreen> {
     }
 
     if (!mounted) return;
-    _syncEditControllers(resp.extracted);
-    setState(() {
-      _pipeline = resp;
-      _editedCmd = resp.extracted;
-      _isProcessing = false;
-    });
+    if (resp.extracted.isQuery || resp.status == 'query_answered') {
+      final answer = resp.speechResponseText.isNotEmpty
+          ? resp.speechResponseText
+          : (resp.confirmationPromptText.isNotEmpty
+              ? resp.confirmationPromptText
+              : 'Answered.');
+      setState(() {
+        _pipeline = resp;
+        _editedCmd = null;
+        _isProcessing = false;
+        _statusBanner = answer;
+      });
+    } else {
+      _syncEditControllers(resp.extracted);
+      setState(() {
+        _pipeline = resp;
+        _editedCmd = resp.extracted;
+        _isProcessing = false;
+      });
+    }
 
     final bus = ref.read(audioOutputBusProvider);
     await bus.speakSmart(
@@ -284,7 +298,7 @@ class _VoiceCounterScreenState extends ConsumerState<VoiceCounterScreen> {
     try {
       if (session.isOnline && pipe.status != 'offline_draft') {
         final confirmed = await ref.read(apiClientProvider).confirmVoice(
-              operationId: pipe.operationId,
+              operationId: pipe.operationId.isNotEmpty ? pipe.operationId : _uuid.v4(),
               commandHash: pipe.commandHash,
               decision: 'confirm',
               editedCommand: edited,

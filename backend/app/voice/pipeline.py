@@ -149,6 +149,8 @@ def interpret_utterance(db: Session, req: VoiceInterpretRequest) -> VoicePipelin
             language=lang,
             customer_name=cmd.customer,
             item_name=cmd.item,
+            utterance=utterance,
+            notes=cmd.notes,
         )
         return VoicePipelineResponse(
             state="query_answered",

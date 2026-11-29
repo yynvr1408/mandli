@@ -14,10 +14,26 @@ void main() {
   group('SpeechFormatter.formatForSpeech', () {
     test('expands English currency and weight units naturally', () {
       final spoken = SpeechFormatter.formatForSpeech(
-        'Cash/UPI Sale · ₹300 for 2 kg Sugar',
+        'Cash/UPI Sale · ₹9,200 for 2 kg Sugar',
         'en-IN',
       );
-      expect(spoken, 'Cash/U P I Sale, 300 rupees for 2 kilograms Sugar');
+      expect(spoken, 'Cash/U P I Sale, 9200 rupees for 2 kilograms Sugar');
+      expect(spoken, isNot(contains('9,200')));
+    });
+
+    test('strips Indian formatting commas from multi-digit lakh totals', () {
+      expect(
+        SpeechFormatter.formatForSpeech('Total sales ₹1,25,000 today', 'en-IN'),
+        'Total sales 125000 rupees today',
+      );
+      expect(
+        SpeechFormatter.formatForSpeech('బిల్లు మొత్తం ₹9,200', 'te-IN'),
+        'బిల్లు మొత్తం 9200 రూపాయలు',
+      );
+      expect(
+        SpeechFormatter.formatForSpeech('कुल बिक्री ₹9,200', 'hi-IN'),
+        'कुल बिक्री 9200 रुपये',
+      );
     });
 
     test('expands Hindi currency and units naturally', () {

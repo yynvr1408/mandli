@@ -577,6 +577,28 @@ def parse_with_rules(
     qty, qty_unit, u_price, tot = _extract_quantity_and_amounts(normalized_text, business_config)
     final_unit = qty_unit or item_unit
 
+    # If intent could not be determined cleanly as a financial action and the user simply typed/said
+    # a bare customer name, bare item name, greeting, or short info request without amounts/actions,
+    # treat it intelligently as a read-only general lookup rather than throwing an error.
+    if intent == "unknown" and tot is None and qty is None:
+        if cust or item or _is_greeting_or_help(norm_lower):
+            return ExtractedCommand(
+                intent="query_general",
+                language=detected_lang,
+                customer=cust,
+                item=item,
+                notes=raw,
+                requires_confirmation=False,
+                is_query=True,
+                confidence=ConfidenceBreakdown(
+                    speech_recognition=context.get("speech_confidence"),
+                    intent=0.65,
+                    entity_extraction=0.80 if (cust or item) else 0.50,
+                    source="deterministic_rule_parser",
+                ),
+                raw_utterance=raw,
+            )
+
     # Fallback: if purchase/sale mentioned an item & quantity without price, check catalog default price
     if item and qty is not None and tot is None and u_price is None:
         meta = item_defaults.get(item.lower())
@@ -623,6 +645,41 @@ def parse_with_rules(
     return cmd
 
 
+def _is_greeting_or_help(norm_lower: str) -> bool:
+    greetings = {
+        "hi", "hello", "hey", "namaste", "namaskaram", "good morning", "good evening",
+        "help", "what can you do", "menu", "guide", "नमस्ते", "मदद", "నమస్కారం", "సహాయం",
+    }
+    clean = re.sub(r"[?.!,]+", "", norm_lower).strip()
+    return clean in greetings or clean.startswith("help ")
+
+
+def _looks_like_question_or_lookup(norm_lower: str, raw: str) -> bool:
+    stripped = raw.strip()
+    if stripped.endswith("?") or stripped.endswith("？"):
+        return True
+    question_prefixes = (
+        "what ", "what's ", "whats ", "which ", "when ", "where ", "who ", "whose ",
+        "how ", "did ", "does ", "do we", "do i", "have we", "have i", "is there",
+        "are there", "can you", "could you", "tell me", "show me", "give me", "list ",
+        "check ", "find ", "explain ", "summarize ", "what is", "was there",
+        "क्या ", "कौन ", "किसने ", "किसका ", "कब ", "कितना ", "कितनी ", "बताओ ", "बताइए ", "दिखाओ ",
+        "ఏమిటి", "ఏది", "ఎవరు", "ఎప్పుడు", "ఎంత", "చెప్పు", "చూపించు", "తెలుసుకోవాలి",
+    )
+    if norm_lower.startswith(question_prefixes):
+        return True
+    lookup_phrases = (
+        "last transaction", "latest transaction", "recent transaction", "last sale",
+        "latest sale", "last purchase", "latest purchase", "last expense", "last payment",
+        "last entry", "latest entry", "previous transaction", "previous sale",
+        "yesterday", "last week", "profit", "net cash", "summary", "how is business",
+        "how is my shop", "price of", "rate of", "cost of",
+        "पिछला ", "पिछली ", "आखिरी ", "कल की ", "कल का ", "मुनाफा", "हिसाब बताओ",
+        "చివరి ", "ఆఖరి ", "నిన్నటి ", "లాభం", "సారాంశం",
+    )
+    return any(p in norm_lower for p in lookup_phrases)
+
+
 def _detect_query_intent(
     raw: str,
     norm_lower: str,
@@ -635,13 +692,18 @@ def _detect_query_intent(
     q_intent: Optional[str] = None
     cust: Optional[str] = None
     item: Optional[str] = None
+    notes: Optional[str] = None
+    confidence_val = 0.95
+
+    learned_items = context.get("learned_item_aliases") or {}
+    learned_customers = context.get("learned_customer_aliases") or {}
 
     if any(p in norm_lower for p in ["who owes me the most", "owes the most", "highest balance", "most pending", "sabse jyada udhaar", "सबसे ज्यादा उधार", "ఎవరు ఎక్కువ బాకీ", "అత్యధిక బాకీ"]):
         q_intent = "query_top_debtors"
     elif any(p in norm_lower for p in ["not paid", "hasn't paid", "havent paid", "who owes", "unpaid customers", "pending customers", "बाकी ग्राहक", "బాకీ ఉన్న కస్టమర్లు", "ఎవరు బాకీ"]):
         q_intent = "query_unpaid_customers"
     elif any(p in norm_lower for p in ["owe", "balance", "udhaar", "बाकी", "బాకీ"]) and any(p in norm_lower for p in ["how much does", "kitna", "कितना", "ఎంత", "check"]):
-        cust = _extract_customer(raw, known_customers, "query_customer_balance")
+        cust = _extract_customer(raw, known_customers, "query_customer_balance", learned_customers)
         if cust:
             q_intent = "query_customer_balance"
         else:
@@ -659,9 +721,47 @@ def _detect_query_intent(
     elif any(p in norm_lower for p in ["running low", "low on stock", "low stock", "kam stock", "कम स्टॉक", "తక్కువ స్టాక్", "ఏ సరుకులు తక్కువ"]):
         q_intent = "query_low_stock"
     elif any(p in norm_lower for p in ["available", "how many", "in stock", "kitna stock", "స్టాక్ ఎంత", "ఎన్ని ఉన్నాయ"]):
-        item, _ = _extract_item_and_unit(raw, config, known_items)
+        item, _ = _extract_item_and_unit(raw, config, known_items, learned_items)
         if item:
             q_intent = "query_item_stock"
+    elif any(
+        p in norm_lower
+        for p in [
+            "last ", "latest ", "recent ", "previous ", "आखिरी", "पिछला", "पिछली",
+            "తాజా", "చివరి", "ఆఖరి",
+        ]
+    ) and any(
+        t in norm_lower
+        for t in [
+            "transaction", "entry", "sale", "sold", "purchase", "bought", "expense",
+            "repayment", "payment", "udhaar", "credit", "bill", "order",
+            "सौदा", "लेनदेन", "बिक्री", "खरीद", "खर्च", "उधार",
+            "అమ్మకం", "కొనుగోలు", "ఖర్చు", "నమోదు", "లావాదేవీ", "బాకీ",
+        ]
+    ):
+        q_intent = "query_last_transaction"
+        cust = _extract_customer(raw, known_customers, "query_last_transaction", learned_customers)
+        item, _ = _extract_item_and_unit(raw, config, known_items, learned_items)
+        if any(w in norm_lower for w in ["credit", "udhaar", "udhar", "उधार", "అప్పు", "బాకీ"]):
+            notes = "credit_sale"
+        elif any(w in norm_lower for w in ["repayment", "paid", "वसूली", "చెల్లింపు"]):
+            notes = "repayment"
+        elif any(w in norm_lower for w in ["purchase", "bought", "खरीद", "కొనుగోలు"]):
+            notes = "purchase"
+        elif any(w in norm_lower for w in ["expense", "spent", "खर्च", "ఖర్చు"]):
+            notes = "expense"
+        elif any(w in norm_lower for w in ["sale", "sold", "बिक्री", "అమ్మకం"]):
+            notes = "sale"
+        else:
+            notes = "all"
+
+    # Generic / context-light question catch-all: avoid misclassifying questions into mutations!
+    if q_intent is None and (_looks_like_question_or_lookup(norm_lower, raw) or _is_greeting_or_help(norm_lower)):
+        q_intent = "query_general"
+        cust = _extract_customer(raw, known_customers, "query_general", learned_customers)
+        item, _ = _extract_item_and_unit(raw, config, known_items, learned_items)
+        notes = raw
+        confidence_val = 0.65
 
     if q_intent is None:
         return None
@@ -671,12 +771,13 @@ def _detect_query_intent(
         language=detected_lang,
         customer=cust,
         item=item,
+        notes=notes,
         requires_confirmation=False,
         is_query=True,
         confidence=ConfidenceBreakdown(
             speech_recognition=context.get("speech_confidence"),
-            intent=0.95,
-            entity_extraction=0.92,
+            intent=confidence_val,
+            entity_extraction=0.92 if q_intent != "query_general" else 0.72,
             source="deterministic_rule_parser",
         ),
         raw_utterance=raw,

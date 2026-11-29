@@ -51,11 +51,10 @@ flowchart TD
   - Clean sticky top bar with `M Mandli` logo **only** (store name kept strictly in Settings so navigation pills have full horizontal room) + `"Guided Setup"` + `"🌐 Language"` + `"Online"` + `"Speak Now"`.
   - Streamlined **5-tab core workflow bar** (`Home`, `Voice Counter`, `Ledger`, `Udhaar`, `Stock`) plus a compact **`More Modules ▾`** dropdown housing secondary destinations (`Voice Desk`, `UPI Soundbox`, `Customers`, `Group Buy`, `Reports`, `Settings`), keeping Home Hero (`Demo Core Flow`) and the **4-Step Live Pipeline Indicator** on `/simple` (`1. Speak` → `2. Read Back` → `3. Confirm` → `4. Saved & Receipt`) front and center.
   - **Mobile bottom bar is strictly hidden (`md:hidden`)** on desktop.
-- **Cross-Platform Mobile Package (`mobile-app/`) & Mobile App (`< 768px`):**
-  - Packaged in [mobile-app/](../mobile-app/) with **Capacitor 8 + Responsive PWA** syncing `frontend/src` cleanly into native Android (`mobile-app/android/`), iOS (`mobile-app/ios/`), and offline-cached PWA builds (`dist/`).
-  - Compact 56px top app bar with `M Mandli` logo **only** (no store name), Sparkle Guided Setup icon, Language pill, Online pill, and Opaque Menu button.
-  - Fixed 64px 6-tab bottom bar (`Home`, raised circular `Speak Now` FAB, `Ledger`, `Udhaar` with overdue badge, `Stock`, `UPI`) so every daily shop counter action is reachable with one thumb.
-  - Slide-over opaque deep-green drawer (`bg-primary-deep` / `#173C30`) cleanly bounded between `top-14` and `bottom-16` containing all 11 destinations (`Customers`, `Group Buy`, `Reports`, `Settings`, `Voice Desk`, etc.).
+- **Cross-Platform Flutter Mobile App (`mobile-app/`):**
+  - Built in pure **Flutter + Dart** (`com.mandli.businessos`) for Android & iOS in [mobile-app/](../mobile-app/), syncing single-source 23-language JSON packs (`export_i18n_json.mjs`) and matching Stitch fintech neutral canvas (`#F6F7F6`) + forest green (`#04432F`) + spruce console (`#08291E`) styling.
+  - Compact mobile `NavigationBar` (`Home`, `Ledger`, `Voice Counter`, `Udhaar`, `Stock`) on `<680dp` plus drawer for secondary modules (`Voice Desk`, `UPI Alerts`, `Customers`, `Group Buy`, `Reports`, `Settings`), shifting to `NavigationRail` on wider tablets.
+  - Automated rolling GitHub Release CI replaces older `.apk` files cleanly with [`mandli-mobile-latest.apk`](https://github.com/yynvr1408/mandli/releases/tag/mobile-latest) on every push to `main`.
 
 ---
 

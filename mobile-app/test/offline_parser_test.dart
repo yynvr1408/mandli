@@ -73,6 +73,16 @@ void main() {
       expect(cmd.paymentMethod, 'credit');
     });
 
+    test('routes general questions as read-only query_general instead of fake sale', () {
+      final cmd = OfflineCommandParser.parse(
+        'What is the last transaction sale that we did?',
+        'en-IN',
+        catalog: catalog,
+      );
+      expect(cmd.isQuery, isTrue);
+      expect(cmd.intent, 'query_general');
+    });
+
     test('parses expense entry', () {
       final cmd = OfflineCommandParser.parse(
         'Spent 150 rupees on transport',

@@ -204,6 +204,39 @@ export function parseOfflineCommand(
   }
   const lower = normalized.toLowerCase();
 
+  // Question / context-light lookup detection so offline questions never fake-draft a "sale"
+  const looksLikeQuestion =
+    raw.trim().endsWith("?") ||
+    /^(what|which|when|who|how|did|does|do we|tell me|show me|check|last|latest|recent|yesterday|hello|hi|namaste|help|क्या|कौन|कब|पिछला|आखिरी|बताओ|ఏమిటి|ఎవరు|ఎప్పుడు|ఆఖరి|చివరి)\b/i.test(
+      lower
+    );
+  if (looksLikeQuestion) {
+    return {
+      intent: "query_general",
+      language,
+      customer: null,
+      supplier: null,
+      item: null,
+      quantity: null,
+      unit: null,
+      unit_price_paise: null,
+      total_amount_paise: null,
+      payment_method: "cash",
+      notes: raw,
+      confidence: {
+        speech_recognition: null,
+        intent: 0.7,
+        entity_extraction: 0.7,
+        source: "offline_browser_local_parser",
+      },
+      missing_fields: [],
+      requires_confirmation: false,
+      is_query: true,
+      raw_utterance: raw,
+      extractor_used: "offline_browser_local_parser",
+    };
+  }
+
   let intent = "sale";
   if (/(credit|udhaar|udhar|उधार|అప్పు|బాకీ|అరువు)/i.test(normalized)) {
     intent = /(paid|repaid|दिया|चुकाए|కట్టాడు|చెల్లించాడు)/i.test(normalized) ? "repayment" : "credit_sale";

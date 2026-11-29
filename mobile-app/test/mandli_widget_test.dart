@@ -84,8 +84,8 @@ class _MockApiClient extends MandliApiClient {
     required String utterance,
     required String language,
     String? outputLanguage,
-    String processingMode = 'hybrid',
-    String inputSource = 'voice_mic',
+    String processingMode = 'automatic',
+    String inputSource = 'online_voice',
     String sessionId = 'mobile-default',
   }) async {
     return VoicePipelineResponse(
@@ -183,6 +183,25 @@ void main() {
     expect(hubli.locale, 'kn-IN');
     final chn = repo.mapCoordinatesToLanguage(13.0827, 80.2707);
     expect(chn.locale, 'ta-IN');
+
+    // Verify VoicePipelineResponse decodes live FastAPI field schema cleanly
+    final liveWire = VoicePipelineResponse.fromJson({
+      'state': 'query_answered',
+      'language': 'en-IN',
+      'command': {
+        'intent': 'query_last_transaction',
+        'language': 'en-IN',
+        'is_query': true,
+        'requires_confirmation': false,
+        'raw_utterance': 'What is the last transaction sale that we did?',
+      },
+      'readback_text': 'Your last sale was ₹9,200.',
+      'response_text': 'Your last sale was ₹9,200.',
+    });
+    expect(liveWire.status, 'query_answered');
+    expect(liveWire.extracted.intent, 'query_last_transaction');
+    expect(liveWire.extracted.isQuery, isTrue);
+    expect(liveWire.speechResponseText, 'Your last sale was ₹9,200.');
   });
 
   testWidgets('MandliApp renders home KPIs and transitions to Voice Counter', (tester) async {

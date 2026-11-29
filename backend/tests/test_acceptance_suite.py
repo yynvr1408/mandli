@@ -1097,6 +1097,74 @@ def test_27_sandbox_isolation_and_language_registry(client: TestClient) -> None:
     assert tamil["speech_recognition_offline"] == "offline_stt_unavailable"
 
 
+def test_28_intelligent_last_sale_general_qa_and_tts_comma_normalization(client: TestClient) -> None:
+    from app.services.voice_gateway import _normalize_spoken_currency
+
+    # 1. TTS speech normalization strips comma grouping so "₹9,200" speaks as "9200 rupees"
+    assert "9200 rupees" in _normalize_spoken_currency("Last sale was ₹9,200.", "en-IN")
+    assert "9,200" not in _normalize_spoken_currency("Last sale was ₹9,200.", "en-IN")
+    assert "125000 today" in _normalize_spoken_currency("Total sales 1,25,000 today.", "en-IN")
+    assert "125000 rupees" in _normalize_spoken_currency("Total sales ₹1,25,000 today.", "en-IN")
+    assert "9200 रुपये" in _normalize_spoken_currency("कुल ₹9,200 है।", "hi-IN")
+    assert "9200 రూపాయలు" in _normalize_spoken_currency("మొత్తం ₹9,200 ఉంది.", "te-IN")
+
+    # 2. Seed/commit a distinct ₹9,200 cash sale then ask "What is the last transaction sale that we did?"
+    interp_sale = client.post(
+        "/api/v1/voice/interpret",
+        json={
+            "shop_id": DEFAULT_SHOP_ID,
+            "session_id": "qa-sale-1",
+            "utterance": "Sold 5 bags of rice for 9200 rupees.",
+            "language": "en-IN",
+        },
+    )
+    assert interp_sale.status_code == 200
+    conf_sale = client.post(
+        "/api/v1/voice/confirm",
+        json={
+            "shop_id": DEFAULT_SHOP_ID,
+            "session_id": "qa-sale-1",
+            "operation_id": str(uuid.uuid4()),
+            "command_hash": interp_sale.json()["command_hash"],
+            "decision": "confirm",
+        },
+    )
+    assert conf_sale.status_code == 200
+    assert conf_sale.json()["state"] == "committed"
+
+    qa_last = client.post(
+        "/api/v1/voice/interpret",
+        json={
+            "shop_id": DEFAULT_SHOP_ID,
+            "session_id": "qa-1",
+            "utterance": "What is the last transaction sale that we did?",
+            "language": "en-IN",
+        },
+    )
+    assert qa_last.status_code == 200
+    ql = qa_last.json()
+    assert ql["state"] == "query_answered"
+    assert ql["command"]["intent"] in ("query_last_transaction", "query_general")
+    assert "9,200" in ql["response_text"]
+    assert ql["query_result"]["records"][0]["total_amount_paise"] == 920000
+
+    # 3. Context-less / generic questions ("Yesterday", bare customer name "Ramesh", greeting)
+    for prompt in ["How much did we sell yesterday?", "Ramesh", "Sugar price?", "Hello"]:
+        r_gen = client.post(
+            "/api/v1/voice/interpret",
+            json={
+                "shop_id": DEFAULT_SHOP_ID,
+                "session_id": "qa-gen",
+                "utterance": prompt,
+                "language": "en-IN",
+            },
+        )
+        assert r_gen.status_code == 200
+        assert r_gen.json()["state"] == "query_answered"
+        assert len(r_gen.json()["response_text"]) > 10
+
+
+
 
 
 

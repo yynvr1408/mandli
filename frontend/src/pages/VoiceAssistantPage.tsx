@@ -141,6 +141,29 @@ export const VoiceAssistantPage: React.FC<Props> = ({
       const catalog = await loadOfflineCatalog(getActiveShopId());
       const cmd = parseOfflineCommand(trimmed, activeLang, catalog);
       setIsProcessing(false);
+      if (cmd.is_query) {
+        setOfflinePendingCmd(null);
+        const offlineQaMsg =
+          "History and open-ended shop questions require internet access. Switch online to query past sales or stock, or speak new transactions offline.";
+        setPipeline({
+          state: "query_answered",
+          language: activeLang,
+          command: cmd,
+          command_hash: null,
+          clarification_question: null,
+          readback_text: offlineQaMsg,
+          response_text: offlineQaMsg,
+          transaction: null,
+          query_result: null,
+          reminder: null,
+          idempotent_replay: false,
+          extractor_mode: "offline_browser_local_parser",
+          llm_notice: "Offline mode — saved entries sync automatically when connected.",
+        });
+        pushHistory(trimmed, offlineQaMsg);
+        void speakAndNote(offlineQaMsg, activeLang);
+        return;
+      }
       if (cmd.missing_fields.length > 0) {
         setOfflinePendingCmd(null);
         const msg = `Please tell me the ${cmd.missing_fields.join(" and ")}.`;

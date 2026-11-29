@@ -362,6 +362,28 @@ export const SimpleCounterPage: React.FC<Props> = ({
       const catalog = await loadOfflineCatalog(getActiveShopId());
       const cmd = parseOfflineCommand(trimmed, lang, catalog);
       setIsProcessing(false);
+      if (cmd.is_query) {
+        setOfflinePendingCmd(null);
+        const offlineQaMsg =
+          "Questions about past transactions or shop analytics need an online connection. You can still record new sales, purchases, and udhaar offline!";
+        setPipeline({
+          state: "query_answered",
+          language: lang,
+          command: cmd,
+          command_hash: null,
+          clarification_question: null,
+          readback_text: offlineQaMsg,
+          response_text: offlineQaMsg,
+          transaction: null,
+          query_result: null,
+          reminder: null,
+          idempotent_replay: false,
+          extractor_mode: "offline_browser_local_parser",
+          llm_notice: "",
+        });
+        await speakSmart(offlineQaMsg, lang, false);
+        return;
+      }
       if (cmd.missing_fields.length > 0) {
         setOfflinePendingCmd(null);
         const ask = `Please say or type customer & amount (e.g. Ramesh 850 rupees).`;

@@ -34,6 +34,9 @@ class SpeechFormatter {
     r'(?:₹|rs\.?|inr)\s*(\d+(?:,\d+)*(?:\.\d+)?)(?:\s*/-)?',
     caseSensitive: false,
   );
+  static final RegExp _groupedNumberRegex = RegExp(
+    r'\b(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?)\b',
+  );
 
   static String formatForSpeech(String text, String locale) {
     final lang = locale.toLowerCase();
@@ -41,11 +44,15 @@ class SpeechFormatter {
     final isHi = lang.startsWith('hi');
 
     var out = text.replaceAllMapped(_currencyRegex, (m) {
-      final numStr = m.group(1) ?? '0';
+      final numStr = (m.group(1) ?? '0').replaceAll(',', '');
       if (isTe) return '$numStr రూపాయలు';
       if (isHi) return '$numStr रुपये';
       return '$numStr ${numStr == '1' ? 'rupee' : 'rupees'}';
     });
+    out = out.replaceAllMapped(
+      _groupedNumberRegex,
+      (m) => (m.group(1) ?? '').replaceAll(',', ''),
+    );
 
     final unitPatterns = <MapEntry<RegExp, List<String>>>[
       MapEntry(

@@ -42,6 +42,8 @@ class ExtractedCommand(BaseModel):
         "query_daily_collections",
         "query_low_stock",
         "query_item_stock",
+        "query_last_transaction",
+        "query_general",
         "create_reminder",
         "learn_alias",
         "update_item_price",

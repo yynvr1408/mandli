@@ -107,6 +107,7 @@ def get_voice_demo_samples():
             {"language": "en-IN", "label": "Expense (EN)", "utterance": "I spent 250 rupees on transportation."},
             {"language": "hi-IN", "label": "Credit Sale (HI)", "utterance": "रमेश ने 850 रुपये का सामान उधार लिया।"},
             {"language": "te-IN", "label": "Credit Sale (TE)", "utterance": "రమేష్ కి 850 రూపాయల సరుకులు అప్పు ఇచ్చాను."},
+            {"language": "en-IN", "label": "Last Sale Query", "utterance": "What is the last transaction sale that we did?"},
             {"language": "en-IN", "label": "Top Debtors Query", "utterance": "Who owes me the most?"},
             {"language": "en-IN", "label": "Low Stock Query", "utterance": "What is low on stock?"},
             {"language": "en-IN", "label": "Today's Sales Query", "utterance": "How much did I sell today?"},

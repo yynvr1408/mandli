@@ -183,12 +183,16 @@ function formatTextForSpeech(text: string, locale: string): string {
 
   let out = text.replace(
     /(?:₹|rs\.?|inr)\s*(\d+(?:,\d+)*(?:\.\d+)?)(?:\s*\/-)?/gi,
-    (_m, num: string) => {
+    (_m, rawNum: string) => {
+      const num = rawNum.replace(/,/g, "");
       if (isTe) return `${num} రూపాయలు`;
       if (isHi) return `${num} रुपये`;
       return `${num} ${num === "1" ? "rupee" : "rupees"}`;
     }
   );
+
+  // Strip Indian/Western formatting commas from standalone numbers (e.g. "9,200" -> "9200")
+  out = out.replace(/\b(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?)\b/g, (_m, n: string) => n.replace(/,/g, ""));
 
   const unitMap: Array<[RegExp, [string, string, string]]> = [
     [/(\d+(?:\.\d+)?)\s*(?:kgs?|kilograms?)\b/gi, [" kilograms", " किलो", " కిలోలు"]],
@@ -380,7 +384,8 @@ export async function speakSmart(
     const controller = new AbortController();
     activeController = controller;
     try {
-      const cloudRes = await mandliApi.synthesizeSpeech(text, locale, controller.signal);
+      const normalizedSpeech = formatTextForSpeech(text, locale);
+      const cloudRes = await mandliApi.synthesizeSpeech(normalizedSpeech, locale, controller.signal);
       if (activeController === controller) activeController = null;
       if (mySeq !== speechSeq) {
         onEnd?.();

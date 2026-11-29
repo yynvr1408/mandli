@@ -315,8 +315,9 @@ class AudioOutputBus {
       final token = CancelToken();
       _activeCancelToken = token;
       try {
+        final normalizedSpeech = SpeechFormatter.formatForSpeech(text, locale);
         final cloudRes = await _api.synthesizeSpeech(
-          text,
+          normalizedSpeech,
           locale,
           cancelToken: token,
         );

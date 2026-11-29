@@ -17,6 +17,7 @@ _TTS_AUDIO_CACHE: "OrderedDict[Tuple[str, str, str, str], str]" = OrderedDict()
 _TTS_CACHE_MAX = 128
 
 _RUPEE_PATTERN = re.compile(r"(?:₹|rs\.?|inr)\s*(\d+(?:,\d+)*(?:\.\d+)?)(?:\s*/-)?", re.IGNORECASE)
+_FORMATTED_NUMBER_PATTERN = re.compile(r"(?<!\d)(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?)(?!\d)")
 _UNIT_PATTERNS = [
     (re.compile(r"(\d+(?:\.\d+)?)\s*(?:kgs?|kilograms?)\b", re.IGNORECASE), (" kilograms", " किलो", " కిలోలు")),
     (re.compile(r"(\d+(?:\.\d+)?)\s*(?:gms?|grams?)\b", re.IGNORECASE), (" grams", " ग्राम", " గ్రాములు")),
@@ -29,12 +30,12 @@ _UNIT_PATTERNS = [
 
 
 def _normalize_spoken_currency(text: str, language: str) -> str:
-    """Convert '₹1,200', 'Rs 500', and abbreviated units into natural spoken words."""
+    """Convert '₹9,200', 'Rs 500', comma-grouped numerals, and units into fluent speech."""
     lang = (language or "").lower()
     lang_idx = 2 if lang.startswith("te") else (1 if lang.startswith("hi") else 0)
 
     def _replace_rupee(match: re.Match[str]) -> str:
-        num = match.group(1)
+        num = match.group(1).replace(",", "")
         if lang_idx == 2:
             return f"{num} రూపాయలు"
         if lang_idx == 1:
@@ -42,6 +43,8 @@ def _normalize_spoken_currency(text: str, language: str) -> str:
         return f"{num} {'rupee' if num == '1' else 'rupees'}"
 
     out = _RUPEE_PATTERN.sub(_replace_rupee, text)
+    # Strip grouping commas from any remaining numbers (e.g. "9,200" -> "9200", "1,25,000" -> "125000")
+    out = _FORMATTED_NUMBER_PATTERN.sub(lambda m: m.group(1).replace(",", ""), out)
     if lang_idx == 2:
         out = re.sub(r"\bRs\.?\b", "రూపాయలు", out, flags=re.IGNORECASE)
         out = out.replace(" & ", " మరియు ")
@@ -51,6 +54,8 @@ def _normalize_spoken_currency(text: str, language: str) -> str:
     else:
         out = re.sub(r"\bRs\.?\b", "rupees", out, flags=re.IGNORECASE)
         out = out.replace(" & ", " and ")
+
+    out = re.sub(r"\bUPI\b", "U P I", out)
 
     for pattern, labels in _UNIT_PATTERNS:
         unit_word = labels[lang_idx]

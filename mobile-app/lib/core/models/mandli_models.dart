@@ -236,21 +236,29 @@ class VoicePipelineResponse {
     return VoicePipelineResponse(
       operationId: (json['operation_id'] ?? '').toString(),
       commandHash: (json['command_hash'] ?? '').toString(),
-      status: (json['status'] ?? 'awaiting_confirmation').toString(),
+      status: (json['status'] ?? json['state'] ?? 'awaiting_confirmation').toString(),
       transcript: (json['transcript'] ?? '').toString(),
       extracted: ExtractedCommand.fromJson(
-        (json['extracted'] as Map<String, dynamic>?) ?? const {},
+        (json['extracted'] as Map<String, dynamic>?) ??
+            (json['command'] as Map<String, dynamic>?) ??
+            const {},
       ),
-      confirmationPromptText: (json['confirmation_prompt_text'] ?? '').toString(),
-      speechResponseText: (json['speech_response_text'] ?? '').toString(),
-      clarificationNeeded: json['clarification_needed'] as bool? ?? false,
-      clarificationQuestions: (json['clarification_questions'] as List<dynamic>? ?? const [])
+      confirmationPromptText:
+          (json['confirmation_prompt_text'] ?? json['readback_text'] ?? '').toString(),
+      speechResponseText:
+          (json['speech_response_text'] ?? json['response_text'] ?? '').toString(),
+      clarificationNeeded: json['clarification_needed'] as bool? ??
+          (json['state'] == 'clarifying'),
+      clarificationQuestions: (json['clarification_questions'] as List<dynamic>? ??
+              [if (json['clarification_question'] != null) json['clarification_question']])
           .map((e) => e.toString())
           .toList(),
       queryResult: json['query_result'] as Map<String, dynamic>?,
       committedTransaction: json['committed_transaction'] is Map<String, dynamic>
           ? Transaction.fromJson(json['committed_transaction'] as Map<String, dynamic>)
-          : null,
+          : (json['transaction'] is Map<String, dynamic>
+              ? Transaction.fromJson(json['transaction'] as Map<String, dynamic>)
+              : null),
       extra: json['extra'] as Map<String, dynamic>?,
     );
   }

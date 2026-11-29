@@ -1,7 +1,7 @@
 # Mandli Mobile App — Flutter & Dart Migration Blueprint
 
-> **Status:** Architectural Plan Only (Do NOT implement until scheduled for Phase 2 / native mobile transition).  
-> **Scope Isolation:** Replacing [`mobile-app/`](./) with Flutter/Dart targets Android, iOS, and responsive tablets **without modifying [`backend/`](../backend) or [`frontend/`](../frontend)**. Both web (`Netlify`) and mobile (`Flutter`) share the exact same FastAPI REST contract (`/api/v1/*`) and Neon PostgreSQL backend.
+> **Status:** **Phases 0–2 Implemented & Verified on CI (`f62d2cd`)** · Phase 3 Native Hardware Enhancements Remaining.  
+> **Scope Isolation:** Replaced legacy Capacitor inside [`mobile-app/`](./) with pure **Flutter 3.50 + Dart 3.14** targeting Android, iOS, and responsive tablets (`com.mandli.businessos`) **without modifying [`backend/`](../backend) or [`frontend/`](../frontend)** for the migration core. Both web (`Netlify`) and mobile (`Flutter`) share `/api/v1/*` and Neon PostgreSQL.
 
 ---
 
@@ -150,8 +150,8 @@ mobile-app/
 
 ---
 
-## 7. Quick Verification Checklist Before Merging Flutter `mobile-app/`
-- [ ] Zero changes required in `backend/` or `frontend/`
-- [ ] `flutter analyze` passes with zero warnings/errors
-- [ ] `flutter test` covers offline parser, currency speech formatting, and single-speaker audio cancellation
-- [ ] Live APK tested on physical Android device against Render + Neon (`en-IN`, `hi-IN`, `te-IN` TTS & STT + Hands-Free `"Close"`)
+## 7. Verification Status & Phase 3 Remaining Hardware Hooks
+- [x] **Phase 0–2 Complete:** Flutter `3.50.1` scaffold (`com.mandli.businessos`), `export_i18n_json.mjs` (23 language packs), Stitch theme/shell, single-speaker `AudioOutputBus` + `"9200 rupees"` comma sanitization, `record` VAD hands-free counter + `"Close"` loop, `sqflite` offline catalog & `OfflineCommandParser`, all 11 screens, and clean rolling APK CI (`mobile-latest` release).
+- [x] `flutter analyze` passes with zero issues (`No issues found!`).
+- [x] `flutter test` covers offline parser, currency speech formatting, single-speaker cancellation, all 23 i18n packs, and Core Flow widget transitions (`12/12` passing).
+- [ ] **Phase 3 (Upcoming Native Differentiators):** Android `NotificationListenerService` Kotlin listener for background PhonePe/GPay interception, ESC/POS 58mm/80mm Bluetooth thermal hardware printing, and on-device `sherpa-onnx` offline Indic STT models.

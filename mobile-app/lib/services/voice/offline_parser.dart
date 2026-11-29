@@ -123,6 +123,32 @@ class OfflineCommandParser {
 
     final lower = normalized.toLowerCase();
 
+    final looksLikeQuestion = raw.endsWith('?') ||
+        RegExp(
+          r'^(what|which|when|who|how|did|does|do we|tell me|show me|check|last|latest|recent|yesterday|hello|hi|namaste|help|क्या|कौन|कब|पिछला|आखिरी|बताओ|ఏమిటి|ఎవరు|ఎప్పుడు|ఆఖరి|చివరి)\b',
+          caseSensitive: false,
+        ).hasMatch(lower);
+
+    if (looksLikeQuestion) {
+      return ExtractedCommand(
+        intent: 'query_general',
+        language: language,
+        paymentMethod: 'cash',
+        notes: raw,
+        confidence: const ConfidenceBreakdown(
+          speechRecognition: null,
+          intent: 0.7,
+          entityExtraction: 0.7,
+          source: 'offline_mobile_local_parser',
+        ),
+        missingFields: const [],
+        requiresConfirmation: false,
+        isQuery: true,
+        rawUtterance: raw,
+        extractorUsed: 'offline_mobile_local_parser',
+      );
+    }
+
     var intent = 'sale';
     if (RegExp(r'(credit|udhaar|udhar|उधार|అప్పు|బాకీ|అరువు)', caseSensitive: false)
         .hasMatch(normalized)) {

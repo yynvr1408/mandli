@@ -335,8 +335,8 @@ class MandliApiClient {
     required String utterance,
     required String language,
     String? outputLanguage,
-    String processingMode = 'hybrid',
-    String inputSource = 'voice_mic',
+    String processingMode = 'automatic',
+    String inputSource = 'online_voice',
     String sessionId = 'mobile-default',
   }) async {
     final data = await _request(
@@ -362,6 +362,7 @@ class MandliApiClient {
     ExtractedCommand? editedCommand,
     String sessionId = 'mobile-default',
   }) async {
+    final editedJson = editedCommand?.toJson();
     final data = await _request(
       'POST',
       '/api/v1/voice/confirm',
@@ -371,7 +372,8 @@ class MandliApiClient {
         'operation_id': operationId,
         'command_hash': commandHash,
         'decision': decision,
-        if (editedCommand != null) 'edited_command': editedCommand.toJson(),
+        'device_id': 'flutter-mobile',
+        'edited_command': ?editedJson,
       },
     ) as Map<String, dynamic>;
     return VoicePipelineResponse.fromJson(data);

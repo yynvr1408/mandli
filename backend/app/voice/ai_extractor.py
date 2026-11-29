@@ -22,9 +22,16 @@ def _build_extraction_prompt(utterance: str, business_config: BusinessConfig, co
         "intent (sale, purchase, credit_sale, repayment, expense, correction, confirm, reject, "
         "query_top_debtors, query_customer_balance, query_unpaid_customers, query_daily_sales, "
         "query_pending_credit, query_top_selling, query_daily_expenses, query_daily_collections, "
-        "query_low_stock, query_item_stock, create_reminder, learn_alias, update_item_price, unknown), "
+        "query_low_stock, query_item_stock, query_last_transaction, query_general, "
+        "create_reminder, learn_alias, update_item_price, unknown), "
         "language, customer, supplier, item, quantity, unit, unit_price_paise (integer paise), "
         "total_amount_paise (integer paise), payment_method, notes, missing_fields. "
+        "Important rule: If the merchant is asking ANY question, summary request, history lookup "
+        "('what is the last sale transaction', 'yesterday sales', 'profit', 'how much is sugar'), greeting, "
+        "help, or bare name/item check ('Ramesh', 'sugar'), classify as query_last_transaction or "
+        "query_general (never misclassify a question as a new sale or expense). "
+        "For query_last_transaction, put the optional transaction type filter in notes "
+        "('sale', 'credit_sale', 'purchase', 'expense', 'repayment', or 'all'). "
         f"Business type: {business_config.display_name}. "
         f"Known customers: {context.get('customer_names', [])}. "
         f"Known items: {context.get('item_names', [])[:25]}. "
@@ -107,7 +114,7 @@ def extract(
     if not chain:
         return rule_cmd
 
-    if rule_cmd.intent != "unknown" and (rule_cmd.confidence.intent or 0) >= 0.85:
+    if rule_cmd.intent not in ("unknown", "query_general") and (rule_cmd.confidence.intent or 0) >= 0.85:
         return rule_cmd
 
     prompt = _build_extraction_prompt(utterance, business_config, context)

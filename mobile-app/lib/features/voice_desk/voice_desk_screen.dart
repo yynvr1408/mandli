@@ -39,7 +39,7 @@ class _VoiceDeskScreenState extends ConsumerState<VoiceDeskScreen> {
             utterance: cleaned,
             language: voiceLang,
             outputLanguage: session.uiLocale,
-            inputSource: 'typed_query',
+            inputSource: 'manual_entry',
           );
       final reply = resp.speechResponseText.isNotEmpty
           ? resp.speechResponseText
@@ -72,6 +72,7 @@ class _VoiceDeskScreenState extends ConsumerState<VoiceDeskScreen> {
     final session = ref.watch(appSessionProvider);
     final pack = ref.watch(languageRepoProvider).packFor(session.uiLocale);
     final presets = const [
+      'What is the last transaction sale that we did?',
       'Who owes me the most?',
       'Which items are low on stock?',
       'Today sales summary',
