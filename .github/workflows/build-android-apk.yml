@@ -50,6 +50,7 @@ jobs:
           if [ -n "$SDKMANAGER" ]; then
             echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
             yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358" > /dev/null 2>&1 || true
           fi
 
       - name: Setup Flutter SDK
@@ -75,7 +76,15 @@ jobs:
           API_BASE_URL: ${{ github.event.inputs.api_base_url || vars.VITE_API_BASE_URL || 'https://mandli-api.onrender.com' }}
         run: |
           find . -type f -name "*.apk" -delete
-          flutter build apk --release --dart-define="API_BASE_URL=${API_BASE_URL}"
+          set +e
+          flutter build apk --release --dart-define="API_BASE_URL=${API_BASE_URL}" 2>&1 | tee /tmp/apk_build.log
+          BUILD_EC=${PIPESTATUS[0]}
+          set -e
+          if [ "$BUILD_EC" -ne 0 ]; then
+            ERR_TAIL=$(tail -n 25 /tmp/apk_build.log | tr '\r\n' ' ' | sed 's/%/%25/g')
+            echo "::error file=.github/workflows/build-android-apk.yml,line=77::APK build failed (exit $BUILD_EC): $ERR_TAIL"
+            exit "$BUILD_EC"
+          fi
           mkdir -p releases
           cp build/app/outputs/flutter-apk/app-release.apk releases/mandli-mobile-latest.apk
 
