@@ -17,8 +17,8 @@ _MAX_CACHE = 512
 def translate_dynamic_texts(texts: List[str], target_locale: str) -> Dict[str, Any]:
     """
     Translate dynamic shop strings (custom item names, notes, query answers, alerts)
-    using Gemini 2.5 Flash first (highest quality across all 22 Indian Scheduled Languages),
-    with Groq Llama 3.3 backup, and cached in memory for zero repeated latency/cost.
+    using Gemini 3.5 Flash Lite first (highest quality across all 22 Indian Scheduled Languages),
+    with Groq Qwen 3.8 27B backup, and cached in memory for zero repeated latency/cost.
     """
     clean_texts = [t.strip() for t in texts if t and t.strip()][:40]
     if not clean_texts or target_locale.startswith("en"):

@@ -54,7 +54,7 @@ def _call_llm_provider(prompt: str, provider: str, api_key: str, model: str) -> 
             return json.loads(content)
 
     if provider == "groq":
-        chosen_model = model or "llama-3.3-70b-versatile"
+        chosen_model = model or "qwen/qwen3.8-27b"
         with httpx.Client(timeout=timeout) as client:
             resp = client.post(
                 "https://api.groq.com/openai/v1/chat/completions",
@@ -71,7 +71,7 @@ def _call_llm_provider(prompt: str, provider: str, api_key: str, model: str) -> 
             return json.loads(content)
 
     if provider == "gemini":
-        chosen_model = model or "gemini-2.5-flash"
+        chosen_model = model or "gemini-3.5-flash-lite"
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{chosen_model}:generateContent?key={api_key}"
         with httpx.Client(timeout=timeout) as client:
             resp = client.post(
@@ -96,8 +96,8 @@ def extract(
     """
     Priority-aligned structured command extractor:
     1. Deterministic local multilingual rule parser runs first (0ms, works offline).
-    2. For messy/colloquial speech, tries Fast Counter AI first (`groq` Llama 3.3)
-       with automatic fallback to `gemini` (Gemini 2.5 Flash) before returning rules.
+    2. For messy/colloquial speech, tries Fast Counter AI first (`groq` Qwen 3.8 27B)
+       with automatic fallback to `gemini` (Gemini 3.5 Flash Lite) before returning rules.
     3. All monetary totals are recomputed deterministically in integer paise.
     """
     rule_cmd = parse_with_rules(utterance, business_config, context)

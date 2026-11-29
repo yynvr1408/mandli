@@ -38,7 +38,7 @@ This setup deploys Mandli cleanly across three fast, free-tier-friendly platform
    - **`CORS_ORIGINS`** = `https://your-site.netlify.app,http://localhost:3000` *(add custom domain later if used)*
    - Optional AI & Voice keys (same 3 keys as `.env.example`):
      - `ELEVENLABS_API_KEY` (EN/HI Flash v2.5 + Telugu v3 + Scribe STT)
-     - `GROQ_API_KEY` (fast Whisper STT + Llama 3.3 counter extraction)
+     - `GROQ_API_KEY` (fast Whisper STT + Qwen 3.8 27B counter extraction)
      - `GEMINI_API_KEY` (23-language contextual translation + backup extraction)
 4. Verify your live backend by opening:
    `https://<your-render-service>.onrender.com/api/v1/health`

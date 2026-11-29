@@ -8,14 +8,22 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session, sessionmaker
 
-# Ensure zero-key deterministic startup during tests
-os.environ.setdefault("LLM_PROVIDER", "none")
-os.environ.setdefault("LLM_API_KEY", "")
-os.environ.setdefault("AUTO_SEED_DEMO", "true")
+# Isolate tests from developer .env (Neon PostgreSQL / cloud API keys) so
+# pytest always runs deterministically against ephemeral SQLite.
+os.environ["DATABASE_URL"] = "sqlite:///:memory:"
+os.environ["AUTO_SEED_DEMO"] = "false"
+os.environ["LLM_PROVIDER"] = "none"
+os.environ["LLM_API_KEY"] = ""
+os.environ["GROQ_API_KEY"] = ""
+os.environ["GEMINI_API_KEY"] = ""
+os.environ["ELEVENLABS_API_KEY"] = ""
 
+from app.core.config import get_settings  # noqa: E402
 from app.core.database import Base, create_app_engine, get_db  # noqa: E402
 from app.main import create_app  # noqa: E402
 from app.services.seed_service import seed_demo_data  # noqa: E402
+
+get_settings.cache_clear()
 
 
 @pytest.fixture()

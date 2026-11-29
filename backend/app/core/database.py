@@ -60,7 +60,7 @@ def create_app_engine(database_url: str | None = None) -> Engine:
 
     return create_engine(
         url,
-        connect_args=connect_args,
+        connect_args={"prepare_threshold": None},
         pool_pre_ping=True,
         pool_recycle=280,
         pool_size=5,

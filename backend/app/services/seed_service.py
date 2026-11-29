@@ -28,6 +28,7 @@ from app.models.entities import (
     TransactionItem,
     TransactionRevision,
     VoiceContextSession,
+    new_uuid,
     utc_now,
 )
 
@@ -134,11 +135,13 @@ def seed_demo_data(db: Session, *, shop_id: str = DEFAULT_SHOP_ID, reset: bool =
         created_at=now - timedelta(days=35),
     )
     db.add(shop)
+    # Flush shop first so SQLite & PostgreSQL see parent shops.id before child rows
     db.flush()
 
     customers: List[Customer] = []
     for idx, (name, phone, notes) in enumerate(DEMO_CUSTOMERS):
         cust = Customer(
+            id=new_uuid(),
             shop_id=shop.id,
             name=name,
             phone=phone,
@@ -148,9 +151,9 @@ def seed_demo_data(db: Session, *, shop_id: str = DEFAULT_SHOP_ID, reset: bool =
         )
         db.add(cust)
         customers.append(cust)
-    db.flush()
 
     sup_a = Supplier(
+        id=new_uuid(),
         shop_id=shop.id,
         name="Sri Balaji Wholesale Mart",
         contact="+91 98480 00111 (Begum Bazar)",
@@ -158,6 +161,7 @@ def seed_demo_data(db: Session, *, shop_id: str = DEFAULT_SHOP_ID, reset: bool =
         created_at=now - timedelta(days=34),
     )
     sup_b = Supplier(
+        id=new_uuid(),
         shop_id=shop.id,
         name="Deccan Agro Distributors",
         contact="+91 98490 00222 (Malakpet Mandi)",
@@ -165,12 +169,13 @@ def seed_demo_data(db: Session, *, shop_id: str = DEFAULT_SHOP_ID, reset: bool =
         created_at=now - timedelta(days=34),
     )
     db.add_all([sup_a, sup_b])
-    db.flush()
 
     items: List[Item] = []
+    opening_movements: List[InventoryMovement] = []
     for name, cat, unit, open_qty, reorder, price_paise in DEMO_ITEMS:
         qty = Decimal(open_qty)
         item = Item(
+            id=new_uuid(),
             shop_id=shop.id,
             name=name,
             category=cat,
@@ -182,9 +187,9 @@ def seed_demo_data(db: Session, *, shop_id: str = DEFAULT_SHOP_ID, reset: bool =
             created_at=now - timedelta(days=34),
         )
         db.add(item)
-        db.flush()
-        db.add(
+        opening_movements.append(
             InventoryMovement(
+                id=new_uuid(),
                 shop_id=shop.id,
                 item_id=item.id,
                 transaction_id=None,
@@ -196,10 +201,14 @@ def seed_demo_data(db: Session, *, shop_id: str = DEFAULT_SHOP_ID, reset: bool =
             )
         )
         items.append(item)
+
+    # Flush customers, suppliers, and items together in 1 round-trip before child FKs
     db.flush()
+    db.add_all(opening_movements)
 
     item_by_name = {it.name: it for it in items}
     cust_by_name = {c.name: c for c in customers}
+    pending_tx_children: list[object] = []
 
     def add_sim_tx(
         *,
@@ -228,6 +237,7 @@ def seed_demo_data(db: Session, *, shop_id: str = DEFAULT_SHOP_ID, reset: bool =
             calc_total = int(total_paise or 0)
 
         tx = Transaction(
+            id=new_uuid(),
             operation_id=op_id,
             shop_id=shop.id,
             type=tx_type,
@@ -246,11 +256,11 @@ def seed_demo_data(db: Session, *, shop_id: str = DEFAULT_SHOP_ID, reset: bool =
             device_id="seed-generator",
         )
         db.add(tx)
-        db.flush()
 
         if item and qty is not None:
-            db.add(
+            pending_tx_children.append(
                 TransactionItem(
+                    id=new_uuid(),
                     transaction_id=tx.id,
                     item_id=item.id,
                     item_name=item.name,
@@ -263,8 +273,9 @@ def seed_demo_data(db: Session, *, shop_id: str = DEFAULT_SHOP_ID, reset: bool =
             delta = qty if tx_type == "purchase" else (-qty if tx_type in ("sale", "credit_sale") else Decimal("0"))
             if delta != Decimal("0"):
                 item.stock_quantity = item.stock_quantity + delta
-                db.add(
+                pending_tx_children.append(
                     InventoryMovement(
+                        id=new_uuid(),
                         shop_id=shop.id,
                         item_id=item.id,
                         transaction_id=tx.id,
@@ -401,6 +412,11 @@ def seed_demo_data(db: Session, *, shop_id: str = DEFAULT_SHOP_ID, reset: bool =
             total_paise=amt,
             utterance=utt,
         )
+
+    # Flush all Transaction rows before inserting TransactionItem / InventoryMovement FKs
+    db.flush()
+    if pending_tx_children:
+        db.add_all(pending_tx_children)
 
     # Seed one sample draft reminder (status='draft', never sent)
     db.add(

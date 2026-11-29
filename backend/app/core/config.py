@@ -65,14 +65,14 @@ class Settings(BaseSettings):
     llm_api_key: str = Field(default="")
     llm_model: str = Field(default="")
 
-    # Fast Counter AI (Speed-first: Whisper Turbo STT + Llama 3.3 counter extraction)
+    # Fast Counter AI (Speed-first: Whisper Turbo STT + Qwen 3.8 27B counter extraction)
     groq_api_key: str = Field(default="")
     groq_stt_model: str = Field(default="whisper-large-v3-turbo")
-    groq_llm_model: str = Field(default="llama-3.3-70b-versatile")
+    groq_llm_model: str = Field(default="qwen/qwen3.8-27b")
 
     # Deep Multilingual AI (23-language translation & backup extraction)
     gemini_api_key: str = Field(default="")
-    gemini_model: str = Field(default="gemini-2.5-flash")
+    gemini_model: str = Field(default="gemini-3.5-flash-lite")
 
     # Unified Single ElevenLabs Key (Fast Flash v2.5 EN/HI + v3 Telugu + Scribe Indic STT)
     elevenlabs_api_key: str = Field(default="")
