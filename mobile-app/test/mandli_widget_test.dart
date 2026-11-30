@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -400,6 +401,9 @@ void main() {
   });
 
   test('AppUpdateNotifier checks GitHub releases, downloads APK, handles permission, and installs', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
     PackageInfo.setMockInitialValues(
       appName: 'Mandli',
       packageName: 'com.mandli.businessos',

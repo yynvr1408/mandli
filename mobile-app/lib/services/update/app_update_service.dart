@@ -293,7 +293,8 @@ final updateTempDirProvider = Provider<Future<Directory> Function()>((ref) {
 
 class AppUpdateNotifier extends Notifier<AppUpdateState> {
   static const String _dismissedKey = 'mandli_dismissed_update_tag';
-  static bool get supportsAndroidUpdater => !kIsWeb && Platform.isAndroid;
+  static bool get supportsAndroidUpdater =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   bool _startupChecked = false;
 
   @override
