@@ -61,6 +61,7 @@ class AppSessionState {
     required this.businessType,
     required this.uiLocale,
     required this.isOnline,
+    required this.backendConnected,
     required this.pendingSyncCount,
     required this.autoVoiceEnabled,
     required this.isIntentionSpeaking,
@@ -75,6 +76,7 @@ class AppSessionState {
   final String businessType;
   final String uiLocale;
   final bool isOnline;
+  final bool backendConnected;
   final int pendingSyncCount;
   final bool autoVoiceEnabled;
   final bool isIntentionSpeaking;
@@ -89,6 +91,7 @@ class AppSessionState {
     String? businessType,
     String? uiLocale,
     bool? isOnline,
+    bool? backendConnected,
     int? pendingSyncCount,
     bool? autoVoiceEnabled,
     bool? isIntentionSpeaking,
@@ -104,6 +107,7 @@ class AppSessionState {
       businessType: businessType ?? this.businessType,
       uiLocale: uiLocale ?? this.uiLocale,
       isOnline: isOnline ?? this.isOnline,
+      backendConnected: backendConnected ?? this.backendConnected,
       pendingSyncCount: pendingSyncCount ?? this.pendingSyncCount,
       autoVoiceEnabled: autoVoiceEnabled ?? this.autoVoiceEnabled,
       isIntentionSpeaking: isIntentionSpeaking ?? this.isIntentionSpeaking,
@@ -156,6 +160,7 @@ class AppSessionNotifier extends Notifier<AppSessionState> {
       businessType: 'kirana',
       uiLocale: prefs.getUiLanguage(),
       isOnline: true,
+      backendConnected: true,
       pendingSyncCount: 0,
       autoVoiceEnabled: initialAuto,
       isIntentionSpeaking: false,
@@ -208,16 +213,19 @@ class AppSessionNotifier extends Notifier<AppSessionState> {
       );
 
       final shops = (shopsRes['shops'] as List<dynamic>? ?? const []);
-      if (shops.isNotEmpty && shops.first is Map<String, dynamic>) {
-        final shop = shops.first as Map<String, dynamic>;
-        state = state.copyWith(
-          shopName: (shop['name'] ?? state.shopName).toString(),
-          businessType: (shop['business_type'] ?? state.businessType).toString(),
-        );
-      }
+      final shop = shops.isNotEmpty && shops.first is Map<String, dynamic>
+          ? shops.first as Map<String, dynamic>
+          : null;
+      state = state.copyWith(
+        backendConnected: true,
+        shopName: shop != null ? (shop['name'] ?? state.shopName).toString() : state.shopName,
+        businessType: shop != null
+            ? (shop['business_type'] ?? state.businessType).toString()
+            : state.businessType,
+      );
       unawaited(api.refreshOfflineCatalog());
     } catch (_) {
-      // Offline / wake-up gracefully handled in screen views
+      state = state.copyWith(backendConnected: false);
     }
   }
 

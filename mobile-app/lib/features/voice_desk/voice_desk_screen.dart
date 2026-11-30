@@ -182,7 +182,13 @@ class _VoiceDeskScreenState extends ConsumerState<VoiceDeskScreen> {
               Expanded(
                 child: TextField(
                   controller: _queryCtrl,
-                  decoration: const InputDecoration(hintText: 'Ask your shop ledger or revise an entry...'),
+                  decoration: InputDecoration(
+                    hintText: voiceLang.startsWith('te')
+                        ? 'ఖాతా ప్రశ్న అడగండి లేదా ఎంట్రీ సవరించండి...'
+                        : voiceLang.startsWith('hi')
+                            ? 'हिसाब पूछें या कोई एंट्री सुधारें...'
+                            : 'Ask your shop ledger or revise an entry...',
+                  ),
                   onSubmitted: (val) {
                     _queryCtrl.clear();
                     _ask(val);
@@ -198,7 +204,15 @@ class _VoiceDeskScreenState extends ConsumerState<VoiceDeskScreen> {
                         _queryCtrl.clear();
                         _ask(t);
                       },
-                child: Text(_busy ? '...' : 'Ask'),
+                child: Text(
+                  _busy
+                      ? '...'
+                      : (voiceLang.startsWith('te')
+                          ? 'అడగండి'
+                          : voiceLang.startsWith('hi')
+                              ? 'पूछें'
+                              : 'Ask'),
+                ),
               ),
             ],
           ),

@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: mandli-api
+    name: mandli
     runtime: python
     plan: free
     region: singapore

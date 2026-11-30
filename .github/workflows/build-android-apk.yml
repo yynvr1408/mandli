@@ -70,63 +70,77 @@ jobs:
           flutter analyze
           flutter test
 
-      - name: Clean old APKs and build fresh Android Release APK
+      - name: Compute App Version & Configure Release Signing
+        id: meta
         working-directory: mobile-app
         env:
-          API_BASE_URL: ${{ github.event.inputs.api_base_url || vars.VITE_API_BASE_URL || 'https://mandli-api.onrender.com' }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          RAW_VER=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | tr -d '\r')
+          BASE_VER="${RAW_VER%%+*}"
+          BUILD_NUM="${{ github.run_number }}"
+          RELEASE_TAG="mobile-v${BASE_VER}-build.${BUILD_NUM}"
+          APK_NAME="mandli-mobile-v${BASE_VER}-build.${BUILD_NUM}.apk"
+          echo "base_ver=${BASE_VER}" >> "$GITHUB_OUTPUT"
+          echo "build_num=${BUILD_NUM}" >> "$GITHUB_OUTPUT"
+          echo "release_tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > android/app/upload-keystore.jks
+            echo "keystore_path=$(pwd)/android/app/upload-keystore.jks" >> "$GITHUB_OUTPUT"
+            echo "signed_release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 secret not set; signing with ephemeral debug key. Add keystore secrets so Android allows seamless in-place APK upgrades."
+            echo "keystore_path=" >> "$GITHUB_OUTPUT"
+            echo "signed_release=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Clean runner cache and build versioned Release APK
+        working-directory: mobile-app
+        env:
+          API_BASE_URL: ${{ github.event.inputs.api_base_url || vars.VITE_API_BASE_URL || 'https://mandli.onrender.com' }}
+          MANDLI_KEYSTORE_PATH: ${{ steps.meta.outputs.keystore_path }}
+          MANDLI_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          MANDLI_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          MANDLI_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           find . -type f -name "*.apk" -delete
           set +e
-          flutter build apk --release --dart-define="API_BASE_URL=${API_BASE_URL}" 2>&1 | tee /tmp/apk_build.log
+          flutter build apk --release \
+            --build-name="${{ steps.meta.outputs.base_ver }}" \
+            --build-number="${{ steps.meta.outputs.build_num }}" \
+            --dart-define="API_BASE_URL=${API_BASE_URL}" 2>&1 | tee /tmp/apk_build.log
           BUILD_EC=${PIPESTATUS[0]}
           set -e
+          rm -f android/app/upload-keystore.jks
           if [ "$BUILD_EC" -ne 0 ]; then
             ERR_TAIL=$(tail -n 25 /tmp/apk_build.log | tr '\r\n' ' ' | sed 's/%/%25/g')
             echo "::error file=.github/workflows/build-android-apk.yml,line=77::APK build failed (exit $BUILD_EC): $ERR_TAIL"
             exit "$BUILD_EC"
           fi
           mkdir -p releases
-          cp build/app/outputs/flutter-apk/app-release.apk releases/mandli-mobile-latest.apk
+          cp build/app/outputs/flutter-apk/app-release.apk "releases/${{ steps.meta.outputs.apk_name }}"
 
-      - name: Delete previous GitHub Actions APK artifacts
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const { owner, repo } = context.repo;
-            const list = await github.rest.actions.listArtifactsForRepo({
-              owner,
-              repo,
-              per_page: 100,
-            });
-            for (const artifact of list.data.artifacts) {
-              if (!artifact.expired && /mandli.*apk/i.test(artifact.name)) {
-                try {
-                  await github.rest.actions.deleteArtifact({
-                    owner,
-                    repo,
-                    artifact_id: artifact.id,
-                  });
-                  core.info(`Deleted old artifact: ${artifact.name} (${artifact.id})`);
-                } catch (err) {
-                  core.warning(`Could not delete artifact ${artifact.id}: ${err.message}`);
-                }
-              }
-            }
+      - name: Cleanup Keystore on Runner Failure
+        if: always()
+        working-directory: mobile-app
+        run: rm -f android/app/upload-keystore.jks
 
-      - name: Upload latest Mandli Android APK artifact
+      - name: Upload versioned Mandli Android APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mandli-flutter-android-apk
-          path: mobile-app/releases/mandli-mobile-latest.apk
+          name: mandli-flutter-apk-${{ steps.meta.outputs.base_ver }}-b${{ steps.meta.outputs.build_num }}
+          path: mobile-app/releases/${{ steps.meta.outputs.apk_name }}
           if-no-files-found: error
           retention-days: 30
 
-      - name: Replace rolling GitHub Release APK (mobile-latest)
+      - name: Publish Versioned GitHub Release (Preserves Older Releases)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete mobile-latest --cleanup-tag --yes 2>/dev/null || true
-          gh release create mobile-latest \
-            mobile-app/releases/mandli-mobile-latest.apk \
-            --title "Mandli Android APK (Latest)" \
-            --notes "Automated Flutter release APK for commit ${GITHUB_SHA::7}. Previous APK deleted and replaced automatically."
+          COMMIT_MSG=$(git log -1 --pretty=%s)
+          gh release create "${{ steps.meta.outputs.release_tag }}" \
+            "mobile-app/releases/${{ steps.meta.outputs.apk_name }}" \
+            --title "Mandli Android v${{ steps.meta.outputs.base_ver }} (Build ${{ steps.meta.outputs.build_num }})" \
+            --notes "Release \`v${{ steps.meta.outputs.base_ver }}+${{ steps.meta.outputs.build_num }}\` (commit \`${GITHUB_SHA::7}\`): ${COMMIT_MSG}"

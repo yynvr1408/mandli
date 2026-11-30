@@ -7,12 +7,12 @@
   NODE_VERSION = "20"
 
 # Set VITE_API_BASE_URL in Netlify Site Settings -> Environment Variables
-# to your Render backend URL (e.g. https://mandli-api.onrender.com) for fastest direct API calls.
+# to your Render backend URL (e.g. https://mandli.onrender.com) for fastest direct API calls.
 #
 # Optional same-origin reverse proxy fallback (uncomment and replace URL if leaving VITE_API_BASE_URL blank):
 # [[redirects]]
 #   from = "/api/*"
-#   to = "https://mandli-api.onrender.com/api/:splat"
+#   to = "https://mandli.onrender.com/api/:splat"
 #   status = 200
 #   force = true
 

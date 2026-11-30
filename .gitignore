@@ -21,6 +21,12 @@ mobile-app/ios/App/Pods/
 *.tsbuildinfo
 npm-debug.log*
 
+# Android Keystores & Local Build Outputs
+*.jks
+*.keystore
+*.apk
+mobile-app/releases/
+
 # Environment & IDE
 .env
 .env.local

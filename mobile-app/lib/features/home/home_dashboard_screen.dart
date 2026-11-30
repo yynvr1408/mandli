@@ -258,6 +258,8 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
               message: _loadError!,
               onRetry: _load,
               retryLabel: pack.tr('retryAction', 'Retry'),
+              onOpenSettings: () => context.go('/settings'),
+              settingsLabel: pack.tr('navSettings'),
             ),
 
           if (_loading && _summary == null)
@@ -330,11 +332,12 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            pack.tr('liveUpiFeed'),
-                            style: Theme.of(context).textTheme.titleMedium,
+                          Expanded(
+                            child: Text(
+                              pack.tr('liveUpiFeed'),
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
                           ),
                           TextButton(
                             onPressed: () => context.go('/upi-alerts'),
@@ -379,11 +382,12 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          pack.tr('recentTx'),
-                          style: Theme.of(context).textTheme.titleMedium,
+                        Expanded(
+                          child: Text(
+                            pack.tr('recentTx'),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
                         ),
                         TextButton(
                           onPressed: () => context.go('/ledger'),
@@ -564,15 +568,27 @@ class _SevenDayFlowCard extends StatelessWidget {
             Text(title, style: Theme.of(context).textTheme.titleMedium),
             Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 10),
-            Row(
+            Wrap(
+              spacing: 14,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Container(width: 10, height: 10, color: MandliColors.brandPrimary),
-                const SizedBox(width: 5),
-                Text(cashLabel, style: const TextStyle(fontSize: 11)),
-                const SizedBox(width: 14),
-                Container(width: 10, height: 10, color: MandliColors.creditTerracotta),
-                const SizedBox(width: 5),
-                Text(udhaarLabel, style: const TextStyle(fontSize: 11)),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(width: 10, height: 10, color: MandliColors.brandPrimary),
+                    const SizedBox(width: 5),
+                    Text(cashLabel, style: const TextStyle(fontSize: 11)),
+                  ],
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(width: 10, height: 10, color: MandliColors.creditTerracotta),
+                    const SizedBox(width: 5),
+                    Text(udhaarLabel, style: const TextStyle(fontSize: 11)),
+                  ],
+                ),
               ],
             ),
             const SizedBox(height: 14),

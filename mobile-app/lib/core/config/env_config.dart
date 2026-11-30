@@ -5,12 +5,16 @@ import 'package:uuid/uuid.dart';
 class EnvConfig {
   EnvConfig._();
 
-  static const String _defaultRenderUrl = 'https://mandli-api.onrender.com';
+  static const String _defaultRenderUrl = 'https://mandli.onrender.com';
+  static const String _legacyRenderHost = 'mandli-api.onrender.com';
 
   static const String compiledApiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: _defaultRenderUrl,
   );
+
+  static const String githubRepoOwner = 'yynvr1408';
+  static const String githubRepoName = 'mandli';
 
   static const String shopIdStorageKey = 'mandli_sandbox_shop_id';
   static const String uiLangStorageKey = 'mandli_ui_language';
@@ -20,7 +24,14 @@ class EnvConfig {
   static String normalizeBaseUrl(String raw) {
     final cleaned = raw.trim().replaceAll(RegExp(r'/+$'), '');
     if (cleaned.isEmpty) return _defaultRenderUrl;
-    if (cleaned.startsWith('http://') || cleaned.startsWith('https://')) {
+    final lower = cleaned.toLowerCase();
+    // Migrate retired Render service hostname automatically on upgraded installs.
+    if (lower == _legacyRenderHost ||
+        lower == 'http://$_legacyRenderHost' ||
+        lower == 'https://$_legacyRenderHost') {
+      return _defaultRenderUrl;
+    }
+    if (lower.startsWith('http://') || lower.startsWith('https://')) {
       return cleaned;
     }
     final isLocal = RegExp(r'^(localhost|127\.0\.0\.1|10\.0\.2\.2)(:\d+)?$', caseSensitive: false)

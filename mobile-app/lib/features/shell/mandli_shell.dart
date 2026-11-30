@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/i18n/language_pack.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/mandli_theme.dart';
+import '../../services/update/app_update_service.dart';
 import '../shared/mandli_widgets.dart';
 
 class _NavItemDef {
@@ -116,37 +117,52 @@ class MandliShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(appSessionProvider);
+    final updateState = ref.watch(appUpdateProvider);
     final repo = ref.watch(languageRepoProvider);
     final pack = repo.packFor(session.uiLocale);
     final notifier = ref.read(appSessionProvider.notifier);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (session.isOnline) {
+        ref.read(appUpdateProvider.notifier).ensureStartupCheck(isOnline: session.isOnline);
+      }
+    });
+
+    final compactLangName = pack.nativeName.replaceAll(RegExp(r'\s*\([^)]*\)'), '').trim();
 
     return Directionality(
       textDirection: pack.isRtl ? TextDirection.rtl : TextDirection.ltr,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isTablet = constraints.maxWidth >= 680;
+          final isCompactPhone = constraints.maxWidth < 410;
           final primaryItems = _navItems.where((e) => e.primary).toList();
           final selectedPrimaryIdx = primaryItems
               .indexWhere((e) => e.route == currentPath)
               .clamp(-1, primaryItems.length - 1);
           final selectedAllIdx = _navItems.indexWhere((e) => e.route == currentPath);
 
+          final connectionOk = session.isOnline && session.backendConnected;
+          final connectionLabel = !session.isOnline
+              ? pack.tr('offlineLocal')
+              : (!session.backendConnected ? 'Sync...' : pack.tr('online'));
+
           return Scaffold(
             backgroundColor: MandliColors.surfaceCanvas,
             appBar: AppBar(
-              titleSpacing: 16,
+              titleSpacing: isCompactPhone ? 4 : 12,
               title: Row(
                 children: [
                   Container(
-                    width: 32,
-                    height: 32,
+                    width: 30,
+                    height: 30,
                     decoration: BoxDecoration(
                       color: MandliColors.brandPrimary,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.record_voice_over, color: Colors.white, size: 18),
+                    child: const Icon(Icons.record_voice_over, color: Colors.white, size: 17),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -165,7 +181,7 @@ class MandliShell extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: 10.5,
                             color: MandliColors.inkSecondary,
                           ),
                         ),
@@ -177,44 +193,60 @@ class MandliShell extends ConsumerWidget {
               actions: [
                 if (session.pendingSyncCount > 0)
                   Padding(
-                    padding: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsets.only(right: 4),
                     child: ActionChip(
-                      avatar: const Icon(Icons.sync, size: 15, color: MandliColors.creditTerracotta),
+                      avatar: const Icon(Icons.sync, size: 14, color: MandliColors.creditTerracotta),
                       label: Text(
-                        '${session.pendingSyncCount} ${pack.tr('pendingSync')}',
+                        '${session.pendingSyncCount}',
                         style: const TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                           color: MandliColors.creditTerracotta,
                         ),
                       ),
                       backgroundColor: MandliColors.creditTint,
                       side: BorderSide.none,
+                      visualDensity: VisualDensity.compact,
                       onPressed: () => notifier.syncOfflineQueue(),
                     ),
                   )
                 else
                   Padding(
                     padding: const EdgeInsets.only(right: 4),
-                    child: StatusChipBadge(
-                      label: session.isOnline
-                          ? pack.tr('online')
-                          : pack.tr('offlineLocal'),
-                      background: session.isOnline
-                          ? MandliColors.emeraldTint
-                          : MandliColors.creditTint,
-                      foreground: session.isOnline
-                          ? MandliColors.positiveEmerald
-                          : MandliColors.creditTerracotta,
-                      icon: session.isOnline ? Icons.cloud_done_outlined : Icons.cloud_off,
+                    child: GestureDetector(
+                      onTap: !connectionOk ? () => notifier.loadShopMetadata() : null,
+                      child: StatusChipBadge(
+                        label: connectionLabel,
+                        background: connectionOk
+                            ? MandliColors.emeraldTint
+                            : MandliColors.creditTint,
+                        foreground: connectionOk
+                            ? MandliColors.positiveEmerald
+                            : MandliColors.creditTerracotta,
+                        icon: !session.isOnline
+                            ? Icons.cloud_off
+                            : (!session.backendConnected
+                                ? Icons.sync_problem_outlined
+                                : Icons.cloud_done_outlined),
+                      ),
                     ),
                   ),
                 TextButton.icon(
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.symmetric(horizontal: isCompactPhone ? 6 : 10, vertical: 6),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
                   onPressed: () => LanguagePickerModal.show(context),
-                  icon: const Icon(Icons.translate, size: 17),
-                  label: Text(
-                    pack.nativeName,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  icon: const Icon(Icons.translate, size: 16),
+                  label: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: isCompactPhone ? 68 : 130),
+                    child: Text(
+                      compactLangName.isNotEmpty ? compactLangName : pack.nativeName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 4),
@@ -230,93 +262,273 @@ class MandliShell extends ConsumerWidget {
                     pack: pack,
                     currentPath: currentPath,
                   ),
-            body: Row(
+            body: Column(
               children: [
-                if (isTablet)
-                  Container(
-                    decoration: const BoxDecoration(
-                      color: MandliColors.surfaceCard,
-                      border: Border(
-                        right: BorderSide(color: MandliColors.borderMuted),
-                      ),
-                    ),
-                    child: SingleChildScrollView(
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(minHeight: constraints.maxHeight - 100),
-                        child: IntrinsicHeight(
-                          child: NavigationRail(
-                            backgroundColor: MandliColors.surfaceCard,
-                            selectedIndex: selectedAllIdx >= 0 ? selectedAllIdx : 0,
-                            labelType: NavigationRailLabelType.all,
-                            indicatorColor: MandliColors.emeraldTint,
-                            selectedIconTheme:
-                                const IconThemeData(color: MandliColors.brandPrimary),
-                            selectedLabelTextStyle: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: MandliColors.brandPrimary,
+                if (updateState.shouldShowStartupBanner)
+                  _InAppUpdateBanner(
+                    state: updateState,
+                    uiLocale: session.uiLocale,
+                  ),
+                Expanded(
+                  child: Row(
+                    children: [
+                      if (isTablet)
+                        Container(
+                          decoration: const BoxDecoration(
+                            color: MandliColors.surfaceCard,
+                            border: Border(
+                              right: BorderSide(color: MandliColors.borderMuted),
                             ),
-                            unselectedLabelTextStyle: const TextStyle(
-                              fontSize: 11,
-                              color: MandliColors.inkSecondary,
-                            ),
-                            onDestinationSelected: (idx) => context.go(_navItems[idx].route),
-                            destinations: _navItems
-                                .map(
-                                  (item) => NavigationRailDestination(
-                                    icon: Icon(item.icon, size: 20),
-                                    selectedIcon: Icon(item.selectedIcon, size: 20),
-                                    label: Text(pack.tr(item.keyName)),
+                          ),
+                          child: SingleChildScrollView(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(minHeight: constraints.maxHeight - 100),
+                              child: IntrinsicHeight(
+                                child: NavigationRail(
+                                  backgroundColor: MandliColors.surfaceCard,
+                                  selectedIndex: selectedAllIdx >= 0 ? selectedAllIdx : 0,
+                                  labelType: NavigationRailLabelType.all,
+                                  indicatorColor: MandliColors.emeraldTint,
+                                  selectedIconTheme:
+                                      const IconThemeData(color: MandliColors.brandPrimary),
+                                  selectedLabelTextStyle: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: MandliColors.brandPrimary,
                                   ),
-                                )
-                                .toList(),
+                                  unselectedLabelTextStyle: const TextStyle(
+                                    fontSize: 11,
+                                    color: MandliColors.inkSecondary,
+                                  ),
+                                  onDestinationSelected: (idx) => context.go(_navItems[idx].route),
+                                  destinations: _navItems
+                                      .map(
+                                        (item) => NavigationRailDestination(
+                                          icon: Icon(item.icon, size: 20),
+                                          selectedIcon: Icon(item.selectedIcon, size: 20),
+                                          label: Text(pack.tr(item.keyName)),
+                                        ),
+                                      )
+                                      .toList(),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 960),
+                            child: child,
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
-                Expanded(child: child),
+                ),
               ],
             ),
             bottomNavigationBar: isTablet
                 ? null
                 : Container(
                     decoration: const BoxDecoration(
+                      color: MandliColors.surfaceCard,
                       border: Border(top: BorderSide(color: MandliColors.borderMuted)),
                     ),
-                    child: NavigationBar(
-                      selectedIndex: selectedPrimaryIdx >= 0 ? selectedPrimaryIdx : 0,
-                      onDestinationSelected: (idx) => context.go(primaryItems[idx].route),
-                      destinations: primaryItems.map((item) {
-                        final isMic = item.route == '/counter';
-                        return NavigationDestination(
-                          icon: isMic
-                              ? Container(
-                                  padding: const EdgeInsets.all(6),
-                                  decoration: BoxDecoration(
-                                    color: MandliColors.brandPrimary,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: const Icon(Icons.mic_rounded, color: Colors.white, size: 20),
-                                )
-                              : Icon(item.icon),
-                          selectedIcon: isMic
-                              ? Container(
-                                  padding: const EdgeInsets.all(6),
-                                  decoration: BoxDecoration(
-                                    color: MandliColors.positiveEmerald,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: const Icon(Icons.mic_rounded, color: Colors.white, size: 20),
-                                )
-                              : Icon(item.selectedIcon, color: MandliColors.brandPrimary),
-                          label: pack.tr(item.keyName),
-                        );
-                      }).toList(),
+                    child: SafeArea(
+                      top: false,
+                      child: NavigationBarTheme(
+                        data: NavigationBarThemeData(
+                          height: 68,
+                          backgroundColor: MandliColors.surfaceCard,
+                          indicatorColor: MandliColors.emeraldTint,
+                          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                          labelTextStyle: WidgetStateProperty.resolveWith((states) {
+                            final selected = states.contains(WidgetState.selected);
+                            return TextStyle(
+                              fontSize: 10.5,
+                              height: 1.1,
+                              overflow: TextOverflow.ellipsis,
+                              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                              color: selected
+                                  ? MandliColors.brandPrimary
+                                  : MandliColors.inkSecondary,
+                            );
+                          }),
+                        ),
+                        child: NavigationBar(
+                          selectedIndex: selectedPrimaryIdx >= 0 ? selectedPrimaryIdx : 0,
+                          onDestinationSelected: (idx) => context.go(primaryItems[idx].route),
+                          destinations: primaryItems.map((item) {
+                            final isMic = item.route == '/counter';
+                            return NavigationDestination(
+                              icon: isMic
+                                  ? Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color: MandliColors.brandPrimary,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: const Icon(Icons.mic_rounded,
+                                          color: Colors.white, size: 18),
+                                    )
+                                  : Icon(item.icon, size: 21),
+                              selectedIcon: isMic
+                                  ? Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color: MandliColors.positiveEmerald,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: const Icon(Icons.mic_rounded,
+                                          color: Colors.white, size: 18),
+                                    )
+                                  : Icon(item.selectedIcon,
+                                      size: 21, color: MandliColors.brandPrimary),
+                              label: isMic
+                                  ? (compactLabel(pack.tr(item.keyName)))
+                                  : pack.tr(item.keyName),
+                            );
+                          }).toList(),
+                        ),
+                      ),
                     ),
                   ),
           );
         },
+      ),
+    );
+  }
+
+  static String compactLabel(String raw) {
+    if (raw == 'Voice Counter') return 'Counter';
+    return raw;
+  }
+}
+
+class _InAppUpdateBanner extends ConsumerWidget {
+  const _InAppUpdateBanner({
+    required this.state,
+    required this.uiLocale,
+  });
+
+  final AppUpdateState state;
+  final String uiLocale;
+
+  String _pick(String en, String hi, String te) {
+    if (uiLocale.startsWith('te')) return te;
+    if (uiLocale.startsWith('hi')) return hi;
+    return en;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notifier = ref.read(appUpdateProvider.notifier);
+    final rel = state.latestRelease;
+    final ver = rel?.version.displayLabel ?? '';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: const BoxDecoration(
+        color: MandliColors.emeraldTint,
+        border: Border(bottom: BorderSide(color: MandliColors.borderMuted)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.system_update, size: 18, color: MandliColors.brandPrimary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  state.phase == UpdatePhase.downloading
+                      ? _pick(
+                          'Downloading update ${(state.downloadProgress * 100).round()}%...',
+                          'अपडेट डाउनलोड हो रहा है ${(state.downloadProgress * 100).round()}%...',
+                          'అప్డేట్ డౌన్‌లోడ్ అవుతోంది ${(state.downloadProgress * 100).round()}%...',
+                        )
+                      : state.phase == UpdatePhase.needsPermission
+                          ? _pick(
+                              'Allow Mandli to install APK updates in Android settings.',
+                              'अपडेट इंस्टॉल करने के लिए सेटिंग से अनुमति दें।',
+                              'అప్డేట్ ఇన్‌స్టాల్ చేయడానికి సెట్టింగ్స్‌లో అనుమతి ఇవ్వండి.',
+                            )
+                          : state.phase == UpdatePhase.readyToInstall
+                              ? _pick(
+                                  'Update $ver ready to install',
+                                  'अपडेट $ver इंस्टॉल के लिए तैयार है',
+                                  'అప్డేట్ $ver ఇన్‌స్టాల్ చేయడానికి సిద్ధం',
+                                )
+                              : _pick(
+                                  'New Mandli update v$ver available',
+                                  'नया मंडली अपडेट v$ver उपलब्ध है',
+                                  'కొత్త మండ్లీ అప్డేట్ v$ver సిద్ధంగా ఉంది',
+                                ),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: MandliColors.brandPrimary,
+                  ),
+                ),
+              ),
+              if (state.phase == UpdatePhase.available)
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    minimumSize: Size.zero,
+                  ),
+                  onPressed: () => notifier.downloadAndInstall(),
+                  child: Text(
+                    _pick('Update', 'अपडेट करें', 'అప్డేట్'),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                )
+              else if (state.phase == UpdatePhase.needsPermission)
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    minimumSize: Size.zero,
+                  ),
+                  onPressed: () => notifier.openPermissionSettings(),
+                  child: Text(
+                    _pick('Allow', 'अनुमति दें', 'అనుమతి'),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                )
+              else if (state.phase == UpdatePhase.readyToInstall)
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    minimumSize: Size.zero,
+                  ),
+                  onPressed: () => notifier.installDownloadedApk(),
+                  child: Text(
+                    _pick('Install', 'इंस्टॉल', 'ఇన్‌స్టాల్'),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              if (state.phase != UpdatePhase.downloading)
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.close, size: 17, color: MandliColors.inkSecondary),
+                  onPressed: () => notifier.dismissBanner(),
+                ),
+            ],
+          ),
+          if (state.phase == UpdatePhase.downloading) ...[
+            const SizedBox(height: 6),
+            LinearProgressIndicator(
+              value: state.downloadProgress > 0 ? state.downloadProgress : null,
+              color: MandliColors.positiveEmerald,
+              backgroundColor: MandliColors.surfaceCard,
+            ),
+          ],
+        ],
       ),
     );
   }

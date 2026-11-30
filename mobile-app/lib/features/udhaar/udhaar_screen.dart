@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:uuid/uuid.dart';
 
@@ -68,21 +69,33 @@ class _UdhaarScreenState extends ConsumerState<UdhaarScreen> {
   }
 
   Future<void> _recordPayment(CustomerBalance debtor) async {
+    final locale = ref.read(appSessionProvider).uiLocale;
+    String loc(String en, String hi, String te) =>
+        locale.startsWith('te') ? te : (locale.startsWith('hi') ? hi : en);
+
     final amountCtrl = TextEditingController(
       text: (debtor.outstandingPaise / 100.0).toStringAsFixed(0),
     );
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Record Payment · ${debtor.name}'),
+        title: Text('${loc('Record Payment', 'भुगतान दर्ज करें', 'చెల్లింపు నమోదు')} · ${debtor.name}'),
         content: TextField(
           controller: amountCtrl,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'Amount Received (₹)'),
+          decoration: InputDecoration(
+            labelText: loc('Amount Received (₹)', 'मिली राशि (₹)', 'వచ్చిన మొత్తం (₹)'),
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(loc('Cancel', 'रद्द करें', 'రద్దు')),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(loc('Save', 'सेव करें', 'సేవ్')),
+          ),
         ],
       ),
     );
@@ -163,7 +176,13 @@ class _UdhaarScreenState extends ConsumerState<UdhaarScreen> {
           ),
           const SizedBox(height: 12),
           if (_error != null)
-            LoadErrorBanner(message: _error!, onRetry: _load, retryLabel: pack.tr('retryAction')),
+            LoadErrorBanner(
+              message: _error!,
+              onRetry: _load,
+              retryLabel: pack.tr('retryAction'),
+              onOpenSettings: () => context.go('/settings'),
+              settingsLabel: pack.tr('navSettings'),
+            ),
           if (_loading && _debtors.isEmpty)
             const Padding(
               padding: EdgeInsets.all(24),
@@ -172,6 +191,16 @@ class _UdhaarScreenState extends ConsumerState<UdhaarScreen> {
           else ...[
             Text(pack.tr('pendingBalancesTitle'), style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
+            if (_debtors.isEmpty && _error == null)
+              EmptyStateCard(
+                icon: Icons.verified_outlined,
+                title: pack.tr('settledLabel'),
+                subtitle: session.uiLocale.startsWith('te')
+                    ? 'ప్రస్తుతం ఏ కస్టమర్‌పైనా బాకీ లేదు.'
+                    : session.uiLocale.startsWith('hi')
+                        ? 'अभी किसी ग्राहक पर उधार बाकी नहीं है।'
+                        : 'No customer credit balances are currently pending.',
+              ),
             ..._debtors.map((d) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
@@ -227,7 +256,14 @@ class _UdhaarScreenState extends ConsumerState<UdhaarScreen> {
             }),
             if (_reminders.isNotEmpty) ...[
               const SizedBox(height: 14),
-              const Text('Reminder Drafts', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              Text(
+                session.uiLocale.startsWith('te')
+                    ? 'రిమైండర్ డ్రాఫ్ట్‌లు'
+                    : session.uiLocale.startsWith('hi')
+                        ? 'रिमाइंडर ड्राफ्ट'
+                        : 'Reminder Drafts',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 8),
               ..._reminders.map((r) {
                 return Padding(

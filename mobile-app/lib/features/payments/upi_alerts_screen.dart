@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/i18n/speech_formatter.dart';
 import '../../core/models/mandli_models.dart';
@@ -162,12 +163,24 @@ class _UpiAlertsScreenState extends ConsumerState<UpiAlertsScreen> {
           ),
           const SizedBox(height: 12),
           if (_error != null)
-            LoadErrorBanner(message: _error!, onRetry: _load, retryLabel: pack.tr('retryAction')),
+            LoadErrorBanner(
+              message: _error!,
+              onRetry: _load,
+              retryLabel: pack.tr('retryAction'),
+              onOpenSettings: () => context.go('/settings'),
+              settingsLabel: pack.tr('navSettings'),
+            ),
           if (_loading && _overview == null)
             const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
           else if (_overview != null) ...[
             Text(pack.tr('incomingPayments'), style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
+            if (_overview!.events.isEmpty)
+              EmptyStateCard(
+                icon: Icons.qr_code_2,
+                title: pack.tr('incomingPayments'),
+                subtitle: pack.tr('noMatchingEntries'),
+              ),
             ..._overview!.events.map((ev) {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),

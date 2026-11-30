@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/i18n/speech_formatter.dart';
 import '../../core/models/mandli_models.dart';
@@ -189,14 +190,15 @@ class _StockScreenState extends ConsumerState<StockScreen> {
             ],
           ),
           const SizedBox(height: 10),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
             children: [
               FilterChip(
                 selected: !_lowOnly,
                 label: Text('${pack.tr('totalItems')}: ${_items.length}'),
                 onSelected: (_) => setState(() => _lowOnly = false),
               ),
-              const SizedBox(width: 8),
               FilterChip(
                 selected: _lowOnly,
                 label: Text('${pack.tr('lowStockItems')}: ${_items.where((i) => i.isLowStock).length}'),
@@ -207,11 +209,23 @@ class _StockScreenState extends ConsumerState<StockScreen> {
           ),
           const SizedBox(height: 12),
           if (_error != null)
-            LoadErrorBanner(message: _error!, onRetry: _load, retryLabel: pack.tr('retryAction')),
+            LoadErrorBanner(
+              message: _error!,
+              onRetry: _load,
+              retryLabel: pack.tr('retryAction'),
+              onOpenSettings: () => context.go('/settings'),
+              settingsLabel: pack.tr('navSettings'),
+            ),
           if (_loading && _items.isEmpty)
             const Padding(
               padding: EdgeInsets.all(24),
               child: Center(child: CircularProgressIndicator()),
+            )
+          else if (shown.isEmpty && _error == null)
+            EmptyStateCard(
+              icon: Icons.inventory_2_outlined,
+              title: pack.tr('stockTitle'),
+              subtitle: pack.tr('noMatchingEntries'),
             )
           else
             ...shown.map((item) {

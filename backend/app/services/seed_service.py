@@ -229,6 +229,9 @@ def seed_demo_data(db: Session, *, shop_id: str = DEFAULT_SHOP_ID, reset: bool =
     ) -> None:
         ts = now - timedelta(days=days_ago)
         ts = ts.replace(hour=hours_offset % 24, minute=15, second=0, microsecond=0)
+        if ts > now:
+            # Never seed sample transactions in the future relative to wall-clock time.
+            ts = now - timedelta(minutes=max(5, 45 - (hours_offset % 40)))
         if item and qty is not None:
             u_price = unit_price_paise if unit_price_paise is not None else item.default_price_paise
             calc_total = int((qty * Decimal(u_price)).to_integral_value()) if total_paise is None else total_paise

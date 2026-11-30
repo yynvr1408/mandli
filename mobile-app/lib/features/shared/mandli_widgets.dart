@@ -18,11 +18,15 @@ class LoadErrorBanner extends StatelessWidget {
     required this.message,
     required this.onRetry,
     this.retryLabel = 'Retry',
+    this.onOpenSettings,
+    this.settingsLabel,
   });
 
   final String message;
   final VoidCallback onRetry;
   final String retryLabel;
+  final VoidCallback? onOpenSettings;
+  final String? settingsLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -34,32 +38,118 @@ class LoadErrorBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(MandliRadii.card),
         border: Border.all(color: MandliColors.dangerRed.withValues(alpha: 0.3)),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline, color: MandliColors.dangerRed, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: const TextStyle(
-                color: MandliColors.dangerRed,
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 2),
+                child: Icon(Icons.error_outline, color: MandliColors.dangerRed, size: 20),
               ),
-            ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  message,
+                  style: const TextStyle(
+                    color: MandliColors.dangerRed,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    height: 1.35,
+                  ),
+                ),
+              ),
+            ],
           ),
-          TextButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh, size: 16, color: MandliColors.dangerRed),
-            label: Text(
-              retryLabel,
-              style: const TextStyle(
-                color: MandliColors.dangerRed,
-                fontWeight: FontWeight.w600,
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              if (onOpenSettings != null)
+                TextButton.icon(
+                  onPressed: onOpenSettings,
+                  icon: const Icon(Icons.settings_outlined, size: 15, color: MandliColors.inkPrimary),
+                  label: Text(
+                    settingsLabel ?? 'Settings',
+                    style: const TextStyle(
+                      color: MandliColors.inkPrimary,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              TextButton.icon(
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh, size: 16, color: MandliColors.dangerRed),
+                label: Text(
+                  retryLabel,
+                  style: const TextStyle(
+                    color: MandliColors.dangerRed,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class EmptyStateCard extends StatelessWidget {
+  const EmptyStateCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.action,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircleAvatar(
+              radius: 22,
+              backgroundColor: MandliColors.surfaceSubtle,
+              child: Icon(icon, size: 22, color: MandliColors.brandPrimary),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: MandliColors.inkPrimary,
+              ),
+            ),
+            if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                subtitle!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12.5, color: MandliColors.inkSecondary),
+              ),
+            ],
+            if (action != null) ...[
+              const SizedBox(height: 12),
+              action!,
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -94,12 +184,16 @@ class StatusChipBadge extends StatelessWidget {
             Icon(icon, size: 13, color: foreground),
             const SizedBox(width: 4),
           ],
-          Text(
-            label,
-            style: TextStyle(
-              color: foreground,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: foreground,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],

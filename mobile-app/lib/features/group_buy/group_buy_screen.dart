@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/i18n/speech_formatter.dart';
 import '../../core/models/mandli_models.dart';
@@ -72,7 +73,13 @@ class _GroupBuyScreenState extends ConsumerState<GroupBuyScreen> {
           Text(pack.tr('groupBuySubtitle'), style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 12),
           if (_error != null)
-            LoadErrorBanner(message: _error!, onRetry: _load, retryLabel: pack.tr('retryAction')),
+            LoadErrorBanner(
+              message: _error!,
+              onRetry: _load,
+              retryLabel: pack.tr('retryAction'),
+              onOpenSettings: () => context.go('/settings'),
+              settingsLabel: pack.tr('navSettings'),
+            ),
           if (_loading && _overview == null)
             const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
           else if (_overview != null) ...[

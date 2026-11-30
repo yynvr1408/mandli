@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/i18n/speech_formatter.dart';
@@ -174,18 +175,23 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
           ),
           const SizedBox(height: 12),
           if (_error != null)
-            LoadErrorBanner(message: _error!, onRetry: _load, retryLabel: pack.tr('retryAction')),
+            LoadErrorBanner(
+              message: _error!,
+              onRetry: _load,
+              retryLabel: pack.tr('retryAction'),
+              onOpenSettings: () => context.go('/settings'),
+              settingsLabel: pack.tr('navSettings'),
+            ),
           if (_loading && _txs.isEmpty)
             const Padding(
               padding: EdgeInsets.all(24),
               child: Center(child: CircularProgressIndicator()),
             )
-          else if (filtered.isEmpty)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Center(child: Text(pack.tr('noMatchingEntries'))),
-              ),
+          else if (filtered.isEmpty && _error == null)
+            EmptyStateCard(
+              icon: Icons.receipt_long_outlined,
+              title: pack.tr('ledgerTitle'),
+              subtitle: pack.tr('noMatchingEntries'),
             )
           else
             ...filtered.map((tx) {
@@ -232,8 +238,11 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
                             style: const TextStyle(fontSize: 13, color: MandliColors.inkSecondary),
                           ),
                         const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 4,
                           children: [
                             Text(
                               MandliFormatters.formatDateTime(tx.createdAt),

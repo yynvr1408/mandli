@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models/mandli_models.dart';
 import '../../core/providers/app_providers.dart';
 import '../../core/theme/mandli_theme.dart';
+import '../../services/update/app_update_service.dart';
 import '../../services/voice/intention_controller.dart';
 import '../shared/mandli_widgets.dart';
 
@@ -76,9 +77,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(appSessionProvider);
+    final updateState = ref.watch(appUpdateProvider);
     final repo = ref.watch(languageRepoProvider);
     final pack = repo.packFor(session.uiLocale);
     final notifier = ref.read(appSessionProvider.notifier);
+
+    String pickLoc(String en, String hi, String te) {
+      if (session.uiLocale.startsWith('te')) return te;
+      if (session.uiLocale.startsWith('hi')) return hi;
+      return en;
+    }
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -117,7 +125,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           labelStyle: TextStyle(
                             color: selected ? Colors.white : MandliColors.inkPrimary,
                           ),
-                          onSelected: (_) => notifier.setBusinessType(id),
+                          onSelected: (_) async {
+                            try {
+                              await notifier.setBusinessType(id);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('$label ${pack.tr('synced')}')),
+                                );
+                              }
+                            } catch (e) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(e.toString())),
+                                );
+                              }
+                            }
+                          },
                         );
                       }).toList(),
                     ),
@@ -208,6 +231,151 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 12),
 
+          // In-App Release Updates Card
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.system_update, size: 18, color: MandliColors.brandPrimary),
+                          const SizedBox(width: 8),
+                          Text(
+                            pickLoc('App Updates', 'ऐप अपडेट', 'యాప్ అప్డేట్లు'),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                      StatusChipBadge(
+                        label: 'v${updateState.installedVersion.displayLabel}',
+                        background: MandliColors.emeraldTint,
+                        foreground: MandliColors.brandPrimary,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  if (updateState.phase == UpdatePhase.upToDate)
+                    Text(
+                      pickLoc(
+                        'You are on the latest release build.',
+                        'आपका ऐप सबसे नए वर्ज़न पर है।',
+                        'మీ యాప్ తాజా వెర్షన్‌లో ఉంది.',
+                      ),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    )
+                  else if (updateState.hasUpdateAvailable && updateState.latestRelease != null) ...[
+                    Text(
+                      '${updateState.latestRelease!.title} (${updateState.latestRelease!.sizeBytes > 0 ? "${(updateState.latestRelease!.sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB" : "APK"})',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: MandliColors.brandPrimary,
+                      ),
+                    ),
+                    if (updateState.latestRelease!.notes.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        updateState.latestRelease!.notes,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ] else if (updateState.phase == UpdatePhase.error &&
+                      updateState.errorMessage != null)
+                    Text(
+                      updateState.errorMessage!,
+                      style: const TextStyle(color: MandliColors.dangerRed, fontSize: 12.5),
+                    )
+                  else
+                    Text(
+                      pickLoc(
+                        'Check GitHub Releases to download and install the latest Mandli APK inside the app.',
+                        'नया वर्ज़न सीधे ऐप के अंदर डाउनलोड और इंस्टॉल करने के लिए जांचें।',
+                        'తాజా మండ్లీ APK ను యాప్‌లోనే డౌన్‌లోడ్ & ఇన్‌స్టాల్ చేయడానికి తనిఖీ చేయండి.',
+                      ),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  if (updateState.phase == UpdatePhase.downloading) ...[
+                    const SizedBox(height: 10),
+                    LinearProgressIndicator(
+                      value: updateState.downloadProgress > 0 ? updateState.downloadProgress : null,
+                      color: MandliColors.positiveEmerald,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${(updateState.downloadProgress * 100).round()}%',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: updateState.phase == UpdatePhase.checking ||
+                                updateState.phase == UpdatePhase.downloading
+                            ? null
+                            : () => ref.read(appUpdateProvider.notifier).checkForUpdates(),
+                        icon: updateState.phase == UpdatePhase.checking
+                            ? const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.refresh, size: 16),
+                        label: Text(
+                          pickLoc('Check for Updates', 'अपडेट जांचें', 'అప్డేట్ తనిఖీ'),
+                        ),
+                      ),
+                      if (updateState.hasUpdateAvailable &&
+                          (updateState.phase == UpdatePhase.available ||
+                              updateState.phase == UpdatePhase.error))
+                        ElevatedButton.icon(
+                          onPressed: () =>
+                              ref.read(appUpdateProvider.notifier).downloadAndInstall(),
+                          icon: const Icon(Icons.download_rounded, size: 16),
+                          label: Text(
+                            pickLoc('Download & Install', 'डाउनलोड व इंस्टॉल', 'డౌన్‌లోడ్ & ఇన్‌స్టాల్'),
+                          ),
+                        ),
+                      if (updateState.phase == UpdatePhase.needsPermission) ...[
+                        ElevatedButton.icon(
+                          onPressed: () =>
+                              ref.read(appUpdateProvider.notifier).openPermissionSettings(),
+                          icon: const Icon(Icons.security_update_good, size: 16),
+                          label: Text(
+                            pickLoc('Allow App Installs', 'इंस्टॉल अनुमति दें', 'ఇన్‌స్టాల్ అనుమతి'),
+                          ),
+                        ),
+                        OutlinedButton(
+                          onPressed: () =>
+                              ref.read(appUpdateProvider.notifier).installDownloadedApk(),
+                          child: Text(
+                            pickLoc('Retry Install', 'फिर से इंस्टॉल', 'మళ్ళీ ఇన్‌స్టాల్'),
+                          ),
+                        ),
+                      ],
+                      if (updateState.phase == UpdatePhase.readyToInstall)
+                        ElevatedButton.icon(
+                          onPressed: () =>
+                              ref.read(appUpdateProvider.notifier).installDownloadedApk(),
+                          icon: const Icon(Icons.install_mobile, size: 16),
+                          label: Text(
+                            pickLoc('Install Now', 'अभी इंस्टॉल करें', 'ఇప్పుడే ఇన్‌స్టాల్'),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+
           // Backend Connection & AI Engine Status
           Card(
             child: Padding(
@@ -215,8 +383,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Backend & Voice Cloud',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  Text(
+                    pickLoc('Backend & Voice Cloud', 'बैकएंड व वॉइस क्लाउड', 'బ్యాకెండ్ & వాయిస్ క్లౌడ్'),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
                   if (_aiStatus != null) ...[
                     const SizedBox(height: 4),
                     Text(_aiStatus!.notice, style: Theme.of(context).textTheme.bodySmall),
@@ -224,14 +394,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: _apiUrlCtrl,
-                    decoration: const InputDecoration(labelText: 'API Base URL'),
+                    decoration: InputDecoration(
+                      labelText: pickLoc('API Base URL', 'API सर्वर पता', 'API సర్వర్ URL'),
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
+                    runSpacing: 8,
                     children: [
                       OutlinedButton(
-                        onPressed: () => notifier.setApiBaseUrl(_apiUrlCtrl.text),
+                        onPressed: () async {
+                          await notifier.setApiBaseUrl(_apiUrlCtrl.text);
+                          await _load();
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  pickLoc('Server URL saved', 'सर्वर पता सेव हुआ', 'సర్వర్ URL సేవ్ అయింది'),
+                                ),
+                              ),
+                            );
+                          }
+                        },
                         child: Text(pack.tr('save')),
                       ),
                       TextButton(

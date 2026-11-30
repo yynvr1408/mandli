@@ -54,8 +54,8 @@ class MandliApiClient {
   })  : _dio = dio ??
             Dio(
               BaseOptions(
-                connectTimeout: const Duration(seconds: 12),
-                receiveTimeout: const Duration(seconds: 18),
+                connectTimeout: const Duration(seconds: 25),
+                receiveTimeout: const Duration(seconds: 30),
                 headers: const {'Content-Type': 'application/json'},
                 responseType: ResponseType.plain,
                 validateStatus: (code) => code != null && code < 600,
@@ -108,7 +108,13 @@ class MandliApiClient {
           throw ApiException(detail.toString(), statusCode: status);
         }
       }
-      throw ApiException('Request failed ($status)', statusCode: status);
+      final reqPath = res.requestOptions.uri.path;
+      throw ApiException(
+        status == 404
+            ? 'Server endpoint not found (404 at $reqPath). Check Settings -> API Base URL.'
+            : 'Request failed ($status)',
+        statusCode: status,
+      );
     }
     return parsed;
   }

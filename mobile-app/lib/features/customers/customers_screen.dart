@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/i18n/speech_formatter.dart';
 import '../../core/models/mandli_models.dart';
@@ -172,11 +173,23 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
           ),
           const SizedBox(height: 12),
           if (_error != null)
-            LoadErrorBanner(message: _error!, onRetry: _load, retryLabel: pack.tr('retryAction')),
+            LoadErrorBanner(
+              message: _error!,
+              onRetry: _load,
+              retryLabel: pack.tr('retryAction'),
+              onOpenSettings: () => context.go('/settings'),
+              settingsLabel: pack.tr('navSettings'),
+            ),
           if (_loading && _customers.isEmpty)
             const Padding(
               padding: EdgeInsets.all(24),
               child: Center(child: CircularProgressIndicator()),
+            )
+          else if (filtered.isEmpty && _error == null)
+            EmptyStateCard(
+              icon: Icons.people_outline,
+              title: pack.tr('customersTitle'),
+              subtitle: pack.tr('noMatchingEntries'),
             )
           else
             ...filtered.map((c) {
