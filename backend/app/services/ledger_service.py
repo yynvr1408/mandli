@@ -272,7 +272,12 @@ def _apply_item_and_movement(
             )
 
 
-def commit_transaction(db: Session, req: CommitTransactionRequest) -> Dict[str, Any]:
+def commit_transaction(
+    db: Session,
+    req: CommitTransactionRequest,
+    *,
+    is_simulated: bool = False,
+) -> Dict[str, Any]:
     """Commit a deterministic financial transaction atomically with idempotency protection."""
     shop = assert_shop_exists(db, req.shop_id)
     payload_hash = compute_payload_hash(_canonical_commit_payload(req))
@@ -347,7 +352,7 @@ def commit_transaction(db: Session, req: CommitTransactionRequest) -> Dict[str, 
         language=req.language,
         source_mode=req.source_mode,
         notes=req.notes,
-        is_simulated=False,
+        is_simulated=is_simulated,
         created_at=now,
         committed_at=now,
         device_id=req.device_id,

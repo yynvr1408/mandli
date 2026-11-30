@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { getActiveShopId, mandliApi } from "./api/client";
 import { listPendingOperations } from "./api/offlineSync";
@@ -8,17 +8,18 @@ import { detectBrowserLanguageHint } from "./i18n/locationLanguage";
 import { getLanguagePack } from "./i18n/translations";
 import type { AiStatus } from "./types/mandli";
 import { configureCloudTtsCapabilities, warmUpBrowserVoices } from "./voice/TtsService";
-import { DashboardPage } from "./pages/DashboardPage";
-import { SimpleCounterPage } from "./pages/SimpleCounterPage";
-import { VoiceAssistantPage } from "./pages/VoiceAssistantPage";
-import { TransactionsPage } from "./pages/TransactionsPage";
-import { InventoryPage } from "./pages/InventoryPage";
-import { CustomersPage } from "./pages/CustomersPage";
-import { UdhaarPage } from "./pages/UdhaarPage";
-import { PaymentsPage } from "./pages/PaymentsPage";
-import { GroupBuyingPage } from "./pages/GroupBuyingPage";
-import { ReportsPage } from "./pages/ReportsPage";
-import { SettingsPage } from "./pages/SettingsPage";
+
+const DashboardPage = lazy(() => import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })));
+const SimpleCounterPage = lazy(() => import("./pages/SimpleCounterPage").then((m) => ({ default: m.SimpleCounterPage })));
+const VoiceAssistantPage = lazy(() => import("./pages/VoiceAssistantPage").then((m) => ({ default: m.VoiceAssistantPage })));
+const TransactionsPage = lazy(() => import("./pages/TransactionsPage").then((m) => ({ default: m.TransactionsPage })));
+const InventoryPage = lazy(() => import("./pages/InventoryPage").then((m) => ({ default: m.InventoryPage })));
+const CustomersPage = lazy(() => import("./pages/CustomersPage").then((m) => ({ default: m.CustomersPage })));
+const UdhaarPage = lazy(() => import("./pages/UdhaarPage").then((m) => ({ default: m.UdhaarPage })));
+const PaymentsPage = lazy(() => import("./pages/PaymentsPage").then((m) => ({ default: m.PaymentsPage })));
+const GroupBuyingPage = lazy(() => import("./pages/GroupBuyingPage").then((m) => ({ default: m.GroupBuyingPage })));
+const ReportsPage = lazy(() => import("./pages/ReportsPage").then((m) => ({ default: m.ReportsPage })));
+const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 
 const UI_LANG_STORAGE_KEY = "mandli_ui_language";
 
@@ -151,6 +152,7 @@ export const App: React.FC = () => {
           pendingSyncCount={pendingSyncCount}
           onSyncNow={handleSyncNow}
         >
+        <Suspense fallback={<div className="p-6 text-sm text-slate-600" role="status">Loading Mandli…</div>}>
         <Routes>
           <Route
             path="/"
@@ -257,6 +259,7 @@ export const App: React.FC = () => {
             }
           />
         </Routes>
+        </Suspense>
         </Layout>
       </BrowserRouter>
     </IntentionProvider>

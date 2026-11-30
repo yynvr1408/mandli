@@ -1,5 +1,7 @@
 # Mandli — Complete UI/UX App & Backend Integration Workflow
 
+> **Workflow planning draft.** Some screens, endpoint names, device integrations, and language behavior may have changed. Confirm implementation in the source code and [current product brief](PRODUCT_BRIEF.md); unresolved production work is listed in [the implementation review](../quality/IMPLEMENTATION_REVIEW_AND_FIX_PLAN.md).
+
 This document defines the end-to-end **UI/UX screen flow**, **voice + visual interactions**, and **backend API / database integrations** for Mandli across both **Mobile App (`Android / iOS`)** and **Desktop Website**.
 
 ---
@@ -52,7 +54,7 @@ flowchart TD
   - Streamlined **5-tab core workflow bar** (`Home`, `Voice Counter`, `Ledger`, `Udhaar`, `Stock`) plus a compact **`More Modules ▾`** dropdown housing secondary destinations (`Voice Desk`, `UPI Soundbox`, `Customers`, `Group Buy`, `Reports`, `Settings`), keeping Home Hero (`Demo Core Flow`) and the **4-Step Live Pipeline Indicator** on `/simple` (`1. Speak` → `2. Read Back` → `3. Confirm` → `4. Saved & Receipt`) front and center.
   - **Mobile bottom bar is strictly hidden (`md:hidden`)** on desktop.
 - **Cross-Platform Flutter Mobile App (`mobile-app/`):**
-  - Built in pure **Flutter + Dart** (`com.mandli.businessos`) for Android & iOS in [mobile-app/](../mobile-app/), syncing single-source 23-language JSON packs (`export_i18n_json.mjs`) and matching Stitch fintech neutral canvas (`#F6F7F6`) + forest green (`#04432F`) + spruce console (`#08291E`) styling.
+  - The current Flutter code lives in [mobile-app/](../../mobile-app/). This workflow is a design draft; verify supported platforms, translations, and shipped behavior in the current product brief and implementation review.
   - Compact mobile `NavigationBar` (`Home`, `Ledger`, `Voice Counter`, `Udhaar`, `Stock`) on `<680dp` plus drawer for secondary modules (`Voice Desk`, `UPI Alerts`, `Customers`, `Group Buy`, `Reports`, `Settings`), shifting to `NavigationRail` on wider tablets.
   - Automated rolling GitHub Release CI replaces older `.apk` files cleanly with [`mandli-mobile-latest.apk`](https://github.com/yynvr1408/mandli/releases/tag/mobile-latest) on every push to `main`.
 

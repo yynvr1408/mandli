@@ -1,0 +1,52 @@
+[
+  {
+    "start": 0,
+    "end": 14,
+    "text": "At a busy counter, a sale can start in a paper khata while a payment ping sits in a different app. The owner still has to connect what was sold, what is owed, and what was paid."
+  },
+  {
+    "start": 14,
+    "end": 31,
+    "text": "Mandli is a prototype for a careful counter clerk. It takes a spoken or typed instruction, prepares a ledger draft, reads it back, and waits for the owner."
+  },
+  {
+    "start": 31,
+    "end": 55,
+    "text": "For this repeatable demo, I am using the text fallback. The sale is five bags of rice for seven thousand four hundred and fifty rupees, paid in cash. Recognition quality depends on the device and browser."
+  },
+  {
+    "start": 55,
+    "end": 78,
+    "text": "Check the review before saving. The amount is spoken and written as one complete number: seven thousand four hundred and fifty rupees, not separate digits around the comma. The owner can listen again, confirm, or cancel."
+  },
+  {
+    "start": 78,
+    "end": 92,
+    "text": "The final decision belongs to the shop owner. A draft should never become a sale just because the microphone heard it."
+  },
+  {
+    "start": 92,
+    "end": 110,
+    "text": "I will confirm this sample sale. The demo stores a receipt in the ledger and calculates the amount in paise. It is sample data, not a real shop transaction."
+  },
+  {
+    "start": 110,
+    "end": 130,
+    "text": "The saved row is now in the ledger. The product hypothesis is that one confirmed entry can connect the counter instruction to the shop's record. We have not measured time saved."
+  },
+  {
+    "start": 130,
+    "end": 151,
+    "text": "This payment alert is marked simulated. Mandli is not receiving real notifications from a bank, PhonePe, Google Pay, or any other payment provider."
+  },
+  {
+    "start": 151,
+    "end": 168,
+    "text": "The web workflow is available here. Android releases use a signed, versioned update path, but this recording does not install a mobile update."
+  },
+  {
+    "start": 168,
+    "end": 180,
+    "text": "Next, we will pilot with local shops and measure accuracy, daily use, and retention. Mandli is a prototype; impact is unmeasured."
+  }
+]

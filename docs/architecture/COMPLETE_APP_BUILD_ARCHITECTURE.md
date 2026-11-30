@@ -1,4 +1,6 @@
 # Mandli — Complete Mobile & Web App Build Architecture
+
+> **Architecture/planning draft.** This document includes proposed integrations and implementation claims that have not all been verified. Use [the current product brief](../product/PRODUCT_BRIEF.md) and [implementation review](../quality/IMPLEMENTATION_REVIEW_AND_FIX_PLAN.md) as the source of truth for what works today.
 ### UI/UX Workflow, First-Launch Installation Flow, Permissions, Phone + OTP Onboarding & System Design
 
 ---
@@ -111,7 +113,7 @@ flowchart LR
 
 ## 6. Backend-to-App Integration, Wispr Flow Collaboration & Hybrid Voice
 
-- **Direct App-to-Backend Integration (`docs/UI_UX_COMPLETE_WORKFLOW.md`):**
+- **Direct App-to-Backend Integration ([workflow map](../product/UI_UX_COMPLETE_WORKFLOW.md)):**
   - Every UI screen maps cleanly onto Mandli's FastAPI + SQLite backend without exposing keys or technical clutter to shopkeepers:
     - Voice Capture & Readback: `/api/v1/voice/transcribe`, `/api/v1/voice/interpret`, `/api/v1/voice/confirm`, `/api/v1/voice/cancel`, `/api/v1/voice/speak`
     - Dialect Teaching & Offline Sync: `/api/v1/dialect-aliases`, `/api/v1/sync/batch`

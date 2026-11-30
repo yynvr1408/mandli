@@ -79,6 +79,7 @@ flutter:
   assets:
     - assets/i18n/packs.json
     - assets/i18n/domain.json
+    - assets/branding/mandli-store-icon.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

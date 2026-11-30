@@ -44,7 +44,9 @@ android {
     buildTypes {
         release {
             val releaseConfig = signingConfigs.findByName("release")
-            signingConfig = releaseConfig ?: signingConfigs.getByName("debug")
+            signingConfig = releaseConfig ?: throw GradleException(
+                "Release APK signing is not configured. Provide MANDLI_KEYSTORE_PATH and signing credentials.",
+            )
         }
     }
 }

@@ -62,6 +62,15 @@ def request_phone_otp(req: OtpRequestPayload, request: Request, db: Session = De
     assert_shop_exists(db, req.shop_id)
     enforce_voice_rate_limit(request, 10)
     phone_e164 = _normalize_indian_phone(req.phone)
+    settings = get_settings()
+    if not settings.demo_mode:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "OTP_DELIVERY_NOT_CONFIGURED",
+                "message": "Phone verification cannot be started until an SMS provider is configured.",
+            },
+        )
 
     otp_code = f"{secrets.randbelow(900000) + 100000}"
     salt = secrets.token_hex(16)
@@ -75,12 +84,14 @@ def request_phone_otp(req: OtpRequestPayload, request: Request, db: Session = De
     db.add(challenge)
     db.commit()
     db.refresh(challenge)
-    return {
+    response = {
         "challenge_id": challenge.id,
         "phone_e164": phone_e164,
         "expires_in_seconds": 300,
-        "demo_otp_preview": otp_code,
     }
+    if settings.demo_mode:
+        response["demo_otp_preview"] = otp_code
+    return response
 
 
 @router.post("/auth/verify-otp")
@@ -167,6 +178,11 @@ def health_check():
 @router.get("/auth/session")
 def get_demo_session(db: Session = Depends(get_db)):
     """Return active prototype demo shop session (no login gate blocks first-run demo)."""
+    if not get_settings().demo_mode:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "DEMO_SESSION_DISABLED", "message": "Demo sessions are disabled."},
+        )
     shop = db.get(Shop, DEFAULT_SHOP_ID)
     return {
         "authenticated": True,
@@ -246,6 +262,11 @@ def update_shop_config(shop_id: str, req: SwitchBusinessTypeRequest, db: Session
 @router.post("/shops/reset-demo")
 def reset_demo(shop_id: str = Query(default=DEFAULT_SHOP_ID), db: Session = Depends(get_db)) -> Dict[str, str]:
     """Safely restore the initial 30-day simulated demo dataset for the caller workspace."""
+    if not get_settings().demo_mode:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "DEMO_RESET_DISABLED", "message": "Demo reset is disabled."},
+        )
     assert_shop_exists(db, shop_id)
     seed_demo_data(db, shop_id=shop_id, reset=True)
     return {"status": "reset_complete", "shop_id": shop_id}

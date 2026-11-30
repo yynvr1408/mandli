@@ -110,9 +110,12 @@ export const Layout: React.FC<Props> = ({
             {/* Brand Wordmark */}
             <div className="flex items-center gap-3 shrink-0">
               <NavLink to="/" className="flex items-center gap-2.5 shrink-0">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm font-display font-extrabold text-white">
-                  M
-                </div>
+                <img
+                  src="/mandli-store-icon.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="h-8 w-8 rounded-lg object-cover"
+                />
                 <div className="flex items-baseline gap-2">
                   <span className="text-lg font-display font-bold tracking-tight text-on-surface">
                     Mandli
@@ -255,9 +258,12 @@ export const Layout: React.FC<Props> = ({
       <header className="md:hidden sticky top-0 z-30 border-b border-outline-variant/50 bg-surface-lowest/95 backdrop-blur px-2.5">
         <div className="flex h-14 items-center justify-between gap-1">
           <NavLink to="/" className="flex items-center gap-1.5 shrink-0">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-xs font-display font-extrabold text-white shrink-0">
-              M
-            </div>
+            <img
+              src="/mandli-store-icon.png"
+              alt=""
+              aria-hidden="true"
+              className="h-7 w-7 rounded-lg object-cover shrink-0"
+            />
             <span className="text-[15px] font-display font-bold tracking-tight text-on-surface">
               Mandli
             </span>

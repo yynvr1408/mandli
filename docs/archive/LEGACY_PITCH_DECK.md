@@ -1,5 +1,7 @@
 # Mandli — Voice-First Business OS (Pitch Deck)
 
+> **Archived draft — do not use for external pitching.** This draft includes unsupported metrics, unbuilt integrations, unverified partnerships, and feature claims that are not current. The updated deck is in `output/presentations/`; its evidence and prototype limits are documented in [the current pitch narrative](../pitch/PITCH_DECK_CONTENT.md).
+
 ---
 
 ## Slide 1 — Mandli: Voice-First Business OS for Indian Shopkeepers

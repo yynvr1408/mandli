@@ -1,0 +1,115 @@
+1
+00:00:00,000 --> 00:00:06,288
+At a busy counter, a sale can start in a
+paper khata while a payment ping sits in a
+
+2
+00:00:06,288 --> 00:00:11,864
+different app. The owner still has to
+connect what was sold, what is owed, and
+
+3
+00:00:11,864 --> 00:00:12,878
+what was paid.
+
+4
+00:00:14,000 --> 00:00:20,371
+Mandli is a prototype for a careful
+counter clerk. It takes a spoken or typed
+
+5
+00:00:20,371 --> 00:00:26,393
+instruction, prepares a ledger draft,
+reads it back, and waits for the owner.
+
+6
+00:00:31,000 --> 00:00:37,639
+For this repeatable demo, I am using the
+text fallback. The sale is five bags of
+
+7
+00:00:37,639 --> 00:00:43,928
+rice for seven thousand four hundred and
+fifty rupees, paid in cash. Recognition
+
+8
+00:00:43,928 --> 00:00:47,272
+quality depends on the device and browser.
+
+9
+00:00:55,000 --> 00:01:01,634
+Check the review before saving. The amount
+is spoken and written as one complete
+
+10
+00:01:01,634 --> 00:01:07,918
+number: seven thousand four hundred and
+fifty rupees, not separate digits around
+
+11
+00:01:07,918 --> 00:01:12,452
+the comma. The owner can listen again,
+confirm, or cancel.
+
+12
+00:01:18,000 --> 00:01:24,046
+The final decision belongs to the shop
+owner. A draft should never become a sale
+
+13
+00:01:24,046 --> 00:01:26,713
+just because the microphone heard it.
+
+14
+00:01:32,000 --> 00:01:38,390
+I will confirm this sample sale. The demo
+stores a receipt in the ledger and
+
+15
+00:01:38,390 --> 00:01:44,672
+calculates the amount in paise. It is
+sample data, not a real shop transaction.
+
+16
+00:01:50,000 --> 00:01:56,059
+The saved row is now in the ledger. The
+product hypothesis is that one confirmed
+
+17
+00:01:56,059 --> 00:02:02,058
+entry can connect the counter instruction
+to the shop's record. We have not measured
+
+18
+00:02:02,058 --> 00:02:03,258
+time saved.
+
+19
+00:02:10,000 --> 00:02:17,070
+This payment alert is marked simulated.
+Mandli is not receiving real notifications
+
+20
+00:02:17,070 --> 00:02:22,297
+from a bank, PhonePe, Google Pay, or any
+other payment provider.
+
+21
+00:02:31,000 --> 00:02:37,246
+The web workflow is available here.
+Android releases use a signed, versioned
+
+22
+00:02:37,246 --> 00:02:42,278
+update path, but this recording does not
+install a mobile update.
+
+23
+00:02:48,000 --> 00:02:54,577
+Next, we will pilot with local shops and
+measure accuracy, daily use, and
+
+24
+00:02:54,577 --> 00:02:59,248
+retention. Mandli is a prototype; impact
+is unmeasured.

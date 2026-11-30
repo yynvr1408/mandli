@@ -29,6 +29,15 @@ const TE_TENS: Record<number, string> = {
   90: "తొంభై",
 };
 
+const EN_0_TO_19 = [
+  "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+  "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
+] as const;
+const EN_TENS: Record<number, string> = {
+  20: "twenty", 30: "thirty", 40: "forty", 50: "fifty", 60: "sixty",
+  70: "seventy", 80: "eighty", 90: "ninety",
+};
+
 const HI_TERM_MAP: Record<string, string> = {
   upi: "यूपीआई",
   otp: "ओटीपी",
@@ -260,20 +269,36 @@ export function intToTelugu(n: number, beforeNoun = false, adj = false): string 
   return `${cw} కోట్ల ${intToTelugu(rem, beforeNoun, adj)}`;
 }
 
+function enUnderThousand(n: number): string {
+  if (n < 20) return EN_0_TO_19[n];
+  if (n < 100) {
+    const tens = Math.floor(n / 10) * 10;
+    const unit = n % 10;
+    return unit === 0 ? EN_TENS[tens] : `${EN_TENS[tens]} ${EN_0_TO_19[unit]}`;
+  }
+  const hundreds = Math.floor(n / 100);
+  const rem = n % 100;
+  return rem === 0
+    ? `${EN_0_TO_19[hundreds]} hundred`
+    : `${EN_0_TO_19[hundreds]} hundred and ${enUnderThousand(rem)}`;
+}
+
 function intToEnIndian(n: number): string {
-  if (n <= 99_999 || n > 999_999_999) return String(n);
+  if (n < 0) return `minus ${intToEnIndian(-n)}`;
+  if (n > 999_999_999) return String(n).split("").map((d) => EN_0_TO_19[Number(d)]).join(" ");
+  if (n < 1_000) return enUnderThousand(n);
   const parts: string[] = [];
   let rem = n;
   const crore = Math.floor(rem / 10_000_000);
   rem %= 10_000_000;
-  if (crore) parts.push(`${crore} crore`);
+  if (crore) parts.push(`${enUnderThousand(crore)} crore`);
   const lakh = Math.floor(rem / 100_000);
   rem %= 100_000;
-  if (lakh) parts.push(`${lakh} lakh`);
+  if (lakh) parts.push(`${enUnderThousand(lakh)} lakh`);
   const thousand = Math.floor(rem / 1_000);
   rem %= 1_000;
-  if (thousand) parts.push(`${thousand} thousand`);
-  if (rem) parts.push(String(rem));
+  if (thousand) parts.push(`${enUnderThousand(thousand)} thousand`);
+  if (rem) parts.push(enUnderThousand(rem));
   return parts.join(" ");
 }
 
@@ -297,6 +322,12 @@ function numberStrToWords(rawNum: string, langIdx: number, beforeNoun = false): 
       const tail = fracTrimmed.split("").map((d) => HI_0_TO_99[Number(d)] ?? d).join(" ");
       return `${head} दशमलव ${tail}`.trim();
     }
+    if (langIdx === 0) {
+      if (intVal === 0 && fracTrimmed === "5" && beforeNoun) return "half";
+      const head = intToEnIndian(intVal);
+      const tail = fracTrimmed.split("").map((d) => EN_0_TO_19[Number(d)]).join(" ");
+      return `${head} point ${tail}`.trim();
+    }
     return clean;
   }
 
@@ -304,7 +335,7 @@ function numberStrToWords(rawNum: string, langIdx: number, beforeNoun = false): 
   if (!Number.isFinite(val)) return clean;
   if (langIdx === 2) return intToTelugu(Math.trunc(val), beforeNoun);
   if (langIdx === 1) return intToHindi(Math.trunc(val));
-  return val >= 100_000 ? intToEnIndian(Math.trunc(val)) : String(Math.trunc(val));
+  return intToEnIndian(Math.trunc(val));
 }
 
 function formatCurrencyPhrase(sign: string, rawNum: string, langIdx: number, tePossessive = false): string {
@@ -338,12 +369,12 @@ function formatCurrencyPhrase(sign: string, rawNum: string, langIdx: number, teP
   }
 
   if (rupees === 0 && paise > 0) {
-    return `${minus}${paise} ${paise === 1 ? "paisa" : "paise"}`;
+    return `${minus}${intToEnIndian(paise)} ${paise === 1 ? "paisa" : "paise"}`;
   }
-  const rWord = rupees >= 100_000 ? intToEnIndian(rupees) : String(rupees);
+  const rWord = intToEnIndian(rupees);
   let res = `${minus}${rWord} ${rupees === 1 && paise === 0 ? "rupee" : "rupees"}`;
   if (paise > 0) {
-    res += ` and ${paise} ${paise === 1 ? "paisa" : "paise"}`;
+    res += ` and ${intToEnIndian(paise)} ${paise === 1 ? "paisa" : "paise"}`;
   }
   return res;
 }
@@ -414,12 +445,10 @@ export function formatTextForSpeech(text: string, locale: string): string {
 
   out = replaceDatesAndTimes(out, langIdx);
 
-  if (langIdx > 0) {
-    const digitsTable = langIdx === 2 ? TE_UNITS : HI_0_TO_99;
-    out = out.replace(/(?:\+\d{1,3}[\s-]?)?\b\d{5}[\s-]\d{5}\b|\b\d{10,}\b/g, (m) =>
-      m.replace(/\D/g, "").split("").map((d) => digitsTable[Number(d)]).join(" ")
-    );
-  }
+  out = out.replace(/(?:\+\d{1,3}[\s-]?)?\b\d{5}[\s-]\d{5}\b|\b\d{10,}\b/g, (m) => {
+    const digitsTable = langIdx === 2 ? TE_UNITS : langIdx === 1 ? HI_0_TO_99 : EN_0_TO_19;
+    return m.replace(/\D/g, "").split("").map((d) => digitsTable[Number(d)]).join(" ");
+  });
 
   out = out.replace(
     /(?:(-)\s*)?(?:₹|rs\.?|inr)\s*(\d+(?:,\d+)*(?:\.\d+)?)(?:\s*\/-)?/gi,
@@ -440,7 +469,7 @@ export function formatTextForSpeech(text: string, locale: string): string {
       if (langIdx > 0) {
         return `${numberStrToWords(cleanQ, langIdx, true)} ${unitWord}`;
       }
-      return `${numberStrToWords(cleanQ, 0)} ${unitWord}`;
+      return `${numberStrToWords(cleanQ, 0, true)} ${unitWord}`;
     });
   }
 

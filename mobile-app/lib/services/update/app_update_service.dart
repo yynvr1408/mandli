@@ -293,6 +293,7 @@ final updateTempDirProvider = Provider<Future<Directory> Function()>((ref) {
 
 class AppUpdateNotifier extends Notifier<AppUpdateState> {
   static const String _dismissedKey = 'mandli_dismissed_update_tag';
+  static bool get supportsAndroidUpdater => !kIsWeb && Platform.isAndroid;
   bool _startupChecked = false;
 
   @override
@@ -321,12 +322,13 @@ class AppUpdateNotifier extends Notifier<AppUpdateState> {
   }
 
   Future<void> ensureStartupCheck({required bool isOnline}) async {
-    if (_startupChecked || !isOnline) return;
+    if (!supportsAndroidUpdater || _startupChecked || !isOnline) return;
     _startupChecked = true;
     await checkForUpdates(silent: true);
   }
 
   Future<void> checkForUpdates({bool silent = false}) async {
+    if (!supportsAndroidUpdater) return;
     if (state.phase == UpdatePhase.checking || state.phase == UpdatePhase.downloading) {
       return;
     }
@@ -372,6 +374,7 @@ class AppUpdateNotifier extends Notifier<AppUpdateState> {
   }
 
   Future<void> downloadAndInstall() async {
+    if (!supportsAndroidUpdater) return;
     final release = state.latestRelease;
     if (release == null || state.phase == UpdatePhase.downloading) return;
 
@@ -429,6 +432,7 @@ class AppUpdateNotifier extends Notifier<AppUpdateState> {
   }
 
   Future<void> installDownloadedApk() async {
+    if (!supportsAndroidUpdater) return;
     final path = state.downloadedFilePath;
     if (path == null || path.isEmpty) return;
     final bridge = ref.read(apkInstallerBridgeProvider);
@@ -451,7 +455,24 @@ class AppUpdateNotifier extends Notifier<AppUpdateState> {
   }
 
   Future<void> openPermissionSettings() async {
+    if (!supportsAndroidUpdater) return;
     await ref.read(apkInstallerBridgeProvider).openInstallPermissionSettings();
+  }
+
+  /// Refreshes the Android package-install permission after returning from Settings.
+  /// Keeps the downloaded APK and exposes the Install action without another download.
+  Future<void> refreshInstallPermission() async {
+    if (!supportsAndroidUpdater || state.phase != UpdatePhase.needsPermission) return;
+    final path = state.downloadedFilePath;
+    if (path == null || path.isEmpty) return;
+    try {
+      final allowed = await ref.read(apkInstallerBridgeProvider).canRequestPackageInstalls();
+      if (allowed) {
+        state = state.copyWith(phase: UpdatePhase.readyToInstall, clearError: true);
+      }
+    } catch (_) {
+      // Keep the permission prompt visible; Settings retains its explicit Retry action.
+    }
   }
 
   Future<void> dismissBanner() async {

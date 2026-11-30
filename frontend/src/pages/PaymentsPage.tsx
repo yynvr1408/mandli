@@ -25,6 +25,10 @@ export const PaymentsPage: React.FC<{
 }> = ({ refreshTrigger, uiLanguage, onDataChanged }) => {
   const pack = getLanguagePack(uiLanguage);
   const t = pack.strings;
+  const paymentsSubtitle = pack.voiceSupported
+    ? t.paymentsSubtitle
+    : "Demo sample alerts only; a live UPI provider is not connected.";
+  const verifiedVolumeLabel = pack.voiceSupported ? t.verifiedVolume : "Live verified volume";
   const fallbackVoiceLang: LanguageLocale = pack.voiceSupported
     ? (pack.locale as LanguageLocale)
     : pack.voiceLocaleFallback;
@@ -179,7 +183,7 @@ export const PaymentsPage: React.FC<{
     let udhaarMatched = 0;
     let pendingCount = 0;
     for (const ev of events) {
-      if (ev.status !== "dismissed") volumePaise += Number(ev.amount_paise || 0);
+      if (ev.status !== "dismissed" && ev.is_simulated !== true) volumePaise += Number(ev.amount_paise || 0);
       if (ev.status === "recorded_repayment") udhaarMatched += 1;
       if (ev.status === "pending_review") pendingCount += 1;
     }
@@ -202,7 +206,14 @@ export const PaymentsPage: React.FC<{
         <h1 className="text-xl md:text-2xl font-display font-extrabold text-on-surface">
           {t.paymentsTitle}
         </h1>
-        <p className="text-sm text-on-surface-variant">{t.paymentsSubtitle}</p>
+        <p className="text-sm text-on-surface-variant">{paymentsSubtitle}</p>
+        <p className="mt-1 text-xs font-semibold text-tertiary">
+          {uiLanguage.startsWith("te")
+            ? "ఇది నమూనా డెమో మాత్రమే. నిజమైన UPI బ్యాంక్ ఫీడ్ ఇంకా కనెక్ట్ కాలేదు."
+            : uiLanguage.startsWith("hi")
+              ? "यह नमूना डेमो है। वास्तविक UPI बैंक फ़ीड अभी जुड़ी नहीं है।"
+              : "Demo only: this sample feed is not connected to real UPI payments."}
+        </p>
       </div>
 
       <LoadErrorBanner message={loadError} retryLabel={t.retryAction} onRetry={() => void load()} />
@@ -216,7 +227,7 @@ export const PaymentsPage: React.FC<{
           </div>
         </div>
         <div className="rounded-xl border border-outline-variant bg-surface-lowest p-4 shadow-sm">
-          <div className="text-xs font-bold text-on-surface-variant">{t.verifiedVolume}</div>
+          <div className="text-xs font-bold text-on-surface-variant">{verifiedVolumeLabel}</div>
           <div className="mt-1 text-2xl font-display font-extrabold text-primary tabular-nums">
             {formatINR(stats.volumePaise)}
           </div>
@@ -390,6 +401,11 @@ export const PaymentsPage: React.FC<{
                         <span className="rounded-full bg-surface-container px-2.5 py-0.5 text-[11px] font-bold text-primary">
                           {ev.provider}
                         </span>
+                        {ev.is_simulated === true && (
+                          <span className="rounded-full bg-tertiary-fixed px-2.5 py-0.5 text-[11px] font-bold text-tertiary">
+                            SIMULATED
+                          </span>
+                        )}
                       </div>
                       <div className="text-xs text-on-surface-variant mt-0.5">
                         {formatDateTime(ev.received_at)}

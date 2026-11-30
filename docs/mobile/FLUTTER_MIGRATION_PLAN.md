@@ -1,7 +1,8 @@
 # Mandli Mobile App — Flutter & Dart Migration Blueprint
 
-> **Status:** **Phases 0–2 Implemented & Verified on CI (`f62d2cd`)** · Phase 3 Native Hardware Enhancements Remaining.  
-> **Scope Isolation:** Replaced legacy Capacitor inside [`mobile-app/`](./) with pure **Flutter 3.50 + Dart 3.14** targeting Android, iOS, and responsive tablets (`com.mandli.businessos`) **without modifying [`backend/`](../backend) or [`frontend/`](../frontend)** for the migration core. Both web (`Netlify`) and mobile (`Flutter`) share `/api/v1/*` and Neon PostgreSQL.
+> **Roadmap draft.** This file records proposed mobile work; it does not prove that a feature, provider relationship, or offline engine is implemented. See [the product brief](../product/PRODUCT_BRIEF.md) and [implementation review](../quality/IMPLEMENTATION_REVIEW_AND_FIX_PLAN.md) for current status.
+
+> **Current code:** [`mobile-app/`](../../mobile-app/) is Flutter. English, Hindi, and Telugu are the active voice locales. APK updates are Android-only and use versioned GitHub releases. This app is still a prototype; offline STT, live UPI events, and production authentication are not complete.
 
 ---
 
@@ -18,8 +19,7 @@ Transition `mobile-app/` from Capacitor WebView packaging to a pure native **Flu
 ## 2. Visual & Design System Source
 
 All visual tokens and layouts in Flutter derive directly from your Stitch reference packs and refined Mandli fintech palette:
-- [`../stitch_mandli_voice_first_fintech_platform`](../stitch_mandli_voice_first_fintech_platform)
-- [`../stitch_mandli_voice_first_fintech_platform_2`](../stitch_mandli_voice_first_fintech_platform_2)
+- Obsolete Stitch mockup folders were removed in commit `b4e61a8` at the user’s request.
 
 ### Design Tokens (`lib/core/theme/mandli_theme.dart`)
 | Token | Value | Usage |
@@ -146,7 +146,7 @@ mobile-app/
 1. Add Android Kotlin **`NotificationListenerService`** channel to capture real PhonePe / GPay Business / Paytm notifications into `POST /api/v1/payments/upi-webhook` with spoken soundbox readback.
 2. Add optional ESC/POS Bluetooth thermal receipt printing (`print` / `blue_thermal_printer`) from `CustomerReceiptModal`.
 3. Add Flutter `widget` & `integration_test` suites covering Core Flow + single-speaker audio preemption + offline queue sync.
-4. Update [`.github/workflows/build-android-apk.yml`](../.github/workflows/build-android-apk.yml) to use `subosito/flutter-action@v2` and build release split APKs (`flutter build apk --release --split-per-abi`).
+4. Review [`.github/workflows/build-android-apk.yml`](../../.github/workflows/build-android-apk.yml) for the current versioned, signed APK release process.
 
 ---
 

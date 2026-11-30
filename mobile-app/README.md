@@ -1,40 +1,41 @@
-# Mandli Mobile App (Flutter + Dart)
+# Mandli mobile app
 
-Native cross-platform mobile & tablet app (Android + iOS) for **Mandli Voice Business OS**, using the shared FastAPI backend (`/api/v1/*`) and Stitch fintech design tokens.
+Flutter client for the Mandli shop-ledger prototype. The app shares the FastAPI API with the web client. The current voice workflow is active in English, Hindi, and Telugu; additional UI language packs are not fully voice-supported or linguistically validated.
+
+The same supplied Mandli store icon is used in the app header and native launcher icons. The canonical image and regeneration instructions are in [`assets/branding`](../assets/branding/mandli-store-icon.png) and [`docs/architecture/BRAND_ASSETS.md`](../docs/architecture/BRAND_ASSETS.md).
 
 ## Prerequisites
-- Flutter `3.50+` (Dart `3.14+`)
-- Android Studio + Android SDK (API 34–36) for Android device builds (`flutter doctor -v`)
-- Xcode (macOS) for iOS Simulator / App Store builds
 
-## Quick Start
+- Flutter 3.50+ and Dart 3.14+
+- Android Studio and Android SDK for Android builds
+- Xcode on macOS for iOS simulator/archive builds
 
-1. **Sync the 23 Indian language packs from `frontend/src/i18n/`:**
-   ```bash
-   node scripts/export_i18n_json.mjs
-   ```
-2. **Install packages & run checks:**
-   ```bash
-   flutter pub get
-   flutter analyze
-   flutter test
-   ```
-3. **Run on Android / iOS:**
-   ```bash
-   # Against live Render backend (default)
-   flutter run
+## Run locally
 
-   # Or against local FastAPI backend from Android Emulator
-   flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
-   ```
-4. **Clean-Replace Android APK (Deletes Old Local & Pushed APKs):**
-   Every update automatically deletes old local `*.apk` files, removes prior GitHub Actions APK artifacts, and replaces the rolling [`mobile-latest`](https://github.com/yynvr1408/mandli/releases/tag/mobile-latest) GitHub Release APK (`mandli-mobile-latest.apk`).
+From the repository root:
 
-   ```powershell
-   # Local clean rebuild (requires Android SDK installed in Android Studio):
-   .\scripts\build_apk_clean.ps1
+```bash
+node mobile-app/scripts/export_i18n_json.mjs
+cd mobile-app
+flutter pub get
+flutter analyze
+flutter test
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
+```
 
-   # Local clean rebuild + commit & push to main (triggers CI replacement too):
-   .\scripts\build_apk_clean.ps1 -Push -CommitMessage "Update mobile app"
-   ```
+The Android emulator URL above expects the FastAPI service on the host at port 8000. Physical devices need a reachable LAN address. Do not connect the public demo to real merchant data.
 
+## Android app updates
+
+The Android updater checks public, versioned GitHub Releases, downloads an APK, and uses Android’s package installer. Android may require the user to allow Mandli to install packages. Returning from Settings refreshes this permission state.
+
+Release workflow: [`.github/workflows/build-android-apk.yml`](../.github/workflows/build-android-apk.yml). Each release is tagged `mobile-v<version>-build.<run>`. Releases require the same Android signing key across builds and the four `ANDROID_*` GitHub secrets listed in the root README. Missing signing configuration fails the release build.
+
+The updater does not install iOS apps. Use TestFlight, App Store, or managed distribution for iOS.
+
+## Prototype limits
+
+- Seeded ledger entries and sample UPI alerts are simulated.
+- Offline speech recognition is unavailable. Limited offline text/rule-based entry and queued synchronization are separate capabilities.
+- Unknown customer and product names may need pronunciation aliases; device and browser TTS voices differ.
+- Read [the product brief](../docs/product/PRODUCT_BRIEF.md) and [implementation review](../docs/quality/IMPLEMENTATION_REVIEW_AND_FIX_PLAN.md) before evaluating the prototype.

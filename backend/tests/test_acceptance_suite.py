@@ -807,6 +807,7 @@ def test_23_upi_soundbox_webhook_and_ledger_apply(client: TestClient) -> None:
             "payer_name": "Ramesh",
             "amount_paise": 35000,
             "utr_reference": "UTR9988776655",
+            "is_simulated": True,
         },
     )
     assert wh.status_code == 200
@@ -823,6 +824,7 @@ def test_23_upi_soundbox_webhook_and_ledger_apply(client: TestClient) -> None:
             "payer_name": "Ramesh",
             "amount_paise": 35000,
             "utr_reference": "UTR9988776655",
+            "is_simulated": True,
         },
     )
     assert wh_dup.status_code == 200
@@ -835,7 +837,52 @@ def test_23_upi_soundbox_webhook_and_ledger_apply(client: TestClient) -> None:
     )
     assert app_res.status_code == 200
     assert app_res.json()["event"]["status"] == "recorded_repayment"
+    assert app_res.json()["transaction"]["is_simulated"] is True
     assert _get_customer(client, "Ramesh")["outstanding_paise"] == before - 35000
+
+
+def test_live_upi_webhook_requires_signature_and_keeps_real_ledger_provenance(
+    client: TestClient, monkeypatch
+) -> None:
+    import hashlib
+    import hmac
+    import json
+    from types import SimpleNamespace
+
+    from app.api.v1 import payments as payments_api
+
+    secret = "unit-test-provider-secret"
+    monkeypatch.setattr(payments_api, "get_settings", lambda: SimpleNamespace(upi_webhook_secret=secret))
+    payload = {
+        "shop_id": DEFAULT_SHOP_ID,
+        "provider": "PhonePe",
+        "payer_name": "Test Payer",
+        "amount_paise": 745000,
+        "utr_reference": "UTR-LIVE-7450",
+        "is_simulated": False,
+    }
+
+    unsigned = client.post("/api/v1/payments/upi-webhook", json=payload)
+    assert unsigned.status_code == 401
+
+    normalized = payments_api.UpiWebhookRequest.model_validate(payload).model_dump(mode="json")
+    canonical_body = json.dumps(normalized, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    signature = hmac.new(secret.encode("utf-8"), canonical_body, hashlib.sha256).hexdigest()
+    accepted = client.post(
+        "/api/v1/payments/upi-webhook",
+        json=payload,
+        headers={"X-Mandli-Signature": f"sha256={signature}"},
+    )
+    assert accepted.status_code == 200
+    event = accepted.json()["event"]
+    assert event["is_simulated"] is False
+
+    applied = client.post(
+        f"/api/v1/payments/{event['id']}/apply",
+        json={"shop_id": DEFAULT_SHOP_ID, "apply_as": "sale"},
+    )
+    assert applied.status_code == 200
+    assert applied.json()["transaction"]["is_simulated"] is False
 
 
 def test_24_multilingual_parity_hindi_telugu_repayment_and_queries(client: TestClient) -> None:
@@ -953,6 +1000,7 @@ def test_25_single_elevenlabs_key_output_lang_and_phone_otp(client: TestClient, 
             "payer_name": "Ramesh",
             "amount_paise": 20000,
             "language": "te-IN",
+            "is_simulated": True,
         },
     )
     assert wh_te.status_code == 200
@@ -1101,10 +1149,12 @@ def test_28_intelligent_last_sale_general_qa_and_tts_comma_normalization(client:
     from app.services.voice_gateway import _normalize_spoken_currency
 
     # 1. TTS speech normalization converts commas/currency cleanly and speaks Hindi/Telugu numbers in native words
-    assert "9200 rupees" in _normalize_spoken_currency("Last sale was ₹9,200.", "en-IN")
+    assert "nine thousand two hundred rupees" in _normalize_spoken_currency("Last sale was ₹9,200.", "en-IN")
     assert "9,200" not in _normalize_spoken_currency("Last sale was ₹9,200.", "en-IN")
-    assert "1 lakh 25 thousand today" in _normalize_spoken_currency("Total sales 1,25,000 today.", "en-IN")
-    assert "1 lakh 25 thousand rupees" in _normalize_spoken_currency("Total sales ₹1,25,000 today.", "en-IN")
+    assert "seven thousand four hundred and fifty rupees" in _normalize_spoken_currency("Total sale ₹7,450.", "en-IN")
+    assert "one lakh twenty five thousand today" in _normalize_spoken_currency("Total sales 1,25,000 today.", "en-IN")
+    assert "one lakh twenty five thousand rupees" in _normalize_spoken_currency("Total sales ₹1,25,000 today.", "en-IN")
+    assert "nine nine one two three four five six seven eight" in _normalize_spoken_currency("Call 9912345678", "en-IN")
     assert "नौ हज़ार दो सौ रुपये" in _normalize_spoken_currency("कुल ₹9,200 है।", "hi-IN")
     assert "తొమ్మిది వేల రెండు వందల రూపాయలు" in _normalize_spoken_currency("మొత్తం ₹9,200 ఉంది.", "te-IN")
 

@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import hashlib
+import hmac
+import json
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.security import DEFAULT_SHOP_ID
 from app.services import payment_service
@@ -31,7 +35,7 @@ class UpiWebhookRequest(BaseModel):
     amount_paise: int = Field(gt=0)
     utr_reference: Optional[str] = None
     language: Optional[str] = None
-    is_simulated: bool = True
+    is_simulated: bool = False
 
 
 class ApplyPaymentRequest(BaseModel):
@@ -75,7 +79,33 @@ def update_payment_account(req: PaymentAccountUpdateRequest, db: Session = Depen
 
 
 @router.post("/payments/upi-webhook")
-def receive_upi_webhook(req: UpiWebhookRequest, db: Session = Depends(get_db)):
+def receive_upi_webhook(
+    req: UpiWebhookRequest,
+    db: Session = Depends(get_db),
+    signature: Optional[str] = Header(default=None, alias="X-Mandli-Signature"),
+):
+    if not req.is_simulated:
+        secret = get_settings().upi_webhook_secret.strip()
+        if not secret:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={"code": "UPI_WEBHOOK_NOT_CONFIGURED", "message": "Verified live UPI webhooks are not configured."},
+            )
+        if not signature:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"code": "UPI_SIGNATURE_REQUIRED", "message": "A valid webhook signature is required."},
+            )
+        canonical_body = json.dumps(
+            req.model_dump(mode="json"), sort_keys=True, separators=(",", ":")
+        ).encode("utf-8")
+        expected = hmac.new(secret.encode("utf-8"), canonical_body, hashlib.sha256).hexdigest()
+        supplied = signature.removeprefix("sha256=").strip().lower()
+        if not hmac.compare_digest(expected, supplied):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"code": "UPI_SIGNATURE_INVALID", "message": "Webhook signature validation failed."},
+            )
     return payment_service.receive_upi_webhook(
         db,
         shop_id=req.shop_id,

@@ -84,6 +84,10 @@ class Settings(BaseSettings):
 
     voice_api_rate_limit_per_min: int = Field(default=30)
 
+    # Demo-only behavior is explicit so deployments can turn off seeded sessions and OTP previews.
+    demo_mode: bool = Field(default=True)
+    upi_webhook_secret: str = Field(default="")
+
     auto_seed_demo: bool = Field(default=True)
     cors_origins: str = Field(
         default="http://localhost:3000,http://localhost:5173,http://127.0.0.1:3000"

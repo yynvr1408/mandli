@@ -30,6 +30,15 @@ class MandliFormatters {
 class SpeechFormatter {
   SpeechFormatter._();
 
+  static const List<String> _en0To19 = [
+    'zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
+    'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen',
+  ];
+  static const Map<int, String> _enTens = {
+    20: 'twenty', 30: 'thirty', 40: 'forty', 50: 'fifty',
+    60: 'sixty', 70: 'seventy', 80: 'eighty', 90: 'ninety',
+  };
+
   static const List<String> _hi0To99 = [
     'शून्य', 'एक', 'दो', 'तीन', 'चार', 'पाँच', 'छह', 'सात', 'आठ', 'नौ',
     'दस', 'ग्यारह', 'बारह', 'तेरह', 'चौदह', 'पंद्रह', 'सोलह', 'सत्रह', 'अठारह', 'उन्नीस',
@@ -310,20 +319,38 @@ class SpeechFormatter {
   }
 
   static String _intToEnIndian(int n) {
-    if (n <= 99999 || n > 999999999) return n.toString();
+    if (n < 0) return 'minus ${_intToEnIndian(-n)}';
+    if (n > 999999999) {
+      return n.toString().split('').map((d) => _en0To19[int.parse(d)]).join(' ');
+    }
+    if (n < 1000) return _enUnderThousand(n);
     final parts = <String>[];
     var rem = n;
     final crore = rem ~/ 10000000;
     rem %= 10000000;
-    if (crore > 0) parts.add('$crore crore');
+    if (crore > 0) parts.add('${_enUnderThousand(crore)} crore');
     final lakh = rem ~/ 100000;
     rem %= 100000;
-    if (lakh > 0) parts.add('$lakh lakh');
+    if (lakh > 0) parts.add('${_enUnderThousand(lakh)} lakh');
     final thousand = rem ~/ 1000;
     rem %= 1000;
-    if (thousand > 0) parts.add('$thousand thousand');
-    if (rem > 0) parts.add('$rem');
+    if (thousand > 0) parts.add('${_enUnderThousand(thousand)} thousand');
+    if (rem > 0) parts.add(_enUnderThousand(rem));
     return parts.join(' ');
+  }
+
+  static String _enUnderThousand(int n) {
+    if (n < 20) return _en0To19[n];
+    if (n < 100) {
+      final tens = (n ~/ 10) * 10;
+      final unit = n % 10;
+      return unit == 0 ? _enTens[tens]! : '${_enTens[tens]} ${_en0To19[unit]}';
+    }
+    final hundreds = n ~/ 100;
+    final rem = n % 100;
+    return rem == 0
+        ? '${_en0To19[hundreds]} hundred'
+        : '${_en0To19[hundreds]} hundred and ${_enUnderThousand(rem)}';
   }
 
   static String _numberStrToWords(String rawNum, int langIdx, {bool beforeNoun = false}) {
@@ -346,13 +373,19 @@ class SpeechFormatter {
         final tail = fracTrimmed.split('').map((d) => _hi0To99[int.tryParse(d) ?? 0]).join(' ');
         return '$head दशमलव $tail'.trim();
       }
+      if (langIdx == 0) {
+        if (intVal == 0 && fracTrimmed == '5' && beforeNoun) return 'half';
+        final head = _intToEnIndian(intVal);
+        final tail = fracTrimmed.split('').map((d) => _en0To19[int.tryParse(d) ?? 0]).join(' ');
+        return '$head point $tail'.trim();
+      }
       return clean;
     }
     final val = int.tryParse(clean);
     if (val == null) return clean;
     if (langIdx == 2) return intToTelugu(val, beforeNoun: beforeNoun);
     if (langIdx == 1) return intToHindi(val);
-    return val >= 100000 ? _intToEnIndian(val) : '$val';
+    return _intToEnIndian(val);
   }
 
   static String _formatCurrencyPhrase(String sign, String rawNum, int langIdx, {bool tePossessive = false}) {
@@ -387,12 +420,12 @@ class SpeechFormatter {
     }
 
     if (rupees == 0 && paise > 0) {
-      return '$minus$paise ${paise == 1 ? 'paisa' : 'paise'}';
+      return '$minus${_intToEnIndian(paise)} ${paise == 1 ? 'paisa' : 'paise'}';
     }
-    final rWord = rupees >= 100000 ? _intToEnIndian(rupees) : '$rupees';
+    final rWord = _intToEnIndian(rupees);
     var res = '$minus$rWord ${rupees == 1 && paise == 0 ? 'rupee' : 'rupees'}';
     if (paise > 0) {
-      res += ' and $paise ${paise == 1 ? 'paisa' : 'paise'}';
+      res += ' and ${_intToEnIndian(paise)} ${paise == 1 ? 'paisa' : 'paise'}';
     }
     return res;
   }
@@ -465,17 +498,17 @@ class SpeechFormatter {
 
     out = _replaceDatesAndTimes(out, langIdx);
 
-    if (langIdx > 0) {
-      final table = langIdx == 2 ? _teUnits : _hi0To99;
-      out = out.replaceAllMapped(
-        RegExp(r'(?:\+\d{1,3}[\s-]?)?\b\d{5}[\s-]\d{5}\b|\b\d{10,}\b'),
-        (m) => (m.group(0) ?? '')
+    out = out.replaceAllMapped(
+      RegExp(r'(?:\+\d{1,3}[\s-]?)?\b\d{5}[\s-]\d{5}\b|\b\d{10,}\b'),
+      (m) {
+        final table = langIdx == 2 ? _teUnits : langIdx == 1 ? _hi0To99 : _en0To19;
+        return (m.group(0) ?? '')
             .replaceAll(RegExp(r'\D'), '')
             .split('')
             .map((d) => table[int.parse(d)])
-            .join(' '),
-      );
-    }
+            .join(' ');
+      },
+    );
 
     out = out.replaceAllMapped(
       _prefixCurrencyRegex,
@@ -516,7 +549,7 @@ class SpeechFormatter {
         if (langIdx > 0) {
           return '${_numberStrToWords(cleanQ, langIdx, beforeNoun: true)} $unitWord';
         }
-        return '${_numberStrToWords(cleanQ, 0)} $unitWord';
+        return '${_numberStrToWords(cleanQ, 0, beforeNoun: true)} $unitWord';
       });
     }
 

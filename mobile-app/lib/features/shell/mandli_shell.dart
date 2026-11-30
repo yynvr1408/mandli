@@ -104,7 +104,7 @@ const List<_NavItemDef> _navItems = [
   ),
 ];
 
-class MandliShell extends ConsumerWidget {
+class MandliShell extends ConsumerStatefulWidget {
   const MandliShell({
     super.key,
     required this.currentPath,
@@ -115,7 +115,32 @@ class MandliShell extends ConsumerWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MandliShell> createState() => _MandliShellState();
+}
+
+class _MandliShellState extends ConsumerState<MandliShell> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(appUpdateProvider.notifier).refreshInstallPermission();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ref = this.ref;
     final session = ref.watch(appSessionProvider);
     final updateState = ref.watch(appUpdateProvider);
     final repo = ref.watch(languageRepoProvider);
@@ -138,9 +163,9 @@ class MandliShell extends ConsumerWidget {
           final isCompactPhone = constraints.maxWidth < 410;
           final primaryItems = _navItems.where((e) => e.primary).toList();
           final selectedPrimaryIdx = primaryItems
-              .indexWhere((e) => e.route == currentPath)
+              .indexWhere((e) => e.route == widget.currentPath)
               .clamp(-1, primaryItems.length - 1);
-          final selectedAllIdx = _navItems.indexWhere((e) => e.route == currentPath);
+          final selectedAllIdx = _navItems.indexWhere((e) => e.route == widget.currentPath);
 
           final connectionOk = session.isOnline && session.backendConnected;
           final connectionLabel = !session.isOnline
@@ -153,14 +178,15 @@ class MandliShell extends ConsumerWidget {
               titleSpacing: isCompactPhone ? 4 : 12,
               title: Row(
                 children: [
-                  Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color: MandliColors.brandPrimary,
-                      borderRadius: BorderRadius.circular(8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.asset(
+                      'assets/branding/mandli-store-icon.png',
+                      width: 30,
+                      height: 30,
+                      fit: BoxFit.cover,
+                      excludeFromSemantics: true,
                     ),
-                    child: const Icon(Icons.record_voice_over, color: Colors.white, size: 17),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -260,11 +286,11 @@ class MandliShell extends ConsumerWidget {
                 ? null
                 : _MobileStoreDrawer(
                     pack: pack,
-                    currentPath: currentPath,
+                    currentPath: widget.currentPath,
                   ),
             body: Column(
               children: [
-                if (updateState.shouldShowStartupBanner)
+                if (AppUpdateNotifier.supportsAndroidUpdater && updateState.shouldShowStartupBanner)
                   _InAppUpdateBanner(
                     state: updateState,
                     uiLocale: session.uiLocale,
@@ -320,7 +346,7 @@ class MandliShell extends ConsumerWidget {
                           alignment: Alignment.topCenter,
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 960),
-                            child: child,
+                            child: widget.child,
                           ),
                         ),
                       ),

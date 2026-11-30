@@ -105,6 +105,12 @@ class _UpiAlertsScreenState extends ConsumerState<UpiAlertsScreen> {
     final repo = ref.watch(languageRepoProvider);
     final pack = repo.packFor(session.uiLocale);
     final voiceLang = repo.voiceLocaleFor(session.uiLocale);
+    final isVoiceLocale = session.uiLocale.startsWith('en') ||
+        session.uiLocale.startsWith('hi') ||
+        session.uiLocale.startsWith('te');
+    final paymentsSubtitle = isVoiceLocale
+        ? pack.tr('paymentsSubtitle')
+        : 'Demo sample alerts only; a live UPI provider is not connected.';
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -112,7 +118,16 @@ class _UpiAlertsScreenState extends ConsumerState<UpiAlertsScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           Text(pack.tr('paymentsTitle'), style: Theme.of(context).textTheme.headlineSmall),
-          Text(pack.tr('paymentsSubtitle'), style: Theme.of(context).textTheme.bodySmall),
+          Text(paymentsSubtitle, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 6),
+          Text(
+            session.uiLocale.startsWith('te')
+                ? 'ఇది నమూనా డెమో మాత్రమే. నిజమైన UPI బ్యాంక్ ఫీడ్ ఇంకా కనెక్ట్ కాలేదు.'
+                : session.uiLocale.startsWith('hi')
+                    ? 'यह नमूना डेमो है। वास्तविक UPI बैंक फ़ीड अभी जुड़ी नहीं है।'
+                    : 'Demo only: this sample feed is not connected to real UPI payments.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: MandliColors.creditTerracotta),
+          ),
           const SizedBox(height: 12),
           Card(
             child: Padding(
@@ -203,8 +218,10 @@ class _UpiAlertsScreenState extends ConsumerState<UpiAlertsScreen> {
                             ),
                           ],
                         ),
-                        Text('${ev.provider} · ${ev.status}',
-                            style: Theme.of(context).textTheme.bodySmall),
+                        Text(
+                          '${ev.provider} · ${ev.status}${ev.isSimulated ? ' · SIMULATED' : ''}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
                         if (ev.status == 'pending_review') ...[
                           const SizedBox(height: 10),
                           Wrap(

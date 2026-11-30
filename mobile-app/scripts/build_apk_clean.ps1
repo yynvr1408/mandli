@@ -1,5 +1,5 @@
 param(
-  [string]$ApiBaseUrl = "https://mandli-api.onrender.com",
+  [string]$ApiBaseUrl = "https://mandli.onrender.com",
   [string]$CommitMessage = "",
   [switch]$Push
 )

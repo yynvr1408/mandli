@@ -24,7 +24,7 @@ async function runCoreFlowE2E() {
   const browser = await chromium.launch({
     executablePath,
     headless: true,
-    args: ["--no-sandbox", "--disable-gpu"],
+    args: ["--no-sandbox", "--disable-gpu", "--no-proxy-server"],
   });
 
   const consoleErrors = [];

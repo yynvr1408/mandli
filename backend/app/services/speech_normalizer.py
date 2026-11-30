@@ -426,7 +426,7 @@ def _digits_to_words(digits: str, lang_idx: int) -> str:
         return " ".join(_TE_UNITS[int(c)] for c in digits if c.isdigit())
     if lang_idx == 1:
         return " ".join(_HI_0_TO_99[int(c)] for c in digits if c.isdigit())
-    return " ".join(c for c in digits if c.isdigit())
+    return " ".join(_EN_UNDER_100[int(c)] for c in digits if c.isdigit())
 
 
 def _number_str_to_words(raw_num: str, lang_idx: int, *, before_noun: bool = False) -> str:
@@ -451,6 +451,12 @@ def _number_str_to_words(raw_num: str, lang_idx: int, *, before_noun: bool = Fal
             head = int_to_hindi(int_val)
             tail = " ".join(_HI_0_TO_99[int(d)] for d in frac_trimmed if d.isdigit())
             return f"{head} दशमलव {tail}".strip()
+        if lang_idx == 0:
+            if int_val == 0 and frac_trimmed == "5" and before_noun:
+                return "half"
+            head = _int_to_en_indian(int_val)
+            tail = " ".join(_EN_UNDER_100[int(d)] for d in frac_trimmed if d.isdigit())
+            return f"{head} point {tail}".strip()
         return clean
 
     val = int(clean)
@@ -458,26 +464,50 @@ def _number_str_to_words(raw_num: str, lang_idx: int, *, before_noun: bool = Fal
         return int_to_telugu(val, before_noun=before_noun)
     if lang_idx == 1:
         return int_to_hindi(val)
-    if val >= 100_000:
-        return _int_to_en_indian(val)
-    return str(val)
+    return _int_to_en_indian(val)
+
+
+_EN_UNDER_100: List[str] = [
+    "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+    "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
+]
+_EN_TENS: Dict[int, str] = {
+    20: "twenty", 30: "thirty", 40: "forty", 50: "fifty", 60: "sixty",
+    70: "seventy", 80: "eighty", 90: "ninety",
+}
+
+
+def _en_under_thousand(n: int) -> str:
+    if n < 20:
+        return _EN_UNDER_100[n]
+    if n < 100:
+        tens, unit = divmod(n, 10)
+        return _EN_TENS[tens * 10] if unit == 0 else f"{_EN_TENS[tens * 10]} {_EN_UNDER_100[unit]}"
+    hundreds, rem = divmod(n, 100)
+    if rem == 0:
+        return f"{_EN_UNDER_100[hundreds]} hundred"
+    return f"{_EN_UNDER_100[hundreds]} hundred and {_en_under_thousand(rem)}"
 
 
 def _int_to_en_indian(n: int) -> str:
-    if n <= 99_999 or n > 999_999_999:
-        return str(n)
+    if n < 0:
+        return f"minus {_int_to_en_indian(-n)}"
+    if n > 999_999_999:
+        return " ".join(_EN_UNDER_100[int(ch)] for ch in str(n))
+    if n < 1_000:
+        return _en_under_thousand(n)
     parts: List[str] = []
     crore, rem = divmod(n, 10_000_000)
     if crore:
-        parts.append(f"{crore} crore")
+        parts.append(f"{_en_under_thousand(crore)} crore")
     lakh, rem = divmod(rem, 100_000)
     if lakh:
-        parts.append(f"{lakh} lakh")
+        parts.append(f"{_en_under_thousand(lakh)} lakh")
     thousand, rem = divmod(rem, 1_000)
     if thousand:
-        parts.append(f"{thousand} thousand")
+        parts.append(f"{_en_under_thousand(thousand)} thousand")
     if rem:
-        parts.append(str(rem))
+        parts.append(_en_under_thousand(rem))
     return " ".join(parts)
 
 
@@ -513,12 +543,12 @@ def _format_currency_phrase(sign: str, raw_num: str, lang_idx: int, te_possessiv
 
     # Indian English
     if rupees == 0 and paise > 0:
-        return f"{minus}{paise} {'paisa' if paise == 1 else 'paise'}"
-    r_num = _int_to_en_indian(rupees) if rupees >= 100_000 else str(rupees)
+        return f"{minus}{_int_to_en_indian(paise)} {'paisa' if paise == 1 else 'paise'}"
+    r_num = _int_to_en_indian(rupees)
     r_unit = "rupee" if rupees == 1 and paise == 0 else "rupees"
     base = f"{minus}{r_num} {r_unit}"
     if paise > 0:
-        base = f"{base} and {paise} {'paisa' if paise == 1 else 'paise'}"
+        base = f"{base} and {_int_to_en_indian(paise)} {'paisa' if paise == 1 else 'paise'}"
     return base
 
 
@@ -578,8 +608,7 @@ def normalize_spoken_speech(text: str, language: str = "en-IN") -> str:
     out = _replace_dates_and_times(out, lang_idx)
 
     # 2. Protect phone numbers / 10+ digit IDs from lakh/crore expansion
-    if lang_idx > 0:
-        out = _PHONE_OR_LONG_RE.sub(lambda m: _digits_to_words(m.group(0), lang_idx), out)
+    out = _PHONE_OR_LONG_RE.sub(lambda m: _digits_to_words(m.group(0), lang_idx), out)
 
     # 3. Currency (₹9,200 / Rs. 500 / 850 రూపాయల / 850 रुपये)
     out = _PREFIX_RUPEE_RE.sub(lambda m: _format_currency_phrase(m.group(1) or "", m.group(2), lang_idx), out)
@@ -601,7 +630,7 @@ def normalize_spoken_speech(text: str, language: str = "en-IN") -> str:
             if lang_idx > 0:
                 q_word = _number_str_to_words(raw_q, lang_idx, before_noun=True)
                 return f"{q_word} {unit_word}"
-            return f"{_number_str_to_words(raw_q, 0)} {unit_word}"
+            return f"{_number_str_to_words(raw_q, 0, before_noun=True)} {unit_word}"
 
         out = pat.sub(_unit_repl, out)
 

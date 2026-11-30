@@ -231,8 +231,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 12),
 
-          // In-App Release Updates Card
-          Card(
+          // The in-app APK updater is available only on Android.
+          if (AppUpdateNotifier.supportsAndroidUpdater) Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(

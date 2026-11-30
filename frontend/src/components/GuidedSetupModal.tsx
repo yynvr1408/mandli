@@ -75,22 +75,22 @@ const STEP_SCRIPTS: Record<
   },
   3: {
     "en-IN": {
-      title: "Step 3: Optional UPI Soundbox Alert",
+      title: "Step 3: Optional UPI Alert Demo",
       spoken:
-        "Do you receive PhonePe, Google Pay, or Paytm payments? Enter your shop UPI ID so Mandli announces payments aloud automatically, or tap Next to skip.",
-      hint: "Works with any UPI app — Mandli announces incoming payments and matches customer Udhaar.",
+        "You can save your shop UPI ID and try a sample payment alert. Live payment alerts need a verified provider connection, which is not configured in this prototype.",
+      hint: "Sample alerts can be reviewed and applied to a demo ledger. No real UPI payment feed is connected yet.",
     },
     "hi-IN": {
       title: "चरण 3: वैकल्पिक UPI साउंडबॉक्स अलर्ट",
       spoken:
-        "क्या आप PhonePe, Google Pay या Paytm से पैसे लेते हैं? अपनी दुकान की UPI ID डालें ताकि मंडली पेमेंट आने पर बोलकर बताए, या आगे बढ़ें।",
-      hint: "हर UPI ऐप के साथ काम करता है — पेमेंट आते ही आवाज़ आएगी।",
+        "अपनी दुकान की UPI ID सेव करें और नमूना पेमेंट अलर्ट आज़माएँ। असली पेमेंट अलर्ट के लिए सत्यापित सेवा कनेक्शन चाहिए, जो इस प्रोटोटाइप में अभी उपलब्ध नहीं है।",
+      hint: "नमूना अलर्ट डेमो खाते में दिखते हैं। वास्तविक UPI फ़ीड अभी जुड़ी नहीं है।",
     },
     "te-IN": {
       title: "దశ 3: ఐచ్ఛిక UPI సౌండ్‌బాక్స్ అలర్ట్",
       spoken:
-        "మీరు PhonePe, Google Pay లేదా Paytm ద్వారా డబ్బు తీసుకుంటారా? మీ దుకాణం UPI ID ఇస్తే డబ్బు వచ్చిన వెంటనే మండ్లీ గట్టిగా చెబుతుంది, లేదా ముందుకు వెళ్లండి.",
-      hint: "ఏ UPI యాప్‌తోనైనా పనిచేస్తుంది — వచ్చిన డబ్బును వెంటనే వినిపిస్తుంది.",
+        "మీ దుకాణం UPI ID భద్రపరచి నమూనా చెల్లింపు అలర్ట్‌ను ప్రయత్నించండి. నిజమైన చెల్లింపుల అలర్ట్‌లకు ధృవీకరించిన ప్రొవైడర్ కనెక్షన్ అవసరం; ఈ నమూనాలో అది లేదు.",
+      hint: "నమూనా అలర్ట్‌లు డెమో ఖాతాలో కనిపిస్తాయి. నిజమైన UPI ఫీడ్ ఇంకా కనెక్ట్ కాలేదు.",
     },
   },
   4: {

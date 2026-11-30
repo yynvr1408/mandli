@@ -1,5 +1,7 @@
 # Mandli — Complete App & Prototype Master Plan
 
+> **Planning draft, not implementation status.** Several partnership, monetization, and feature statements below are ideas rather than current capabilities. Use [the current product brief](PRODUCT_BRIEF.md), [market and launch plan](../market/MARKET_GAP_AND_LAUNCH.md), and [implementation review](../quality/IMPLEMENTATION_REVIEW_AND_FIX_PLAN.md) for the verified prototype boundary and next gates.
+
 This document captures Mandli's full product vision, mobile production architecture, and prototype scope—bridging our working hackathon web prototype to the finale mobile operating system for India's small businesses.
 
 ---
@@ -11,7 +13,7 @@ Small business owners, kirana shopkeepers, vegetable vendors, and low-literacy m
 - **In the Production Mobile App (Finale):**
   - All speech recognition, AI intent extraction, TTS synthesis, cloud synchronization, and payment webhook routing are **managed invisibly by Mandli's backend and bundled mobile runtime**.
   - There are zero API-key screens, zero model-selection jargon, and zero developer disclosures in the user interface.
-- **Zero-Key & Live Cloud Readiness:** Starts locally with zero `.env` files on SQLite + browser voice fallback, while [render.yaml](../render.yaml), [netlify.toml](../netlify.toml), Neon PostgreSQL normalization (`postgresql+psycopg://`), and isolated per-browser evaluator workspaces (`sandbox-*`) make hosted demos multi-user safe.
+- **Deployment references (planned):** See the current repository deployment files at [render.yaml](../../render.yaml) and [netlify.toml](../../netlify.toml). Their presence does not establish production readiness or multi-shop isolation; those remain launch gates in the implementation review.
 - **Core Flow Spotlight & Cross-Platform Mobile (`mobile-app/`):** Spotlights `Demo Core Flow` -> `/simple` 4-step live pipeline (`1. Speak` → `2. Read Back` → `3. Confirm` → `4. Saved & Receipt`) + `More Modules` dropdown, syncs store customers/prices/dialect aliases to IndexedDB `offline_catalog` v2 (Web) and SQLite `sqflite` (`mobile-app/`), and ships a pure **Flutter + Dart** native Android/iOS mobile app (`com.mandli.businessos`) synchronized cleanly with frontend 23-language JSON packs (`export_i18n_json.mjs`).
 - **Intelligent General Shop Q&A & Clean Spoken Numbers:** Answers arbitrary shopkeeper queries (*"What is the last transaction sale that we did?"*, *"Yesterday's sales?"*, *"Sugar price?"*, *"Ramesh"*) strictly from verified SQL ledger snapshots (`query_last_transaction` + `query_general`), and strips Indian currency formatting commas before TTS playback so `₹9,200` always speaks naturally as `"9200 rupees"`.
 - **For evaluators running `docker compose up --build`**, the app boots out-of-the-box with **no `.env` file and zero secret keys**, using our built-in deterministic multilingual parser and browser speech fallback. Optional cloud credentials (`ELEVENLABS_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY`) live strictly in backend environment variables (`.env.example`) for hosted demos.

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       api_base_url:
-        description: "Backend URL (default: https://mandli-api.onrender.com)"
+        description: "Backend URL (default: https://mandli.onrender.com)"
         required: false
         default: ""
   push:
@@ -75,7 +75,18 @@ jobs:
         working-directory: mobile-app
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is required for an installable versioned release."
+            exit 1
+          fi
+          if [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD are required."
+            exit 1
+          fi
           RAW_VER=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | tr -d '\r')
           BASE_VER="${RAW_VER%%+*}"
           BUILD_NUM="${{ github.run_number }}"
@@ -86,15 +97,10 @@ jobs:
           echo "release_tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
           echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
 
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 --decode > android/app/upload-keystore.jks
-            echo "keystore_path=$(pwd)/android/app/upload-keystore.jks" >> "$GITHUB_OUTPUT"
-            echo "signed_release=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::ANDROID_KEYSTORE_BASE64 secret not set; signing with ephemeral debug key. Add keystore secrets so Android allows seamless in-place APK upgrades."
-            echo "keystore_path=" >> "$GITHUB_OUTPUT"
-            echo "signed_release=false" >> "$GITHUB_OUTPUT"
-          fi
+          echo "$KEYSTORE_B64" | base64 --decode > android/app/upload-keystore.jks
+          test -s android/app/upload-keystore.jks
+          echo "keystore_path=$(pwd)/android/app/upload-keystore.jks" >> "$GITHUB_OUTPUT"
+          echo "signed_release=true" >> "$GITHUB_OUTPUT"
 
       - name: Clean runner cache and build versioned Release APK
         working-directory: mobile-app

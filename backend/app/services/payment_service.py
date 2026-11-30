@@ -88,6 +88,11 @@ def receive_upi_webhook(
     is_simulated: bool = True,
 ) -> Dict[str, Any]:
     """Process an incoming UPI credit webhook and generate a Smart Soundbox announcement."""
+    if not is_simulated and not (utr_reference or "").strip():
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"code": "UTR_REQUIRED", "message": "A provider UTR is required for a verified live payment."},
+        )
     acct = get_or_create_payment_account(db, shop_id)
     active_lang = (language_override or acct.soundbox_language or "en-IN").strip()
     utr = (utr_reference or "").strip() or f"UTR-{uuid.uuid4().hex[:10].upper()}"
@@ -175,6 +180,7 @@ def apply_payment_event(
             source_mode="upi_soundbox",
             notes=f"{ev.provider} UTR {ev.utr_reference}",
         ),
+        is_simulated=ev.is_simulated,
     )
 
     ev.status = "recorded_repayment" if tx_type == "repayment" else "recorded_sale"

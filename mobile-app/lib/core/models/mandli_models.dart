@@ -746,6 +746,7 @@ class PaymentEvent {
     required this.amountPaise,
     required this.status,
     required this.createdAt,
+    this.isSimulated = false,
     this.spokenAnnouncement,
   });
 
@@ -756,6 +757,7 @@ class PaymentEvent {
   final int amountPaise;
   final String status;
   final String createdAt;
+  final bool isSimulated;
   final String? spokenAnnouncement;
 
   factory PaymentEvent.fromJson(Map<String, dynamic> json) {
@@ -767,6 +769,7 @@ class PaymentEvent {
       amountPaise: _asInt(json['amount_paise']),
       status: (json['status'] ?? 'pending_review').toString(),
       createdAt: (json['created_at'] ?? '').toString(),
+      isSimulated: json['is_simulated'] as bool? ?? false,
       spokenAnnouncement: json['spoken_announcement']?.toString(),
     );
   }

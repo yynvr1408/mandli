@@ -16,6 +16,11 @@ services:
         sync: false
       - key: AUTO_SEED_DEMO
         value: "true"
+      # Hosted instance remains a public demo; never enter real customer or payment data.
+      - key: DEMO_MODE
+        value: "true"
+      - key: UPI_WEBHOOK_SECRET
+        sync: false
       # Comma-separated frontend URLs + wildcard regex matching all *.netlify.app deploy previews
       - key: CORS_ORIGINS
         value: "http://localhost:3000,http://localhost:5173"

@@ -17,12 +17,20 @@ void main() {
         'Cash/UPI Sale · ₹9,200 for 2 kg Sugar',
         'en-IN',
       );
-      expect(spoken, 'Cash/U P I Sale, 9200 rupees for 2 kilograms Sugar');
+      expect(spoken, 'Cash/U P I Sale, nine thousand two hundred rupees for two kilograms Sugar');
       expect(spoken, isNot(contains('9,200')));
 
       expect(
         SpeechFormatter.formatForSpeech('Total sales ₹1,25,000 today', 'en-IN'),
-        'Total sales 1 lakh 25 thousand rupees today',
+        'Total sales one lakh twenty five thousand rupees today',
+      );
+      expect(
+        SpeechFormatter.formatForSpeech('₹7,450', 'en-IN'),
+        'seven thousand four hundred and fifty rupees',
+      );
+      expect(
+        SpeechFormatter.formatForSpeech('Call 9912345678', 'en-IN'),
+        'Call nine nine one two three four five six seven eight',
       );
     });
 
